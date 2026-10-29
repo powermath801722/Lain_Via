@@ -4,40 +4,31 @@
 //
 //  Created by Jacob Ignatius Lain on 10/14/26.
 //
+//  A single launch smoke test. The template's launch-performance test was
+//  removed because it relaunches the app repeatedly and made every test run
+//  slow without checking anything about Via itself.
+//
 
 import XCTest
+import XCUIAutomation
 
 final class Lain_Via_Catholic_App_Design_2026UITests: XCTestCase {
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
+    /// Launches once and confirms each of the five destinations can be reached.
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testEveryTabOpens() throws {
         let app = XCUIApplication()
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
-    }
-
-    @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
+        for title in ["Home", "Practice", "Parish", "Give", "Learn"] {
+            let tab = app.tabBars.buttons[title]
+            XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing tab: \(title)")
+            tab.tap()
+            XCTAssertTrue(tab.isSelected, "Tab did not select: \(title)")
         }
     }
 }

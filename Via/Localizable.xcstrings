@@ -1,0 +1,1560 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "— %@" : {
+
+    },
+    "“%@”" : {
+
+    },
+    "%@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ characters of JSON, ready to save or share." : {
+
+    },
+    "%@ of %@ · %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ · %3$lld%%"
+          }
+        }
+      }
+    },
+    "%@ remaining" : {
+
+    },
+    "%@, %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. %3$@"
+          }
+        }
+      }
+    },
+    "%@, %lld books" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld books"
+          }
+        }
+      }
+    },
+    "%@, %lld open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld open"
+          }
+        }
+      }
+    },
+    "%@, answered by %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, answered by %2$@. %3$@"
+          }
+        }
+      }
+    },
+    "%@: %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "%@: %lld recorded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld recorded"
+          }
+        }
+      }
+    },
+    "%@. Choose a month" : {
+
+    },
+    "%@. Show all destinations" : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
+    },
+    "%lld lives" : {
+
+    },
+    "%lld min" : {
+
+    },
+    "%lld more in Practice" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld chapters read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld chapters read"
+          }
+        }
+      }
+    },
+    "%lld of %lld practices recorded today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld practices recorded today"
+          }
+        }
+      }
+    },
+    "%lld of 12" : {
+
+    },
+    "%lld places found" : {
+
+    },
+    "%lld places open" : {
+
+    },
+    "%lld request%@ still under review and not shown. Requests appear only after approval." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld request%2$@ still under review and not shown. Requests appear only after approval."
+          }
+        }
+      }
+    },
+    "%lld-day rhythm" : {
+
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "1 place open" : {
+
+    },
+    "5 · Pray" : {
+
+    },
+    "A campaign’s balance counts only settled money, so an interrupted payment can never inflate it." : {
+
+    },
+    "A different way to see your period — not a building you level up. The Parish tab always shows what the community is actually doing." : {
+
+    },
+    "A great cloud of witnesses" : {
+
+    },
+    "A missed day costs nothing. Via never sends catch-up prompts, and never treats a streak as a measure of faith." : {
+
+    },
+    "A place to belong, serve, and give." : {
+
+    },
+    "A prayer after Communion" : {
+
+    },
+    "A prayer of intercession" : {
+
+    },
+    "A private list of people and needs you are praying for." : {
+
+    },
+    "A private reflection" : {
+
+    },
+    "A rule of life is meant to be adapted. Add what you intend to live, and change it whenever it stops fitting." : {
+
+    },
+    "A short note to yourself" : {
+
+    },
+    "A subscription would add depth of educational material. It never gates prayer, the sacraments, parish information, or giving." : {
+
+    },
+    "A word to remember it by (optional)" : {
+
+    },
+    "About Via" : {
+
+    },
+    "Account" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add %@ to my rule of life" : {
+
+    },
+    "Add practice" : {
+
+    },
+    "Added" : {
+
+    },
+    "Added practices appear in the Practice tab. You can remove them at any time." : {
+
+    },
+    "Afterward" : {
+
+    },
+    "Amen" : {
+
+    },
+    "Amount" : {
+
+    },
+    "Amounts" : {
+
+    },
+    "Annual" : {
+
+    },
+    "Answer" : {
+
+    },
+    "Any focus" : {
+
+    },
+    "Any way" : {
+
+    },
+    "Anything you want to remember" : {
+
+    },
+    "Anywhere" : {
+
+    },
+    "Anywhere in the world" : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Approved" : {
+
+    },
+    "Arranged with a parish or diocese, not purchased by individuals." : {
+
+    },
+    "As in most of the United States. Via never guesses this from your device’s region — check your diocese." : {
+
+    },
+    "Awaiting review" : {
+
+    },
+    "Back" : {
+
+    },
+    "Begins" : {
+
+    },
+    "Beneficiary" : {
+
+    },
+    "Both arrive when Via has a server. Neither will ever be required to pray, practice, or find a parish." : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Category" : {
+
+    },
+    "Catholic life and parish" : {
+
+    },
+    "Change parish context" : {
+
+    },
+    "Change this in More › Settings › Liturgical calendar. The calendar follows the General Roman Calendar and the proper calendar of the United States, as the USCCB publishes them. Saints’ stories and summaries are study notes awaiting review." : {
+
+    },
+    "Charity" : {
+
+    },
+    "Checked day by day against the %@ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checked day by day against the %1$@ %2$@."
+          }
+        }
+      }
+    },
+    "Choose a home parish to see its events and needs." : {
+
+    },
+    "Choose a place" : {
+
+    },
+    "Choose an end date" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close and reopen Via to finish changing the language." : {
+
+    },
+    "Cloud of Witnesses" : {
+
+    },
+    "Collapsed" : {
+
+    },
+    "Coming feasts" : {
+
+    },
+    "Computed by the Church’s calendar norms. The %@ has published its calendar through %@; each new year is checked as it appears." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Computed by the Church’s calendar norms. The %1$@ has published its calendar through %2$@; each new year is checked as it appears."
+          }
+        }
+      }
+    },
+    "Confirm" : {
+
+    },
+    "Confirm times with the parish before you travel." : {
+
+    },
+    "Contact" : {
+
+    },
+    "Context" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Corporal" : {
+
+    },
+    "Create a local profile" : {
+
+    },
+    "day" : {
+
+    },
+    "Day %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Day %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Day %lld, %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Day %1$lld, %2$@. %3$@"
+          }
+        }
+      }
+    },
+    "days" : {
+
+    },
+    "Deadline" : {
+
+    },
+    "Deductibility has not been established for this request. Via will not state a tax treatment until it has been confirmed for the receiving entity." : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete all my data" : {
+
+    },
+    "Delete everything Via has stored?" : {
+
+    },
+    "Details" : {
+
+    },
+    "Directions in Maps" : {
+
+    },
+    "Donate" : {
+
+    },
+    "Donations are not enabled in this build. This request is not connected to a real parish or payment processor — do not attempt to submit a payment." : {
+
+    },
+    "Done" : {
+
+    },
+    "Edit profile" : {
+
+    },
+    "Email (optional)" : {
+
+    },
+    "End Mass Mode" : {
+
+    },
+    "Ends" : {
+
+    },
+    "Epiphany, Ascension, and Corpus Christi" : {
+
+    },
+    "Epiphany, Ascension, and Corpus Christi are kept on Sunday, as in most of the United States." : {
+
+    },
+    "Epiphany, Ascension, and Corpus Christi are kept on their own days, as in the universal calendar." : {
+
+    },
+    "Event" : {
+
+    },
+    "Events, service opportunities, and local needs." : {
+
+    },
+    "Every movable date is computed from Easter, which falls on the first Sunday after the first full moon on or after the spring equinox, by the Church’s reckoning." : {
+
+    },
+    "Every request shows its goal, who verified it, its deadline, its fee, and what happens when it is met. Your giving history is private; Via does not rank donors and does not reward larger gifts." : {
+
+    },
+    "Everything essential is free." : {
+
+    },
+    "Everything you chose, recorded." : {
+
+    },
+    "Example: a $25.00 gift at a 2% platform fee. Payment-provider fees are separate and not included." : {
+
+    },
+    "Expanded" : {
+
+    },
+    "Explore" : {
+
+    },
+    "Export and deletion are never behind a subscription. Nothing is uploaded." : {
+
+    },
+    "Export my data" : {
+
+    },
+    "Feast: %@" : {
+
+    },
+    "Fee" : {
+
+    },
+    "Find a parish" : {
+
+    },
+    "Find a parish anywhere" : {
+
+    },
+    "Find Catholic churches" : {
+
+    },
+    "Five commitments" : {
+
+    },
+    "Focus" : {
+
+    },
+    "Formation" : {
+
+    },
+    "Formation · %@" : {
+
+    },
+    "Formation is an invitation to understand and live the faith more deeply. It is not a measure of spiritual status, and nothing here is unlocked by completing something else." : {
+
+    },
+    "Forward" : {
+
+    },
+    "From Learn" : {
+
+    },
+    "Fruit of the mystery: %@" : {
+
+    },
+    "Fruit: %@" : {
+
+    },
+    "Funding details" : {
+
+    },
+    "Gathered from the study pages and the lives of the saints. Add what fits; skip what does not." : {
+
+    },
+    "Gift" : {
+
+    },
+    "Gifts to this request are not tax-deductible." : {
+
+    },
+    "Gifts to this request are tax-deductible." : {
+
+    },
+    "Give" : {
+
+    },
+    "Giving thanks · %lld" : {
+
+    },
+    "Go" : {
+
+    },
+    "Go to month" : {
+
+    },
+    "Goal" : {
+
+    },
+    "Gold — a saint or feast" : {
+
+    },
+    "Has a saint story" : {
+
+    },
+    "Hebrews 12:1" : {
+
+    },
+    "Held up today: %@" : {
+
+    },
+    "Hide prayer" : {
+
+    },
+    "Home parish" : {
+
+    },
+    "How long" : {
+
+    },
+    "How much" : {
+
+    },
+    "I’d like to help" : {
+
+    },
+    "iCloud sync" : {
+
+    },
+    "If it has been many years, simply say so. The priest will help you." : {
+
+    },
+    "If something goes wrong" : {
+
+    },
+    "If the goal is passed or the request closes" : {
+
+    },
+    "Illustrative event for the prototype. Confirm details with the parish." : {
+
+    },
+    "Illustrative parish data for the prototype." : {
+
+    },
+    "Impact" : {
+
+    },
+    "In the calendar, a gold ring and a glow in the celebration’s own color mark the day of a saint or a feast, over its season’s color." : {
+
+    },
+    "Intentions" : {
+
+    },
+    "iOS Settings offers the same choice under Apps › Via › Language." : {
+
+    },
+    "Journal" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Language" : {
+
+    },
+    "Learn the faith, at your own pace." : {
+
+    },
+    "Leave without a reflection" : {
+
+    },
+    "Length" : {
+
+    },
+    "Lens" : {
+
+    },
+    "Listing" : {
+
+    },
+    "Liturgical calendar" : {
+
+    },
+    "Long-form audio reflections, guided retreats, and structured courses with references." : {
+
+    },
+    "Make room for what matters." : {
+
+    },
+    "Make this my home parish" : {
+
+    },
+    "Map, contact, and directions" : {
+
+    },
+    "Marked as answered" : {
+
+    },
+    "Marks this intention as answered, to give thanks" : {
+
+    },
+    "Mass Mode" : {
+
+    },
+    "Match the Home Screen icon to the day" : {
+
+    },
+    "Material stays here until a qualified reviewer has approved it. Unreviewed text is never presented as Catholic teaching." : {
+
+    },
+    "Membership" : {
+
+    },
+    "Mission" : {
+
+    },
+    "Month" : {
+
+    },
+    "Monthly" : {
+
+    },
+    "More" : {
+
+    },
+    "Move solemnities to Sunday" : {
+
+    },
+    "My Via data" : {
+
+    },
+    "Mysteries" : {
+
+    },
+    "Name" : {
+
+    },
+    "New practice" : {
+
+    },
+    "New profile" : {
+
+    },
+    "New reflection" : {
+
+    },
+    "Next" : {
+
+    },
+    "Next month" : {
+
+    },
+    "No completed requests match these filters." : {
+
+    },
+    "No contact details published." : {
+
+    },
+    "No memorials, feasts, or solemnities this month." : {
+
+    },
+    "No open requests match these filters." : {
+
+    },
+    "No organizations match" : {
+
+    },
+    "No profile" : {
+
+    },
+    "No reflections yet" : {
+
+    },
+    "No reviewed material is available yet." : {
+
+    },
+    "No volunteer needs published right now." : {
+
+    },
+    "Not a purchase — a gift." : {
+
+    },
+    "Not a score — a picture of what you chose." : {
+
+    },
+    "Not available yet" : {
+
+    },
+    "Not read" : {
+
+    },
+    "Not recorded" : {
+
+    },
+    "Not yet published" : {
+
+    },
+    "Not yet transactional" : {
+
+    },
+    "Noted — contact the parish office" : {
+
+    },
+    "Noted when you finish a Rosary or guided prayer, read a day of a plan, or save a saint reflection." : {
+
+    },
+    "Nothing here" : {
+
+    },
+    "Nothing here yet. Add a person or a need above." : {
+
+    },
+    "Nothing on this page is saved, sent, or analyzed." : {
+
+    },
+    "Nothing recorded %@. Gifts made outside Via, time at the pantry, a visit to someone ill — note them here if you would like to see them." : {
+
+    },
+    "Nothing you think or pray here is recorded." : {
+
+    },
+    "Now" : {
+
+    },
+    "of %@" : {
+
+    },
+    "of %lld" : {
+
+    },
+    "Off" : {
+
+    },
+    "Off by default. With them on, chosen practices and completed prayer or study each record one point — never more for one than another, and never for sacraments, Mass, or giving. %@" : {
+
+    },
+    "Official directories" : {
+
+    },
+    "OK" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open %@" : {
+
+    },
+    "Open the full prayer" : {
+
+    },
+    "Open Via in iOS Settings" : {
+
+    },
+    "Opens Lectio Divina" : {
+
+    },
+    "Opens the parish tab" : {
+
+    },
+    "Optional memorials" : {
+
+    },
+    "Optional, and visible only to you. Via does not send reflections to a parish, to another person, or to an AI service." : {
+
+    },
+    "Options for this entry" : {
+
+    },
+    "Organization" : {
+
+    },
+    "Pairing each capital sin with a contrary virtue is a long tradition of Christian moral teaching, not a list the Catechism itself sets out." : {
+
+    },
+    "Parish" : {
+
+    },
+    "Parish context" : {
+
+    },
+    "Parish schedules and contact" : {
+
+    },
+    "Parishes you open from search are saved here." : {
+
+    },
+    "Past" : {
+
+    },
+    "Pause and picture the scene before beginning the decade." : {
+
+    },
+    "Payment-provider fees are charged separately and are not included above. Final amounts are calculated by the server at the time of payment." : {
+
+    },
+    "Peace be with you" : {
+
+    },
+    "Peace be with you, %@" : {
+
+    },
+    "Period" : {
+
+    },
+    "Places open" : {
+
+    },
+    "Plan" : {
+
+    },
+    "Platform fee (%@)" : {
+
+    },
+    "Points and streaks are optional, and off unless you turn them on in More › Settings › Practice and reflection. With them off, Via keeps your records without counting them." : {
+
+    },
+    "Practice" : {
+
+    },
+    "Practice and reflection" : {
+
+    },
+    "Practices to try" : {
+
+    },
+    "Pray for…" : {
+
+    },
+    "Pray step by step" : {
+
+    },
+    "Pray the %@" : {
+
+    },
+    "Pray with it" : {
+
+    },
+    "Pray with this verse using Lectio Divina" : {
+
+    },
+    "Prayer, the sacraments, parish information, giving, and your own data are never behind a subscription." : {
+
+    },
+    "Praying for" : {
+
+    },
+    "Praying for · %lld" : {
+
+    },
+    "Premium formation" : {
+
+    },
+    "Preview store unavailable" : {
+
+    },
+    "Previous month" : {
+
+    },
+    "Prices come from the App Store. StoreKit is not configured in this build." : {
+
+    },
+    "Pricing is not configured in this build. Real prices and billing periods must come from StoreKit, and access must be determined by a verified entitlement rather than a local flag." : {
+
+    },
+    "Primary sources" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Privacy and your data" : {
+
+    },
+    "Private to you, and never counted." : {
+
+    },
+    "Private to you. Via does not verify, share, or reward this — it only helps you see your own giving." : {
+
+    },
+    "Product charter" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Prototype: Via does not yet send anything to the parish. Signing up will require the parish’s own authenticated system, and Via will never share more than you choose." : {
+
+    },
+    "Published" : {
+
+    },
+    "Published by the parish. See the Parish tab." : {
+
+    },
+    "Question" : {
+
+    },
+    "Quiet Mode" : {
+
+    },
+    "Quiet Mode & Mass Mode" : {
+
+    },
+    "Quiet Mode removes promotional content and funding appeals and hides premium formation. Mass Mode is a minimal screen for the duration of Mass: no prompts, no points, no promotions. Via never turns either on by itself, and never uses your location to guess whether you are at Mass." : {
+
+    },
+    "Reach" : {
+
+    },
+    "Read" : {
+
+    },
+    "Read · %lld min" : {
+
+    },
+    "Received" : {
+
+    },
+    "Record Virtue Points" : {
+
+    },
+    "Recorded" : {
+
+    },
+    "Recorded today" : {
+
+    },
+    "Records this practice for today" : {
+
+    },
+    "Reflect" : {
+
+    },
+    "Reflection" : {
+
+    },
+    "Region" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Remaining" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove profile" : {
+
+    },
+    "Removes today's record for this practice" : {
+
+    },
+    "Reopens this intention" : {
+
+    },
+    "Return to my home parish" : {
+
+    },
+    "Reveals the answer" : {
+
+    },
+    "Reviewed by %@ · %@ · v%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reviewed by %1$@ · %2$@ · v%3$lld"
+          }
+        }
+      }
+    },
+    "Reviewed reading" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save to my journal" : {
+
+    },
+    "Saved on this device only." : {
+
+    },
+    "Saved to your private journal in Practice" : {
+
+    },
+    "Search all %lld charities" : {
+
+    },
+    "Search all %lld mission organizations" : {
+
+    },
+    "Search Apple Maps in the local language, travelling or at home" : {
+
+    },
+    "Search by name, place, or work" : {
+
+    },
+    "Search for a parish worldwide" : {
+
+    },
+    "Search prayers" : {
+
+    },
+    "Search saints, virtues, or patronage" : {
+
+    },
+    "Search settings" : {
+
+    },
+    "Search virtues, vices, or areas of life" : {
+
+    },
+    "Search within" : {
+
+    },
+    "Searches Apple Maps in the local language — iglesia, église, chiesa, Kirche, kościół — within about %@. Every Catholic church, parish, and cathedral is labeled, whatever its name: where the listing doesn’t say, Via reads its website for a diocese or Mass times. Those websites see an ordinary visit from your device." : {
+
+    },
+    "See the split before you decide" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Share export" : {
+
+    },
+    "Share this event" : {
+
+    },
+    "Share this prayer" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show all %lld days" : {
+
+    },
+    "Show fewer" : {
+
+    },
+    "Show streaks" : {
+
+    },
+    "Shows the question again" : {
+
+    },
+    "Shows this day in the calendar" : {
+
+    },
+    "Sign in with Apple" : {
+
+    },
+    "Sign-in and sync" : {
+
+    },
+    "Since %@" : {
+
+    },
+    "Since %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Since %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Since %@ · %@ · on this device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Since %1$@ · %2$@ · on this device"
+          }
+        }
+      }
+    },
+    "Skip" : {
+
+    },
+    "Something went wrong" : {
+
+    },
+    "Source: %@" : {
+
+    },
+    "Spiritual" : {
+
+    },
+    "Start anywhere" : {
+
+    },
+    "Start over" : {
+
+    },
+    "Status" : {
+
+    },
+    "Step %lld. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "Stored on this device only. Your name is used to greet you and nowhere else." : {
+
+    },
+    "Stories are study notes awaiting review. Where a detail rests on legend rather than history, the story says so." : {
+
+    },
+    "Subscriptions add depth of study. They never gate prayer, the sacraments, parish information, giving, or your data." : {
+
+    },
+    "Suggested for now" : {
+
+    },
+    "Take part" : {
+
+    },
+    "Tap a card to reveal its answer. Nothing is scored or saved." : {
+
+    },
+    "Tap to reveal" : {
+
+    },
+    "Tax treatment" : {
+
+    },
+    "Thanks given %@" : {
+
+    },
+    "The %@ %@ Mystery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$@ %2$@ Mystery"
+          }
+        }
+      }
+    },
+    "The literal sense is the foundation; the allegorical, moral, and anagogical senses together make up the spiritual sense." : {
+
+    },
+    "The parish" : {
+
+    },
+    "The second-to-last Sunday of October, when the whole Church prays and gives for the missions." : {
+
+    },
+    "The shortest Gospel, one chapter a day. Tap a day when you have read it; tap the arrow to open the chapter." : {
+
+    },
+    "The sign" : {
+
+    },
+    "The tradition sets %@ against %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The tradition sets %1$@ against %2$@."
+          }
+        }
+      }
+    },
+    "These are practices you choose to record. Nothing here measures holiness or grace, and a missed day costs you nothing." : {
+
+    },
+    "These requests are illustrative. Before a real donation can be enabled, Via must establish which legal entity receives the funds, an approved payment provider arrangement, verification of each organization, refund and chargeback handling, who issues tax receipts, and eligibility under the App Store Review Guidelines." : {
+
+    },
+    "They receive" : {
+
+    },
+    "This changes what Via shows you. It is not a record of membership, and the parish is not told." : {
+
+    },
+    "This changes what Via shows you. It is not a record of parish membership, and Via does not tell a parish that you selected it." : {
+
+    },
+    "This parish has not published a schedule to Via." : {
+
+    },
+    "This parish has not published events to Via." : {
+
+    },
+    "This silences Via's own prompts for this session. It does not change your device's notifications or your Focus settings." : {
+
+    },
+    "This week" : {
+
+    },
+    "Time" : {
+
+    },
+    "Title" : {
+
+    },
+    "To the beneficiary" : {
+
+    },
+    "Today" : {
+
+    },
+    "Today is a %@, in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Today is a %1$@, in %2$@"
+          }
+        }
+      }
+    },
+    "Today, perhaps: %@" : {
+
+    },
+    "Today's invitation" : {
+
+    },
+    "Traditionally prayed on %@." : {
+
+    },
+    "Try removing a filter or a search word." : {
+
+    },
+    "Up to %lld characters. Your email is not verified or used until Via has a server." : {
+
+    },
+    "Upcoming" : {
+
+    },
+    "Updated %@" : {
+
+    },
+    "Use in Via" : {
+
+    },
+    "Version" : {
+
+    },
+    "Via" : {
+
+    },
+    "VIA" : {
+
+    },
+    "Via — Catholic life and parish" : {
+
+    },
+    "Via · %@" : {
+
+    },
+    "Via always takes the color of today’s season or principal day. iOS shows a short notice each time the icon changes; turn this off to keep the green icon all year." : {
+
+    },
+    "Via can help you understand and prepare for the sacraments, and find them at a parish. Via does not administer, verify, or record the reception of any sacrament." : {
+
+    },
+    "Via does not share your prayer notes, reflections, intentions, or giving with your parish, does not include them in analytics, and does not send them to an AI service." : {
+
+    },
+    "Via Formation" : {
+
+    },
+    "Via is showing your home parish again. You can start a new visit at any time." : {
+
+    },
+    "Via makes no claim about whether a sacrament was received or about anyone's disposition to receive it. Speak with a priest about your own situation." : {
+
+    },
+    "Via switches to the language you choose the next time it opens. Saints’ stories, prayers, and study notes are written in English and appear in English until they are translated and reviewed." : {
+
+    },
+    "Via will stay out of the way." : {
+
+    },
+    "Via works fully without one." : {
+
+    },
+    "View funding breakdown" : {
+
+    },
+    "Violet in Advent and Lent, white through Christmas and Easter Time" : {
+
+    },
+    "Virtue Points" : {
+
+    },
+    "Virtue Points are off. Turn them on in Settings if you would like them counted here." : {
+
+    },
+    "Visible only to you. Never shared with a parish or sent to an AI service." : {
+
+    },
+    "Visit %@" : {
+
+    },
+    "Visit for 7 days" : {
+
+    },
+    "Visiting · %lld days left" : {
+
+    },
+    "Visiting · 1 day left" : {
+
+    },
+    "Volunteer" : {
+
+    },
+    "What do you want to remember?" : {
+
+    },
+    "What is a sacrament?" : {
+
+    },
+    "What stays on this device" : {
+
+    },
+    "What the community is actually doing. Nothing you do privately changes this view." : {
+
+    },
+    "What the funds are for" : {
+
+    },
+    "What you chose to practice and support." : {
+
+    },
+    "When" : {
+
+    },
+    "When and where" : {
+
+    },
+    "When funded: %@" : {
+
+    },
+    "When prayer is hard" : {
+
+    },
+    "When the goal is met" : {
+
+    },
+    "Where" : {
+
+    },
+    "Where or for whom (optional)" : {
+
+    },
+    "Which work" : {
+
+    },
+    "Who is responsible" : {
+
+    },
+    "Why Via works the way it does" : {
+
+    },
+    "Witness, virtue, practice, reflect" : {
+
+    },
+    "Work of mercy" : {
+
+    },
+    "Works that meet the bodily needs of our neighbor." : {
+
+    },
+    "Works that meet the spiritual needs of our neighbor." : {
+
+    },
+    "World Mission Sunday" : {
+
+    },
+    "Write" : {
+
+    },
+    "Write a few words, if you like" : {
+
+    },
+    "Write after Mass, after the Examen, or from a saint’s page in Learn." : {
+
+    },
+    "Year" : {
+
+    },
+    "You are visiting another parish" : {
+
+    },
+    "You can return to your home parish at any time." : {
+
+    },
+    "You pay" : {
+
+    },
+    "You would pay" : {
+
+    },
+    "Your bishops’ conference" : {
+
+    },
+    "Your data" : {
+
+    },
+    "Your home parish" : {
+
+    },
+    "Your home parish is unchanged. This visit ends on %@." : {
+
+    },
+    "Your Impact" : {
+
+    },
+    "Your Impact · %@" : {
+
+    },
+    "Your Impact · this month" : {
+
+    },
+    "Your inner life" : {
+
+    },
+    "Your journal is visible only to you. Via never sends it to a parish, another person, or an AI service." : {
+
+    },
+    "Your month" : {
+
+    },
+    "Your own month drawn on the parish — practices, service, study, gifts, mercy, and intentions. A way to see your participation, never a level." : {
+
+    },
+    "Your parish visit has ended" : {
+
+    },
+    "Your practices" : {
+
+    },
+    "Your practices, records, journal, intentions, contributions, profile, and parish choices will be removed from this device. This cannot be undone." : {
+
+    },
+    "Your rule of life is empty. Add a practice to begin." : {
+
+    },
+    "Your rule of life today" : {
+
+    }
+  },
+  "version" : "1.3"
+}
