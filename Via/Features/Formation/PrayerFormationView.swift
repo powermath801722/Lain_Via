@@ -37,9 +37,12 @@ struct PrayerFormationView: View {
             }
 
             StudyBlock(eyebrow: "Three expressions", title: "Vocal, meditative, contemplative", tint: theme.tint) {
+                // Full width, one under another: these are paragraphs, too
+                // long for a two-column grid without breaking words.
                 VStack(spacing: ViaSpacing.medium) {
                     ForEach(Array(PrayerStudy.expressions.enumerated()), id: \.element.id) { offset, expression in
                         expressionCard(expression, symbol: ["text.bubble", "brain.head.profile", "eye"][offset % 3])
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -155,7 +158,7 @@ struct PrayerFormationView: View {
                 NavigationLink {
                     GuidedPrayerView(guide: guide, theme: theme)
                 } label: {
-                    FormationLinkRow(title: guide.title, detail: guide.subtitle, symbol: guide.symbolName, tint: theme.tint)
+                    FormationLinkRow(title: .verbatim(guide.title), detail: .verbatim(guide.subtitle), symbol: guide.symbolName, tint: theme.tint)
                 }
                 .buttonStyle(.plain)
             }
@@ -202,8 +205,7 @@ struct PrayerFormationView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
             Label("When prayer is hard", systemImage: "cloud.sun")
                 .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .textCase(.uppercase)
+                .textCase(nil)
                 .opacity(0.85)
             Text(PrayerStudy.battle.title)
                 .font(.system(.title2, design: .serif))
@@ -211,9 +213,7 @@ struct PrayerFormationView: View {
                 Text(paragraph).viaBody()
             }
             if let citation = PrayerStudy.battle.citation {
-                Label(citation, systemImage: "book.closed")
-                    .font(.footnote.weight(.medium))
-                    .opacity(0.85)
+                CitationLabel(text: citation)
             }
         }
         .foregroundStyle(.white)
@@ -244,26 +244,24 @@ struct PrayerLibraryView: View {
         FormationPage(title: "Prayer library") {
             FormationDetailHeader(
                 theme: .prayer,
-                eyebrow: "01 · Prayer",
+                eyebrow: "Prayer",
                 title: "Prayer library",
                 subtitle: "Traditional English texts in long common use.",
                 symbol: "books.vertical"
             )
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: ViaSpacing.small) {
-                    Button { category = nil } label: {
-                        FormationChip(text: "All", tint: tint, isSelected: category == nil)
-                    }
-                    ForEach(PrayerCategory.allCases) { item in
-                        Button { category = (category == item) ? nil : item } label: {
-                            FormationChip(text: item.title, symbol: item.symbolName, tint: tint, isSelected: category == item)
-                        }
+            // Wrapped onto as many lines as it needs, never a sideways row.
+            FlowLayout(spacing: ViaSpacing.small) {
+                Button { category = nil } label: {
+                    FormationChip(text: "All", tint: tint, isSelected: category == nil)
+                }
+                ForEach(PrayerCategory.allCases) { item in
+                    Button { category = (category == item) ? nil : item } label: {
+                        FormationChip(text: .verbatim(item.title), symbol: item.symbolName, tint: tint, isSelected: category == item)
                     }
                 }
-                .buttonStyle(.plain)
             }
-            .scrollClipDisabled()
+            .buttonStyle(.plain)
 
             if results.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -290,7 +288,7 @@ struct PrayerLibraryView: View {
 
             Text(PrayerLibrary.liturgicalTextsNote).viaDisclosure()
         }
-        .searchable(text: $query, prompt: "Search prayers")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search prayers")
     }
 
     private func prayerRow(_ prayer: Prayer) -> some View {
@@ -322,6 +320,13 @@ struct PrayerDetailView: View {
 
     private let theme = FormationTheme.prayer
 
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
+
+    /// Saving a prayer is for signed-in readers; praying it never is.
+    private var canSave: Bool {
+        appEnvironment.map { ((try? $0.accountStore.profile()) ?? nil) != nil } ?? false
+    }
+
     var body: some View {
         FormationPage(title: prayer.title) {
             FormationDetailHeader(
@@ -330,6 +335,14 @@ struct PrayerDetailView: View {
                 title: prayer.title,
                 symbol: prayer.category.symbolName
             )
+
+            // A guide for parents, never a limit (Learn › Age by age).
+            if let stage = FaithStage.whereOftenLearned(prayerID: prayer.id) {
+                Label("Often learned: \(stage.title), \(stage.ages).", systemImage: "figure.and.child.holdinghands")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             VStack(alignment: .leading, spacing: ViaSpacing.standard) {
                 Image(systemName: "quote.opening")
@@ -365,6 +378,19 @@ struct PrayerDetailView: View {
             .buttonStyle(.bordered)
             .tint(theme.tint)
         }
+        .toolbar {
+            if canSave, let members = appEnvironment?.memberStore {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        members.toggleSaved(prayer)
+                    } label: {
+                        Label(members.isSaved(prayer) ? "Remove from saved prayers" : "Save this prayer",
+                              systemImage: members.isSaved(prayer) ? "bookmark.fill" : "bookmark")
+                    }
+                    .accessibilityIdentifier("prayer.save")
+                }
+            }
+        }
     }
 }
 
@@ -381,7 +407,7 @@ struct RosaryView: View {
         FormationPage(title: "The Rosary") {
             FormationDetailHeader(
                 theme: theme,
-                eyebrow: "01 · Prayer",
+                eyebrow: "Prayer",
                 title: "The Holy Rosary",
                 subtitle: "Today the Church suggests the \(suggested.title).",
                 symbol: "circle.dotted"
@@ -389,12 +415,13 @@ struct RosaryView: View {
 
             StudyParagraphs(paragraphs: [RosaryGuide.introduction], citation: RosaryGuide.introductionCitation)
 
-            Picker("Mysteries", selection: $selection) {
-                ForEach(RosaryMysterySet.allCases) { set in
-                    Text(set.title.replacingOccurrences(of: " Mysteries", with: "")).tag(set)
-                }
-            }
-            .pickerStyle(.segmented)
+            ViaChoiceChips(
+                items: RosaryMysterySet.allCases,
+                selection: $selection,
+                value: { $0 },
+                title: { $0.title.replacingOccurrences(of: " Mysteries", with: "") },
+                tint: theme.tint
+            )
 
             VStack(alignment: .leading, spacing: ViaSpacing.medium) {
                 HStack {
@@ -468,9 +495,19 @@ struct RosaryPrayerView: View {
 
     @State private var index = 0
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.viaReduceMotion) private var reduceMotion
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
+
+    @State private var liveActivity = RosaryLiveActivity()
 
     private var steps: [RosaryStep] { RosaryGuide.steps(for: set) }
+
+    private var isOnLastStep: Bool { index >= steps.count - 1 }
+
+    /// Today's color, so the Lock Screen matches the app.
+    private var colorName: String {
+        appEnvironment?.liturgicalCalendar.day(for: Date())?.themeColor.rawValue ?? "green"
+    }
     private var step: RosaryStep { steps[min(index, steps.count - 1)] }
 
     var body: some View {
@@ -480,15 +517,31 @@ struct RosaryPrayerView: View {
                 VStack(alignment: .leading, spacing: ViaSpacing.large) {
                     beadRow
                     stepCard
+                        // Like moving a finger to the next bead: tap the
+                        // prayer to go on.
+                        .contentShape(Rectangle())
+                        .onTapGesture { if !isOnLastStep { move(by: 1) } }
+                        .accessibilityAction(named: "Next bead") { move(by: 1) }
+                    if index == 0 {
+                        Label("Tap the prayer or Next to move to each bead.", systemImage: "hand.tap")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(ViaSpacing.large)
                 .viaPage()
             }
             controls
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        .viaScreenBackground()
+        // A light tap with each bead, as the beads pass through the fingers.
+        .viaHaptic(.bead, trigger: index)
         .navigationTitle(set.title)
         .navigationBarTitleDisplayMode(.inline)
+        // The place in the Rosary follows the reader onto the Lock Screen.
+        .onAppear { liveActivity.start(set: set, colorName: colorName, at: step) }
+        .onChange(of: index) { liveActivity.update(set: set, step: step, isFinished: isOnLastStep) }
+        .onDisappear { liveActivity.end(set: set, step: step, isFinished: isOnLastStep) }
     }
 
     private var stageLabel: String {
@@ -609,6 +662,10 @@ struct RosaryPrayerView: View {
                 .tint(theme.tint)
             } else {
                 Button {
+                    // A Rosary prayed to the end is noted for Impact, once a day.
+                    appEnvironment?.perform {
+                        try appEnvironment?.practiceEngine.recordFormationSession(.rosary, title: set.title)
+                    }
                     dismiss()
                 } label: {
                     Label("Amen", systemImage: "checkmark")
@@ -621,6 +678,8 @@ struct RosaryPrayerView: View {
         }
         .font(.body.weight(.semibold))
         .padding(ViaSpacing.large)
+        // Clear of the floating tab bar, so Back and Next are fully tappable.
+        .padding(.bottom, ViaTabBar.reservedHeight)
         .background(ViaColors.surface)
     }
 
@@ -646,23 +705,78 @@ struct TrailingIconLabelStyle: LabelStyle {
 
 // MARK: - Guided prayers
 
+/// A Scripture passage to pray with, written out in full.
+struct ScriptureReading: Hashable, Sendable {
+    let reference: String
+    let text: String
+
+    /// Today's passage from the daily invitations.
+    static func today(_ date: Date = Date()) -> ScriptureReading? {
+        guard let invitation = DailyInvitationLibrary.invitation(for: date),
+              let text = invitation.passageText else { return nil }
+        return ScriptureReading(reference: invitation.scriptureReference, text: text)
+    }
+}
+
+/// The passage, set apart like a page of the lectionary.
+struct ScriptureReadingCard: View {
+    let reading: ScriptureReading
+    var tint: Color = ViaColors.accent
+    var onDark = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.small) {
+            Label(reading.reference, systemImage: "book.closed")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(onDark ? Color.white.opacity(0.85) : tint)
+            Text(reading.text)
+                .font(.system(.title3, design: .serif))
+                .lineSpacing(5)
+                .foregroundStyle(onDark ? Color.white : Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            Text("Douay-Rheims Bible")
+                .font(.caption)
+                .foregroundStyle(onDark ? Color.white.opacity(0.7) : .secondary)
+        }
+        .padding(ViaSpacing.standard)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            onDark ? AnyShapeStyle(Color.white.opacity(0.12)) : AnyShapeStyle(ViaColors.surface),
+            in: RoundedRectangle(cornerRadius: ViaRadius.medium)
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct GuidedPrayerView: View {
     let guide: GuidedPrayer
     let theme: FormationTheme
+    /// The passage for Lectio Divina; today's when none is given.
+    var reading: ScriptureReading? = nil
 
     @State private var isPraying = false
+
+    private var passage: ScriptureReading? {
+        guard guide == .lectio else { return nil }
+        return reading ?? .today()
+    }
 
     var body: some View {
         FormationPage(title: guide.title) {
             FormationDetailHeader(
                 theme: theme,
-                eyebrow: "\(theme.number) · \(theme.title)",
+                eyebrow: theme.title,
                 title: guide.title,
                 subtitle: guide.subtitle,
                 symbol: guide.symbolName
             )
 
             StudyParagraphs(paragraphs: [guide.introduction], citation: guide.citation)
+
+            if let passage {
+                ScriptureReadingCard(reading: passage, tint: theme.tint)
+            }
 
             Button {
                 isPraying = true
@@ -684,7 +798,7 @@ struct GuidedPrayerView: View {
                 .viaDisclosure()
         }
         .fullScreenCover(isPresented: $isPraying) {
-            GuidedPrayerSession(guide: guide, theme: theme)
+            GuidedPrayerSession(guide: guide, theme: theme, reading: passage)
         }
     }
 }
@@ -693,9 +807,11 @@ struct GuidedPrayerView: View {
 private struct GuidedPrayerSession: View {
     let guide: GuidedPrayer
     let theme: FormationTheme
+    let reading: ScriptureReading?
 
     @State private var page = 0
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
 
     var body: some View {
         ZStack {
@@ -706,8 +822,7 @@ private struct GuidedPrayerSession: View {
                 HStack {
                     Text(guide.title)
                         .font(.caption.weight(.semibold))
-                        .tracking(1.2)
-                        .textCase(.uppercase)
+                        .textCase(nil)
                         .opacity(0.8)
                     Spacer()
                     Button("Close", systemImage: "xmark") { dismiss() }
@@ -718,27 +833,32 @@ private struct GuidedPrayerSession: View {
 
                 TabView(selection: $page) {
                     ForEach(Array(guide.steps.enumerated()), id: \.element.id) { offset, step in
-                        VStack(alignment: .leading, spacing: ViaSpacing.large) {
-                            Spacer()
-                            Text("\(offset + 1) of \(guide.steps.count)")
-                                .font(.subheadline.weight(.semibold))
-                                .monospacedDigit()
-                                .opacity(0.75)
-                            Text(step.title)
-                                .font(.system(.largeTitle, design: .serif))
-                                .fixedSize(horizontal: false, vertical: true)
-                            ForEach(Array(step.paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                                Text(paragraph)
-                                    .font(.system(.title3, design: .serif))
-                                    .lineSpacing(5)
-                                    .opacity(0.92)
+                        // Each page scrolls, so a long prayer is never cut off.
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: ViaSpacing.large) {
+                                Text("\(offset + 1) of \(guide.steps.count)")
+                                    .font(.subheadline.weight(.semibold))
+                                    .monospacedDigit()
+                                    .opacity(0.75)
+                                Text(step.title)
+                                    .font(.system(.largeTitle, design: .serif))
                                     .fixedSize(horizontal: false, vertical: true)
+                                ForEach(Array(step.paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                                    Text(paragraph)
+                                        .font(.system(.title3, design: .serif))
+                                        .lineSpacing(5)
+                                        .opacity(0.92)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if guide.passageStepIndices.contains(offset), let reading {
+                                    ScriptureReadingCard(reading: reading, onDark: true)
+                                }
                             }
-                            Spacer()
-                            Spacer()
+                            .padding(.vertical, ViaSpacing.large)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .scrollIndicators(.hidden)
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         .tag(offset)
                     }
                 }
@@ -748,6 +868,9 @@ private struct GuidedPrayerSession: View {
                     if page < guide.steps.count - 1 {
                         withAnimation { page += 1 }
                     } else {
+                        appEnvironment?.perform {
+                            try appEnvironment?.practiceEngine.recordFormationSession(.guidedPrayer, title: guide.title)
+                        }
                         dismiss()
                     }
                 } label: {

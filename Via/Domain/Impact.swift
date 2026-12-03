@@ -27,9 +27,9 @@ nonisolated enum ContributionKind: String, CaseIterable, Identifiable, Codable, 
 
     var title: String {
         switch self {
-        case .service: "Time in service"
-        case .gift: "A gift"
-        case .workOfMercy: "A work of mercy"
+        case .service: String(localized: "Time in service")
+        case .gift: String(localized: "A gift")
+        case .workOfMercy: String(localized: "A work of mercy")
         }
     }
 
@@ -64,11 +64,11 @@ nonisolated enum FormationSessionKind: String, CaseIterable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .rosary: "Rosary prayed"
-        case .guidedPrayer: "Guided prayer"
-        case .scriptureReading: "Scripture read"
-        case .saintReflection: "Saint reflection"
-        case .studyCards: "Study session"
+        case .rosary: String(localized: "Rosary prayed")
+        case .guidedPrayer: String(localized: "Guided prayer")
+        case .scriptureReading: String(localized: "Scripture read")
+        case .saintReflection: String(localized: "Saint reflection")
+        case .studyCards: String(localized: "Study session")
         }
     }
 
@@ -102,19 +102,19 @@ nonisolated enum ImpactPeriod: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .week: "This week"
-        case .month: "This month"
-        case .season: "This season"
-        case .year: "This year"
+        case .week: String(localized: "This week")
+        case .month: String(localized: "This month")
+        case .season: String(localized: "This season")
+        case .year: String(localized: "This year")
         }
     }
 
     var shortTitle: String {
         switch self {
-        case .week: "Week"
-        case .month: "Month"
-        case .season: "Season"
-        case .year: "Year"
+        case .week: String(localized: "Week")
+        case .month: String(localized: "Month")
+        case .season: String(localized: "Season")
+        case .year: String(localized: "Year")
         }
     }
 
@@ -215,9 +215,7 @@ nonisolated struct ImpactSummary: Equatable, Sendable {
     }
 
     static let disclosure = """
-        None of this measures holiness. It simply shows what you have chosen to \
-        practice and support. Gifts and service are your own private notes — Via \
-        does not verify them, share them, or compare them with anyone.
+        This isn’t a score — just a picture of what you chose. Only you can see it.
         """
 
     static let scripture = ScripturePassage(

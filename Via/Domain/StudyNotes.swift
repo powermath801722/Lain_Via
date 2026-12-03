@@ -35,13 +35,13 @@ nonisolated enum StudyNotes {
     }
 
     /// Shown at the top of every study screen.
+    /// Still honest about the review status, in one short sentence.
     static let disclosure = """
-        Study notes drafted from the sources cited on this page and awaiting \
-        theological review. They are a study aid, not an official statement of \
-        Church teaching — for that, read the cited paragraphs themselves.
+        A study guide based on the sources below, not yet reviewed. For the \
+        Church’s own words, open the sources.
         """
 
-    static let statusTitle = "Study notes · awaiting theological review"
+    static let statusTitle = "Study guide"
 }
 
 /// A primary source a reader can open.
@@ -54,6 +54,13 @@ nonisolated struct StudySource: Identifiable, Hashable, Sendable {
     let title: String
     let detail: String
     let url: URL?
+
+    static let dailyReadings = StudySource(
+        id: "source.readings",
+        title: "Daily Mass readings",
+        detail: "Today’s readings, published each day by the USCCB.",
+        url: URL(string: "https://bible.usccb.org/daily-bible-reading")
+    )
 
     static let catechism = StudySource(
         id: "source.ccc",
@@ -178,6 +185,15 @@ nonisolated struct StudyCard: Identifiable, Hashable, Sendable {
     let citation: String
 
     var id: String { question }
+}
+
+/// A passage of Scripture with a one-line orientation.
+nonisolated struct ScripturePassage: Identifiable, Hashable, Sendable {
+    let reference: String
+    let title: String
+    let note: String
+
+    var id: String { reference }
 }
 
 /// A short, sourced paragraph block used across the study screens.

@@ -19,43 +19,57 @@ import Foundation
 /// How the library groups its witnesses.
 nonisolated enum SaintGroup: String, CaseIterable, Identifiable, Sendable {
     case holyFamily
+    /// The patriarchs, prophets, kings, and holy women of the Old Testament,
+    /// whom the Roman Martyrology remembers as saints.
+    case oldTestament
     case apostles
     case martyrs
     case doctors
     case founders
+    case americas
+    case holyLives
     case angels
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .holyFamily: "Mary and Joseph"
-        case .apostles: "Apostles and Gospel witnesses"
-        case .martyrs: "Martyrs"
-        case .doctors: "Doctors of the Church"
-        case .founders: "Founders, monks, and pastors"
-        case .angels: "The holy angels"
+        case .holyFamily: String(localized: "The Holy Family")
+        case .oldTestament: String(localized: "Holy ones of the Old Testament")
+        case .apostles: String(localized: "Apostles and Gospel witnesses")
+        case .martyrs: String(localized: "Martyrs")
+        case .doctors: String(localized: "Doctors of the Church")
+        case .founders: String(localized: "Founders, monks, and pastors")
+        case .americas: String(localized: "Saints of the Americas")
+        case .holyLives: String(localized: "Holy women and men")
+        case .angels: String(localized: "The holy angels")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .holyFamily: "The first to receive Christ"
-        case .apostles: "Those who walked with him and told of it"
-        case .martyrs: "Witness unto blood"
-        case .doctors: "Teachers whose writing the Church holds up"
-        case .founders: "Those who shaped a way of life for others"
-        case .angels: "Messengers and guardians"
+        case .holyFamily: String(localized: "Mary, Joseph, and Mary’s parents")
+        case .oldTestament: String(localized: "Patriarchs, prophets, and kings who prepared the way")
+        case .apostles: String(localized: "Those who walked with him and told of it")
+        case .martyrs: String(localized: "Witness unto blood")
+        case .doctors: String(localized: "Teachers whose writing the Church holds up")
+        case .founders: String(localized: "Those who shaped a way of life for others")
+        case .americas: String(localized: "The saints of this hemisphere and of the United States")
+        case .holyLives: String(localized: "Kings and queens, wives, mothers, sisters, and the young")
+        case .angels: String(localized: "Messengers and guardians")
         }
     }
 
     var symbolName: String {
         switch self {
         case .holyFamily: "house"
+        case .oldTestament: "scroll"
         case .apostles: "figure.walk"
         case .martyrs: "flame"
         case .doctors: "book.closed"
         case .founders: "building.columns"
+        case .americas: "globe.americas"
+        case .holyLives: "heart"
         case .angels: "wind"
         }
     }
@@ -87,10 +101,10 @@ nonisolated struct SaintPrayer: Hashable, Sendable {
 
         var label: String {
             switch self {
-            case .ownWords: "In the saint’s own words"
-            case .attributed: "Traditionally attributed"
-            case .tradition: "From the Church’s tradition"
-            case .writtenForVia: "A prayer of intercession, written for Via"
+            case .ownWords: String(localized: "In the saint’s own words")
+            case .attributed: String(localized: "Traditionally attributed")
+            case .tradition: String(localized: "From the Church’s tradition")
+            case .writtenForVia: String(localized: "A prayer of intercession, written for Via")
             }
         }
     }
@@ -126,6 +140,11 @@ nonisolated struct SaintProfile: Identifiable, Hashable, Sendable {
     let reflection: String
     let patronage: [String]
     let symbolName: String
+    /// For a saint the Church honors in the Roman Martyrology but not in the
+    /// General Roman Calendar or the USCCB's proper calendar: the date of
+    /// their feast there. It is shown on the saint's page only — the Mass
+    /// calendar stays exactly as the USCCB publishes it.
+    var martyrologyFeast: MonthDay? = nil
 
     /// Roughly how long the story takes to read, at an unhurried pace.
     var readingMinutes: Int {
@@ -141,11 +160,18 @@ nonisolated struct SaintProfile: Identifiable, Hashable, Sendable {
     }
 
     var feastLabel: String? {
-        guard let feast,
-              let date = Calendar.current.date(from: DateComponents(year: 2001, month: feast.month, day: feast.day))
+        let monthDay = feast.map { MonthDay(month: $0.month, day: $0.day) } ?? martyrologyFeast
+        guard let monthDay,
+              let date = Calendar.current.date(from: DateComponents(year: 2001, month: monthDay.month, day: monthDay.day))
         else { return nil }
         return date.formatted(.dateTime.month(.wide).day())
     }
+}
+
+/// A day of the year, without a year.
+nonisolated struct MonthDay: Hashable, Sendable {
+    let month: Int
+    let day: Int
 }
 
 nonisolated enum SaintLibrary {
@@ -187,26 +213,30 @@ nonisolated enum SaintLibrary {
     }
 
     /// The saints remembered in the coming days, soonest first.
-    static func upcoming(from date: Date, days: Int, calendar: Calendar = .current) -> [(date: Date, saint: SaintProfile)] {
-        let start = calendar.startOfDay(for: date)
-        var result: [(Date, SaintProfile)] = []
-        for offset in 0..<days {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { continue }
-            let month = calendar.component(.month, from: day)
-            let dayOfMonth = calendar.component(.day, from: day)
-            for fixed in SanctoralCalendar.fixedCelebrations where fixed.month == month && fixed.day == dayOfMonth {
-                for saint in profiles(forCelebrationID: fixed.celebration.id)
-                where !result.contains(where: { $0.1.id == saint.id }) {
-                    result.append((day, saint))
+    ///
+    /// Read from the resolved calendar, so a saint appears on the day the
+    /// Church actually keeps them this year — not on a Sunday or in Holy Week,
+    /// where the season sets the memorial aside.
+    static func upcoming(
+        from date: Date,
+        days: Int,
+        liturgicalCalendar: LiturgicalCalendar = LiturgicalCalendar()
+    ) -> [(date: Date, saint: SaintProfile)] {
+        var result: [(date: Date, saint: SaintProfile)] = []
+        for day in liturgicalCalendar.days(from: date, count: days) {
+            for celebration in day.celebrations + day.optionalMemorials {
+                for saint in profiles(forCelebrationID: celebration.id)
+                where !result.contains(where: { $0.saint.id == saint.id }) {
+                    result.append((date: day.date, saint: saint))
                 }
             }
         }
-        return result.map { (date: $0.0, saint: $0.1) }
+        return result
     }
 
     static let introduction = """
-        The saints are not a collection to complete. They are friends who went \
-        ahead of us, each showing one face of Christ. Read one life, take one \
+        The saints are friends who went ahead of us, each showing one face \
+        of Christ. Read one life, take one \
         practice into today, and bring one question to prayer.
         """
 
@@ -216,7 +246,56 @@ nonisolated enum SaintLibrary {
 
     // MARK: - The library
 
+    /// Every witness: the full stories below, and the rest of the USCCB
+    /// calendar's saints in `SaintLibrary+Calendar*.swift`, every one of them
+    /// in the same shape.
     static let all: [SaintProfile] = holyFamily + apostles + martyrs + doctors + founders + angels
+        + calendarJanuaryToApril + calendarMayToAugust + calendarSeptemberToDecember
+        + martyrologyWitnesses + scriptureAfricaAndJesuitWitnesses + apostolateCenterWitnesses
+
+    /// Builds a witness from the USCCB calendar in the library's shape. Every
+    /// identifier is prefixed `saint.`, and every celebration `sanctoral.`.
+    static func witness(
+        _ id: String,
+        _ name: String,
+        epithet: String,
+        lifespan: String,
+        place: String,
+        group: SaintGroup,
+        feasts: [String],
+        story: [String],
+        habits: [String],
+        virtues: [String],
+        works: [SaintWork],
+        quote: SaintQuote? = nil,
+        prayer: String,
+        practice: SuggestedPractice,
+        reflection: String,
+        patronage: [String],
+        symbol: String,
+        martyrology: MonthDay? = nil
+    ) -> SaintProfile {
+        SaintProfile(
+            id: "saint.\(id)",
+            name: name,
+            epithet: epithet,
+            lifespan: lifespan,
+            place: place,
+            group: group,
+            celebrationIDs: feasts.map { "sanctoral.\($0)" },
+            story: story,
+            habits: habits,
+            virtueIDs: virtues.map { $0.contains(".") ? $0 : "virtue.\($0)" },
+            keyWorks: works,
+            quote: quote,
+            prayer: SaintPrayer(title: "A prayer with \(name)", text: prayer, provenance: .writtenForVia),
+            practice: practice,
+            reflection: reflection,
+            patronage: patronage,
+            symbolName: symbol,
+            martyrologyFeast: martyrology
+        )
+    }
 
     // MARK: Mary and Joseph
 
@@ -232,7 +311,10 @@ nonisolated enum SaintLibrary {
                 "sanctoral.maryMotherOfGod", "sanctoral.ourLadyOfLourdes", "sanctoral.annunciation",
                 "sanctoral.ourLadyOfFatima", "sanctoral.visitation", "sanctoral.assumption",
                 "sanctoral.nativityOfMary", "sanctoral.ourLadyOfTheRosary", "sanctoral.immaculateConception",
-                "sanctoral.guadalupe", "ordinary.immaculateHeart"
+                "sanctoral.guadalupe", "ordinary.immaculateHeart", "christmas.holyFamily",
+                "ordinary.maryMotherOfTheChurch", "sanctoral.ourLadyOfMountCarmel", "sanctoral.maryMajor",
+                "sanctoral.queenshipOfMary", "sanctoral.holyNameOfMary", "sanctoral.ourLadyOfSorrows",
+                "sanctoral.presentationOfMary", "sanctoral.ourLadyOfLoreto"
             ],
             story: [
                 "A young woman of Nazareth, betrothed to a carpenter named Joseph, was greeted by the angel Gabriel as “full of grace” and asked to become the mother of the Son of God. Her answer — “Behold, I am the handmaid of the Lord; may it be done to me according to your word” — is the hinge on which the Incarnation turns.",
@@ -265,7 +347,7 @@ nonisolated enum SaintLibrary {
             lifespan: "First century",
             place: "Nazareth and Bethlehem",
             group: .holyFamily,
-            celebrationIDs: ["sanctoral.joseph", "sanctoral.josephTheWorker"],
+            celebrationIDs: ["sanctoral.joseph", "sanctoral.josephTheWorker", "christmas.holyFamily"],
             story: [
                 "Scripture records not one word spoken by Joseph. It records instead what he did. Betrothed to Mary and finding her with child, he resolved to divorce her quietly so as not to expose her to shame — and then, told in a dream that the child was of the Holy Spirit, “he did as the angel of the Lord had commanded him and took his wife into his home.”",
                 "He named the child Jesus, as a father does. He led his family to Bethlehem for the census, and then by night into Egypt to escape Herod, and back again to Nazareth. He taught Jesus his trade: the people of Nazareth called Jesus “the carpenter’s son.” With Mary he searched for the boy in Jerusalem.",
@@ -302,7 +384,7 @@ nonisolated enum SaintLibrary {
             lifespan: "d. c. 64",
             place: "Galilee, Jerusalem, Antioch, Rome",
             group: .apostles,
-            celebrationIDs: ["sanctoral.chairOfPeter", "sanctoral.peterAndPaul"],
+            celebrationIDs: ["sanctoral.chairOfPeter", "sanctoral.peterAndPaul", "sanctoral.dedicationPeterPaul"],
             story: [
                 "Simon was a fisherman of Galilee, brought to Jesus by his brother Andrew. Jesus gave him a new name — Cephas, Peter, rock — and, after Peter confessed him as “the Christ, the Son of the living God,” promised: “on this rock I will build my Church.”",
                 "Peter was impulsive and brave and frequently wrong. He stepped out of the boat onto the water and began to sink. He rebuked Jesus for speaking of the Cross. He swore he would never deny him, and then denied him three times before the cock crowed — and went out and wept bitterly. After the Resurrection, by the lakeshore, Jesus asked him three times, “Do you love me?” and three times gave him the charge: “Feed my sheep.”",
@@ -334,7 +416,7 @@ nonisolated enum SaintLibrary {
             lifespan: "d. c. 64–67",
             place: "Tarsus, Damascus, the Mediterranean, Rome",
             group: .apostles,
-            celebrationIDs: ["sanctoral.conversionOfPaul", "sanctoral.peterAndPaul"],
+            celebrationIDs: ["sanctoral.conversionOfPaul", "sanctoral.peterAndPaul", "sanctoral.dedicationPeterPaul"],
             story: [
                 "Saul of Tarsus was a Pharisee, zealous for the law, who approved of the stoning of Stephen and set out for Damascus to arrest followers of Jesus. On the road a light flashed around him and a voice asked, “Saul, Saul, why are you persecuting me?” Blinded, he was led into the city, where a disciple named Ananias laid hands on him; something like scales fell from his eyes, and he was baptized.",
                 "The persecutor became the great missionary. Over three long journeys and more, Paul carried the Gospel through Asia Minor and Greece, founding communities in Philippi, Thessalonica, Corinth, and Ephesus. He was beaten, stoned, shipwrecked, imprisoned, and never stopped writing to the churches he loved.",
@@ -578,7 +660,7 @@ nonisolated enum SaintLibrary {
             lifespan: "d. c. 30",
             place: "The Judean wilderness and the Jordan",
             group: .apostles,
-            celebrationIDs: ["sanctoral.birthOfJohnBaptist"],
+            celebrationIDs: ["sanctoral.birthOfJohnBaptist", "sanctoral.passionOfJohnBaptist"],
             story: [
                 "John was the son of the priest Zechariah and of Elizabeth, Mary’s kinswoman, born to them in old age. He leapt in his mother’s womb when Mary, carrying Jesus, came to visit. The Church celebrates his birth as a solemnity — one of only three births it keeps, with Christ’s and Mary’s.",
                 "He lived in the desert, clothed in camel’s hair, eating locusts and wild honey, and preached a baptism of repentance at the Jordan. Crowds came. When Jesus came, John tried to refuse — “I need to be baptized by you” — and then baptized him, and pointed his own disciples to him: “Behold, the Lamb of God.”",
@@ -720,7 +802,7 @@ nonisolated enum SaintLibrary {
             practice: SuggestedPractice(title: "Stand firm once", detail: "Say no to one thing you know is wrong", category: .temperance),
             reflection: "What pressure am I under to give up what I know is good?",
             patronage: ["Young girls", "Purity", "Engaged couples"],
-            symbolName: "hare"
+            symbolName: "heart.circle"
         ),
         SaintProfile(
             id: "saint.cecilia",
@@ -1358,6 +1440,1244 @@ nonisolated enum SaintLibrary {
             reflection: "When have I been protected without knowing it at the time?",
             patronage: ["Children", "Travellers"],
             symbolName: "sparkles"
+        )
+    ]
+}
+
+// MARK: - Witnesses of the Roman Martyrology
+
+nonisolated extension SaintLibrary {
+
+    /// Saints and blesseds much loved by Catholics who are honored in the
+    /// Roman Martyrology and in local calendars, but not in the General Roman
+    /// Calendar or the USCCB's proper calendar. They are given a page here
+    /// with their Martyrology date; the Mass calendar is not changed.
+    static let martyrologyWitnesses: [SaintProfile] = [
+        witness(
+            "carloAcutis", "Saint Carlo Acutis",
+            epithet: "God’s influencer", lifespan: "1991–2006", place: "London, Milan, and Assisi",
+            group: .holyLives, feasts: [],
+            story: [
+                "Carlo Acutis was born in London to Italian parents and grew up in Milan, an ordinary teenager who loved video games, soccer, and his dogs. From the time of his First Communion he went to Mass every day and prayed the Rosary, and he spoke of the Eucharist as “my highway to heaven.”",
+                "Gifted with computers, he built a website cataloguing the Eucharistic miracles of the world, which has since traveled as an exhibition to parishes on every continent. He spent his pocket money on the poor of his neighborhood and defended classmates who were bullied.",
+                "He died of leukemia at fifteen, offering his suffering for the Pope and the Church, and was buried in Assisi. Pope Leo XIV canonized him on September 7, 2025 — the first saint of the millennial generation."
+            ],
+            habits: ["Daily Mass and adoration", "The Rosary every day", "Using technology to share the faith", "Weekly confession"],
+            virtues: ["piety", "charity", "diligence"],
+            works: [SaintWork(title: "The Eucharistic Miracles of the World", note: "An online exhibition he designed and built as a teenager.")],
+            quote: SaintQuote(text: "All people are born as originals, but many die as photocopies.", source: "Attributed to Carlo Acutis"),
+            prayer: "Saint Carlo, you found your way to heaven through the Eucharist. Help me use the gifts and tools of my time to bring others to Christ. Amen.",
+            practice: SuggestedPractice(title: "A visit to the Blessed Sacrament", detail: "Stop in a church for five quiet minutes", category: .prayer),
+            reflection: "How could I use my phone or computer today to bring someone closer to God?",
+            patronage: ["Young people", "Computer programmers", "The internet"], symbol: "desktopcomputer",
+            martyrology: MonthDay(month: 10, day: 12)
+        ),
+        witness(
+            "pierGiorgioFrassati", "Saint Pier Giorgio Frassati",
+            epithet: "Verso l’alto — to the heights", lifespan: "1901–1925", place: "Turin, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Pier Giorgio Frassati was the son of a wealthy Turin newspaper founder and senator. He was a mountaineer, a prankster, and an engineering student, and his friends called him “Terror.” He belonged to the Dominican laity and to the Society of St. Vincent de Paul.",
+                "Quietly, he gave away his allowance, his bus fare, and even his shoes to the poor of Turin, visiting their homes after classes. His family had no idea how many people he helped until thousands of the city’s poor lined the streets at his funeral.",
+                "He died at twenty-four of polio, probably caught on his visits to the sick. Pope Leo XIV canonized him on September 7, 2025, together with Carlo Acutis."
+            ],
+            habits: ["Climbing mountains with friends", "Visiting the poor in their homes", "Daily Mass and Communion", "Night adoration"],
+            virtues: ["charity", "fortitude", "generosity"],
+            works: [SaintWork(title: "Service with the St. Vincent de Paul Society", note: "Home visits to the poor and sick of Turin.")],
+            quote: SaintQuote(text: "To live without faith, without a heritage to defend, without a constant struggle for truth, is not living but existing.", source: "Letter to Isidoro Bonini, 1925"),
+            prayer: "Saint Pier Giorgio, you climbed toward the heights and stooped to the poor. Give me your joy, your courage, and your hidden generosity. Amen.",
+            practice: SuggestedPractice(title: "A hidden kindness", detail: "Help someone today without telling anyone", category: .charity),
+            reflection: "What would it look like to live “toward the heights” today?",
+            patronage: ["Young adults", "Mountaineers", "Students"], symbol: "mountain.2",
+            martyrology: MonthDay(month: 7, day: 4)
+        ),
+        witness(
+            "giannaBerettaMolla", "Saint Gianna Beretta Molla",
+            epithet: "A mother who chose life", lifespan: "1922–1962", place: "Magenta and Mesero, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Gianna Beretta grew up in a large, devout family near Milan, became a pediatrician, and served the mothers, children, and elderly of her town. She skied, painted, played the piano, and loved the mountains.",
+                "She married the engineer Pietro Molla in 1955, and they had three children. During her fourth pregnancy a tumor was found in her uterus. She asked the doctors to save her baby above all, refusing treatment that would have ended the pregnancy.",
+                "Her daughter Gianna Emanuela was born healthy in April 1962; Gianna died a week later. Pope John Paul II canonized her in 2004, with her husband and children present."
+            ],
+            habits: ["Caring for patients as for Christ", "Prayer as a family", "Joy in ordinary pleasures"],
+            virtues: ["fortitude", "charity", "hope"],
+            works: [SaintWork(title: "Her letters to Pietro", note: "Published love letters showing a holy marriage.")],
+            prayer: "Saint Gianna, wife, mother, and doctor, pray for every mother who is expecting and every family in a hard choice. Help me love as generously as you. Amen.",
+            practice: SuggestedPractice(title: "Pray for a mother", detail: "Pray for an expectant mother you know", category: .prayer),
+            reflection: "Whom am I being asked to put before myself today?",
+            patronage: ["Mothers", "Physicians", "Unborn children"], symbol: "heart.circle",
+            martyrology: MonthDay(month: 4, day: 28)
+        ),
+        witness(
+            "bernadette", "Saint Bernadette Soubirous",
+            epithet: "The visionary of Lourdes", lifespan: "1844–1879", place: "Lourdes and Nevers, France",
+            group: .holyLives, feasts: [],
+            story: [
+                "Bernadette was the eldest child of a poor miller’s family in Lourdes, sickly and barely schooled. In 1858, at the grotto of Massabielle, she saw a Lady eighteen times, who asked for prayer and penance and named herself “the Immaculate Conception.”",
+                "She held to her account through questioning by police, clergy, and crowds. The spring that appeared at the grotto became a place of healing visited by millions.",
+                "She joined the Sisters of Charity at Nevers, where she served in the infirmary and bore long illness patiently, saying her job was to be sick. She was canonized in 1933."
+            ],
+            habits: ["The Rosary", "Simple obedience", "Offering up illness"],
+            virtues: ["humility", "truthfulness", "patience"],
+            works: [SaintWork(title: "The Sanctuary of Our Lady of Lourdes", note: "Built at the grotto where Our Lady appeared to her.")],
+            quote: SaintQuote(text: "I do not promise to make you happy in this world, but in the next.", source: "Our Lady to Bernadette, February 18, 1858"),
+            prayer: "Saint Bernadette, you trusted the Lady and told the truth plainly. Pray for the sick, and teach me to be small and faithful. Amen.",
+            practice: SuggestedPractice(title: "A Rosary for the sick", detail: "Pray one decade for someone who is ill", category: .prayer),
+            reflection: "Where do I need the courage to tell the truth simply?",
+            patronage: ["The sick", "The poor", "Lourdes"], symbol: "drop",
+            martyrology: MonthDay(month: 4, day: 16)
+        ),
+        witness(
+            "joanOfArc", "Saint Joan of Arc",
+            epithet: "The Maid of Orléans", lifespan: "c. 1412–1431", place: "Domrémy, Orléans, and Rouen, France",
+            group: .martyrs, feasts: [],
+            story: [
+                "A peasant girl from Domrémy, Joan heard the voices of St. Michael, St. Catherine, and St. Margaret telling her to help the Dauphin and free France during the Hundred Years’ War.",
+                "At seventeen she led French troops to lift the siege of Orléans and saw Charles VII crowned at Reims. Captured in 1430, she was tried by a pro-English church court, condemned, and burned at Rouen at nineteen, calling on the name of Jesus.",
+                "A retrial ordered by the Pope declared her innocent in 1456. She was canonized in 1920."
+            ],
+            habits: ["Frequent confession and Communion", "Courage before powerful men", "The name of Jesus on her banner and lips"],
+            virtues: ["fortitude", "faith", "obedience"],
+            works: [SaintWork(title: "The relief of Orléans", note: "May 1429, the turning point of the war.")],
+            quote: SaintQuote(text: "I am not afraid; I was born to do this.", source: "Attributed to Joan of Arc"),
+            prayer: "Saint Joan, you followed God’s call with a brave heart. Give me courage to do what is right when it costs me. Amen.",
+            practice: SuggestedPractice(title: "One brave thing", detail: "Do the right thing you have been putting off", category: .temperance),
+            reflection: "What is God asking me to be brave about?",
+            patronage: ["France", "Soldiers", "Those ridiculed for their faith"], symbol: "flag",
+            martyrology: MonthDay(month: 5, day: 30)
+        ),
+        witness(
+            "dominicSavio", "Saint Dominic Savio",
+            epithet: "Death rather than sin", lifespan: "1842–1857", place: "Turin, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Dominic Savio was a peasant boy who entered St. John Bosco’s Oratory in Turin at twelve. At his First Communion he wrote his resolutions, ending with “Death, but not sin.”",
+                "Don Bosco taught him that holiness meant being cheerful and doing ordinary duties well. Dominic kept peace among the boys, cared for the sick during a cholera outbreak, and founded the Company of the Immaculate Conception to help younger students.",
+                "He died of illness at fourteen. Don Bosco wrote his life, and he was canonized in 1954, one of the youngest non-martyr saints."
+            ],
+            habits: ["Cheerfulness", "Doing small duties well", "Making peace between friends"],
+            virtues: ["chastity", "kindness", "piety"],
+            works: [SaintWork(title: "The Company of the Immaculate Conception", note: "A student group he founded at the Oratory.")],
+            quote: SaintQuote(text: "Here we make holiness consist in being very cheerful.", source: "Quoted in St. John Bosco’s Life of Dominic Savio"),
+            prayer: "Saint Dominic Savio, you found holiness in joy and in small duties. Help young people, and me, to choose what is good with a cheerful heart. Amen.",
+            practice: SuggestedPractice(title: "Do one duty cheerfully", detail: "A chore you dislike, done gladly", category: .temperance),
+            reflection: "Which ordinary duty could I offer to God today?",
+            patronage: ["Choirboys", "Young people", "Expectant mothers"], symbol: "face.smiling",
+            martyrology: MonthDay(month: 3, day: 9)
+        ),
+        witness(
+            "gemmaGalgani", "Saint Gemma Galgani",
+            epithet: "Daughter of the Passion", lifespan: "1878–1903", place: "Lucca, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Gemma Galgani lost her mother as a child and her father to bankruptcy and death as a young woman. Poor and often ill, she was taken in by a family in Lucca.",
+                "Her life of prayer centered on the Passion of Christ. She received the stigmata, spoke often with her guardian angel, and offered her sufferings for sinners, guided by the Passionist priest Germano Ruoppolo.",
+                "She longed to be a Passionist nun but was refused because of her health. She died at twenty-five on Holy Saturday and was canonized in 1940."
+            ],
+            habits: ["Meditating on the Passion", "Friendship with her guardian angel", "Offering suffering for sinners"],
+            virtues: ["patience", "humility", "piety"],
+            works: [SaintWork(title: "Her letters and diary", note: "Published after her death.")],
+            prayer: "Saint Gemma, you loved Christ crucified. Pray for those who suffer in body or spirit, and help me unite my troubles with his. Amen.",
+            practice: SuggestedPractice(title: "Pray before a crucifix", detail: "Five minutes with the Passion", category: .prayer),
+            reflection: "What suffering could I offer for someone else today?",
+            patronage: ["Students", "Pharmacists", "Those with back pain"], symbol: "cross",
+            martyrology: MonthDay(month: 4, day: 11)
+        ),
+        witness(
+            "louisAndZelieMartin", "Saints Louis and Zélie Martin",
+            epithet: "A holy marriage", lifespan: "1823–1894 and 1831–1877", place: "Alençon and Lisieux, France",
+            group: .holyLives, feasts: [],
+            story: [
+                "Louis Martin was a watchmaker and Zélie Guérin a lacemaker in Alençon. Each had hoped to enter religious life; instead they married in 1858 and had nine children, four of whom died young.",
+                "They went to early Mass every day, kept Sunday holy, and cared for the poor. All five surviving daughters became nuns, among them St. Thérèse of Lisieux.",
+                "Zélie died of breast cancer in 1877; Louis moved the family to Lisieux and bore a long final illness. In 2015 they became the first married couple canonized together."
+            ],
+            habits: ["Daily Mass together", "Keeping Sunday holy", "Welcoming the poor at home"],
+            virtues: ["charity", "faith", "perseverance"],
+            works: [SaintWork(title: "Their family letters", note: "Zélie’s letters show the faith of their home.")],
+            prayer: "Saints Louis and Zélie, you made your home a school of holiness. Pray for married couples and families, and for every parent who grieves a child. Amen.",
+            practice: SuggestedPractice(title: "Pray as a family", detail: "A short prayer together at a meal", category: .prayer),
+            reflection: "How can my home make room for God this week?",
+            patronage: ["Married couples", "Parents", "Families"], symbol: "figure.2.and.child.holdinghands",
+            martyrology: MonthDay(month: 7, day: 12)
+        ),
+        witness(
+            "oscarRomero", "Saint Óscar Romero",
+            epithet: "The voice of the voiceless", lifespan: "1917–1980", place: "San Salvador, El Salvador",
+            group: .martyrs, feasts: [],
+            story: [
+                "Óscar Romero was a quiet, studious priest who became Archbishop of San Salvador in 1977, as the country slid toward civil war.",
+                "After the murder of his friend Fr. Rutilio Grande, he spoke out on the radio each Sunday against the killing and torture of the poor, calling soldiers to obey God rather than orders to kill.",
+                "On March 24, 1980, he was shot while celebrating Mass in a hospital chapel. Pope Francis canonized him in 2018."
+            ],
+            habits: ["Weekly homilies broadcast to the nation", "Listening to the poor", "Prayer before decisions"],
+            virtues: ["justice", "fortitude", "solidarity"],
+            works: [SaintWork(title: "His Sunday homilies", note: "Broadcast on the archdiocesan radio station.")],
+            prayer: "Saint Óscar Romero, you spoke for those no one heard and gave your life at the altar. Help me stand with the poor and speak the truth with love. Amen.",
+            practice: SuggestedPractice(title: "Stand with someone unheard", detail: "Listen to, or speak up for, someone overlooked", category: .charity),
+            reflection: "Whose voice is no one listening to near me?",
+            patronage: ["El Salvador", "The Americas", "Persecuted Christians"], symbol: "megaphone",
+            martyrology: MonthDay(month: 3, day: 24)
+        ),
+        witness(
+            "joseSanchezDelRio", "Saint José Sánchez del Río",
+            epithet: "¡Viva Cristo Rey!", lifespan: "1913–1928", place: "Sahuayo, Mexico",
+            group: .martyrs, feasts: [],
+            story: [
+                "During the Cristero War, when the Mexican government persecuted the Church, fourteen-year-old José joined the Cristeros as a flag bearer.",
+                "Captured in 1928, he refused every offer of freedom in exchange for renouncing his faith. He was tortured and made to walk to the cemetery on cut feet.",
+                "He was killed there, shouting “¡Viva Cristo Rey!” — “Long live Christ the King!” Pope Francis canonized him in 2016."
+            ],
+            habits: ["The Rosary in prison", "Letters of faith to his mother", "Courage under pressure"],
+            virtues: ["fortitude", "faith", "perseverance"],
+            works: [SaintWork(title: "His letter to his mother", note: "Written in prison before his death.")],
+            prayer: "Saint José, you would not deny Christ the King. Give young people your courage, and help me stay faithful when it is hard. Amen.",
+            practice: SuggestedPractice(title: "Stay faithful in a small thing", detail: "Keep a promise to God that you have let slip", category: .prayer),
+            reflection: "Where am I tempted to hide my faith?",
+            patronage: ["Mexico", "Young people", "Persecuted Christians"], symbol: "crown",
+            martyrology: MonthDay(month: 2, day: 10)
+        ),
+        witness(
+            "valentine", "Saint Valentine",
+            epithet: "Priest and martyr of Rome", lifespan: "Died c. 269", place: "Rome, Italy",
+            group: .martyrs, feasts: [],
+            story: [
+                "The Roman Martyrology remembers Valentine on February 14 as a martyr buried on the Via Flaminia, outside Rome, in the third century.",
+                "Little is known for certain about his life. Later tradition remembers him as a priest who helped persecuted Christians and married couples in secret.",
+                "His feast became tied to love and marriage in the Middle Ages, and his relics are venerated in several churches, among them Whitefriar Street in Dublin."
+            ],
+            habits: ["Serving persecuted Christians", "Witnessing to Christ unto death"],
+            virtues: ["charity", "fortitude"],
+            works: [SaintWork(title: "His tomb on the Via Flaminia", note: "A basilica was built over it.")],
+            prayer: "Saint Valentine, pray for every couple and for those who long to be loved. Teach me the love that gives itself, as Christ’s does. Amen.",
+            practice: SuggestedPractice(title: "Love that gives", detail: "Do something for someone you love that costs you", category: .charity),
+            reflection: "How do I show love that is more than a feeling?",
+            patronage: ["Engaged and married couples", "Beekeepers"], symbol: "heart",
+            martyrology: MonthDay(month: 2, day: 14)
+        ),
+        witness(
+            "teresaOfTheAndes", "Saint Teresa of the Andes",
+            epithet: "Chile’s first saint", lifespan: "1900–1920", place: "Santiago and Los Andes, Chile",
+            group: .americas, feasts: [],
+            story: [
+                "Juana Fernández Solar grew up in a well-to-do family in Santiago, loved horseback riding and swimming, and struggled with a proud temper.",
+                "Reading St. Thérèse of Lisieux and St. Elizabeth of the Trinity, she resolved to give herself entirely to God, and at nineteen entered the Discalced Carmelites at Los Andes, taking the name Teresa of Jesus.",
+                "She died of typhus less than a year later, at nineteen. Her letters inspired thousands, and in 1993 she became the first Chilean to be canonized."
+            ],
+            habits: ["Writing letters about prayer", "Fighting her temper with small sacrifices", "Love of the Eucharist"],
+            virtues: ["humility", "piety", "temperance"],
+            works: [SaintWork(title: "Her letters and diary", note: "Widely read in Latin America.")],
+            prayer: "Saint Teresa of the Andes, you gave your young heart wholly to God. Help me grow in prayer and overcome my faults with patience. Amen.",
+            practice: SuggestedPractice(title: "Write a letter of faith", detail: "Encourage a friend by message or letter", category: .charity),
+            reflection: "What fault could I hand to God today?",
+            patronage: ["Chile", "Young people", "The sick"], symbol: "mountain.2",
+            martyrology: MonthDay(month: 4, day: 12)
+        ),
+        witness(
+            "josemariaEscriva", "Saint Josemaría Escrivá",
+            epithet: "Holiness in ordinary work", lifespan: "1902–1975", place: "Barbastro, Madrid, and Rome",
+            group: .founders, feasts: [],
+            story: [
+                "Josemaría Escrivá was born in Barbastro, Spain, and ordained a priest in 1925. While on retreat in Madrid in 1928, he saw that ordinary people could become saints through their daily work and family life.",
+                "He founded Opus Dei to spread that message, and kept working through the Spanish Civil War, when he had to hide and escape across the Pyrenees.",
+                "He moved to Rome in 1946 and died there in 1975. Pope John Paul II canonized him in 2002."
+            ],
+            habits: ["Offering each day’s work to God", "Daily Mass and mental prayer", "Small mortifications"],
+            virtues: ["diligence", "faith", "perseverance"],
+            works: [SaintWork(title: "The Way", note: "A book of 999 short points for prayer."), SaintWork(title: "Opus Dei", note: "Founded in Madrid, 1928.")],
+            prayer: "Saint Josemaría, you taught that daily work can be a path to God. Help me do my ordinary tasks well and offer them with love. Amen.",
+            practice: SuggestedPractice(title: "Offer your work", detail: "Begin today’s work with a short prayer", category: .prayer),
+            reflection: "How can today’s ordinary work become a prayer?",
+            patronage: ["Ordinary workers", "Diabetics"], symbol: "briefcase",
+            martyrology: MonthDay(month: 6, day: 26)
+        )
+    ]
+}
+
+// MARK: - Saints of Scripture, Africa, and the Society of Jesus
+
+nonisolated extension SaintLibrary {
+
+    /// Holy men and women from the Roman Martyrology's saints of Scripture,
+    /// the proper calendar of the Southern African bishops, and the calendar
+    /// of the Society of Jesus. Each keeps the date those calendars give;
+    /// none is added to the USCCB Mass calendar.
+    static let scriptureAfricaAndJesuitWitnesses: [SaintProfile] = [
+        // MARK: Old Testament
+        witness(
+            "abraham", "Abraham",
+            epithet: "Our father in faith", lifespan: "c. 2000–1800 BC", place: "Ur, Haran, and Canaan",
+            group: .oldTestament, feasts: [],
+            story: [
+                "God called Abram to leave his land and his father’s house for a country he would be shown, promising to make of him a great nation. He went, as the Lord told him, with his wife Sarah.",
+                "In old age they were given a son, Isaac, as God had promised. When God tested him, Abraham was ready to give even Isaac back, trusting God to provide. The Church calls him “our father in faith” (Eucharistic Prayer I)."
+            ],
+            habits: ["Going where God led", "Hospitality to strangers", "Interceding for others"],
+            virtues: ["faith", "obedience", "hope"],
+            works: [SaintWork(title: "The covenant with God", note: "Genesis 12–25.")],
+            prayer: "Abraham, father in faith, pray for me when God asks me to step into the unknown. Help me trust his promises. Amen.",
+            practice: SuggestedPractice(title: "Welcome a stranger", detail: "Make someone new feel at home", category: .charity),
+            reflection: "Where is God asking me to go without knowing the whole road?",
+            patronage: ["Travelers", "Those who wait on God’s promises"], symbol: "star.circle",
+            martyrology: MonthDay(month: 10, day: 9)
+        ),
+        witness(
+            "moses", "Moses",
+            epithet: "Lawgiver and friend of God", lifespan: "c. 13th century BC", place: "Egypt and Sinai",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Saved as a baby in a basket on the Nile and raised in Pharaoh’s house, Moses fled to Midian, where God spoke to him from a burning bush and sent him to free his people.",
+                "He led Israel out of Egypt, through the sea, and across the desert for forty years, received the Ten Commandments on Sinai, and spoke with God “face to face, as a man speaks to his friend” (Exodus 33:11). He died within sight of the Promised Land."
+            ],
+            habits: ["Speaking with God in the tent of meeting", "Interceding for a stubborn people", "Patience in the desert"],
+            virtues: ["meekness", "obedience", "perseverance"],
+            works: [SaintWork(title: "The Ten Commandments", note: "Exodus 20; Deuteronomy 5.")],
+            prayer: "Moses, friend of God, pray for leaders and for all who feel unready for what God asks. Help me keep his commandments with a free heart. Amen.",
+            practice: SuggestedPractice(title: "Pray the Commandments", detail: "Read Exodus 20 slowly as an examination", category: .scripture),
+            reflection: "What “burning bush” has caught my attention lately?",
+            patronage: ["Lawgivers", "Leaders"], symbol: "flame",
+            martyrology: MonthDay(month: 9, day: 4)
+        ),
+        witness(
+            "elijah", "Elijah the Prophet",
+            epithet: "The still, small voice", lifespan: "9th century BC", place: "Israel and Mount Carmel",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Elijah stood against King Ahab and the prophets of Baal on Mount Carmel, calling down fire to show that the Lord alone is God.",
+                "Fleeing for his life, he heard God not in wind, earthquake, or fire but in “a still small voice” on Mount Horeb. He was taken up to heaven in a chariot of fire, and he appeared with Moses beside Jesus at the Transfiguration. Carmelites honor him as their spiritual father."
+            ],
+            habits: ["Listening for God in silence", "Courage before kings", "Solitude on the mountain"],
+            virtues: ["fortitude", "faith", "religion"],
+            works: [SaintWork(title: "The contest on Mount Carmel", note: "1 Kings 18.")],
+            prayer: "Elijah, prophet of fire and of silence, help me hear the quiet voice of God and speak the truth bravely. Amen.",
+            practice: SuggestedPractice(title: "Five minutes of silence", detail: "Sit quietly and listen for God", category: .prayer),
+            reflection: "Am I listening for God only in the dramatic, or in the quiet?",
+            patronage: ["Carmelites", "Prophets"], symbol: "flame.fill",
+            martyrology: MonthDay(month: 7, day: 20)
+        ),
+        witness(
+            "kingDavid", "King David",
+            epithet: "A man after God’s own heart", lifespan: "c. 1040–970 BC", place: "Bethlehem and Jerusalem",
+            group: .oldTestament, feasts: [],
+            story: [
+                "The youngest son of Jesse, David was a shepherd boy from Bethlehem anointed by Samuel, who killed the giant Goliath with a sling and became king of Israel.",
+                "He made Jerusalem his capital and brought the Ark of the Covenant there, dancing before it. He sinned gravely with Bathsheba, repented with his whole heart, and is remembered as the singer of the Psalms. Jesus is called the Son of David."
+            ],
+            habits: ["Praying in song", "Honest repentance", "Trust in battle"],
+            virtues: ["piety", "fortitude", "humility"],
+            works: [SaintWork(title: "The Psalms", note: "Many are attributed to him, among them Psalm 51, the Miserere.")],
+            prayer: "King David, singer of the Psalms, teach me to praise God with my whole heart and to repent honestly when I fall. Amen.",
+            practice: SuggestedPractice(title: "Pray a psalm", detail: "Pray Psalm 23 or Psalm 51", category: .scripture),
+            reflection: "What would I say to God if I wrote him a song today?",
+            patronage: ["Musicians", "Poets", "Penitents"], symbol: "music.note",
+            martyrology: MonthDay(month: 12, day: 29)
+        ),
+        witness(
+            "noah", "Noah",
+            epithet: "He walked with God", lifespan: "Before recorded history", place: "The ark",
+            group: .oldTestament, feasts: [],
+            story: [
+                "In a world filled with violence, Genesis says, “Noah was a just and perfect man, and walked with God.” God told him to build an ark for his family and every kind of living creature.",
+                "After the flood, God made a covenant with Noah and with all the earth, setting the rainbow in the sky as its sign. The Church sees in the ark a figure of Baptism and of the Church herself."
+            ],
+            habits: ["Obeying when others mocked", "Patient, steady work", "Care for God’s creatures"],
+            virtues: ["obedience", "perseverance", "faith"],
+            works: [SaintWork(title: "The ark", note: "Genesis 6–9.")],
+            prayer: "Noah, just man, pray for me when doing right is unpopular. Help me care for all of God’s creation. Amen.",
+            practice: SuggestedPractice(title: "Care for creation", detail: "Do one thing today to care for the earth", category: .service),
+            reflection: "What good work is God asking me to keep building, even if no one understands?",
+            patronage: ["Shipbuilders", "Sailors"], symbol: "rainbow",
+            martyrology: MonthDay(month: 11, day: 18)
+        ),
+        witness(
+            "adamAndEve", "Adam and Eve",
+            epithet: "Our first parents", lifespan: "The beginning", place: "The garden of Eden",
+            group: .oldTestament, feasts: [],
+            story: [
+                "God made man and woman in his own image and set them in the garden. By their disobedience, sin and death entered the world.",
+                "Yet God promised them a Redeemer (Genesis 3:15). Eastern and Western tradition remember them on December 24, the eve of Christ’s birth, as the first to be redeemed by the New Adam."
+            ],
+            habits: ["Tending the garden", "Beginning again after a fall"],
+            virtues: ["hope", "humility"],
+            works: [SaintWork(title: "The first promise of a Savior", note: "Genesis 3:15, the Protoevangelium.")],
+            prayer: "Adam and Eve, our first parents, pray for all who have fallen and long to begin again. Help me trust the mercy of the New Adam. Amen.",
+            practice: SuggestedPractice(title: "Begin again", detail: "Go to confession, or make an act of contrition", category: .prayer),
+            reflection: "Where do I need to stop hiding from God?",
+            patronage: ["Gardeners", "Married couples"], symbol: "leaf",
+            martyrology: MonthDay(month: 12, day: 24)
+        ),
+        witness(
+            "samuel", "Samuel the Prophet",
+            epithet: "Speak, Lord, for your servant is listening", lifespan: "11th century BC", place: "Shiloh and Ramah",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Samuel was the son of Hannah, who had prayed for a child for years and gave him to serve the Lord at Shiloh. As a boy he heard God call his name in the night and answered, “Speak, Lord, for thy servant heareth.”",
+                "He became prophet and judge over Israel, anointed Saul as its first king, and later anointed the shepherd boy David."
+            ],
+            habits: ["Listening for God’s call", "Praying for his people"],
+            virtues: ["obedience", "justice", "piety"],
+            works: [SaintWork(title: "The anointing of David", note: "1 Samuel 16.")],
+            prayer: "Samuel, you answered God’s call as a child. Pray for young people listening for their vocation, and help me say, “Speak, Lord, I am listening.” Amen.",
+            practice: SuggestedPractice(title: "Pray for vocations", detail: "Pray for someone discerning their call", category: .prayer),
+            reflection: "Is God calling my name in some way I haven’t noticed?",
+            patronage: ["Those discerning a vocation"], symbol: "ear",
+            martyrology: MonthDay(month: 8, day: 20)
+        ),
+        witness(
+            "jonah", "Jonah the Prophet",
+            epithet: "The prophet who ran away", lifespan: "8th century BC", place: "Joppa and Nineveh",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Told to preach to Nineveh, Israel’s enemy, Jonah fled by ship in the other direction. Thrown overboard in a storm, he was swallowed by a great fish and prayed from its belly for three days.",
+                "Set on dry land, he preached, and all Nineveh repented. Jonah sulked at God’s mercy, and God gently taught him to love what God loves. Jesus called his three days in the fish a sign of the Resurrection."
+            ],
+            habits: ["Praying from the depths", "Learning mercy"],
+            virtues: ["mercy", "obedience"],
+            works: [SaintWork(title: "The repentance of Nineveh", note: "Jonah 3.")],
+            prayer: "Jonah, you ran from God and were found. Pray for me when I resist his call, and teach me to rejoice in his mercy for others. Amen.",
+            practice: SuggestedPractice(title: "Pray for an enemy", detail: "Ask God’s mercy for someone you resent", category: .prayer),
+            reflection: "Whom do I secretly wish God would not forgive?",
+            patronage: ["Sailors", "Those running from God"], symbol: "water.waves",
+            martyrology: MonthDay(month: 9, day: 21)
+        ),
+        witness(
+            "esther", "Queen Esther",
+            epithet: "For such a time as this", lifespan: "5th century BC", place: "Susa, Persia",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Esther was a young Jewish woman raised by her cousin Mordecai, who became queen of Persia. When a royal official plotted to destroy her people, Mordecai told her she may have come to the kingdom “for such a time as this.”",
+                "After three days of fasting and prayer, she went to the king unbidden, at the risk of her life, and saved her people. The Church sees in her a figure of Mary, who intercedes for us."
+            ],
+            habits: ["Fasting before decisions", "Courage to speak", "Prayer in distress"],
+            virtues: ["fortitude", "prudence", "piety"],
+            works: [SaintWork(title: "Her prayer", note: "Esther 14 (Greek text): “Help me, who am alone and have no helper but thee.”")],
+            prayer: "Queen Esther, you spoke up when silence was safer. Help me use whatever place I have to protect those in danger. Amen.",
+            practice: SuggestedPractice(title: "Speak up for someone", detail: "Defend someone who cannot defend themselves", category: .charity),
+            reflection: "Why might God have put me where I am “for such a time as this”?",
+            patronage: ["Queens", "The Jewish people"], symbol: "crown",
+            martyrology: MonthDay(month: 7, day: 1)
+        ),
+        witness(
+            "jobOfUz", "Job",
+            epithet: "The Lord gave, and the Lord hath taken away", lifespan: "Ancient Israel’s wisdom", place: "The land of Uz",
+            group: .oldTestament, feasts: [],
+            story: [
+                "Job was a just and wealthy man who lost his children, his goods, and his health in a single season. Sitting in ashes, he said, “The Lord gave, and the Lord hath taken away: blessed be the name of the Lord.”",
+                "He argued honestly with God and refused his friends’ easy explanations, until God spoke to him from the whirlwind. Job is the Bible’s great witness that suffering is not always punishment, and that we may bring our questions to God."
+            ],
+            habits: ["Honest prayer in grief", "Refusing to curse God"],
+            virtues: ["patience", "perseverance", "faith"],
+            works: [SaintWork(title: "The Book of Job", note: "Wisdom literature of the Old Testament.")],
+            prayer: "Job, patient sufferer, pray for all who are grieving or sick. Help me bring my hardest questions to God and not walk away. Amen.",
+            practice: SuggestedPractice(title: "Sit with someone suffering", detail: "Visit or call someone who is grieving", category: .charity),
+            reflection: "What question am I afraid to ask God out loud?",
+            patronage: ["The suffering", "The grieving"], symbol: "cloud.rain",
+            martyrology: MonthDay(month: 5, day: 10)
+        ),
+        // MARK: New Testament
+        witness(
+            "zechariahAndElizabeth", "Saints Zechariah and Elizabeth",
+            epithet: "Parents of John the Baptist", lifespan: "1st century BC", place: "The hill country of Judea",
+            group: .apostles, feasts: [],
+            story: [
+                "Zechariah was a priest and Elizabeth his wife, “both just before God,” but childless into old age. While Zechariah served in the Temple, the angel Gabriel told him they would have a son, and he was struck mute for doubting.",
+                "Elizabeth conceived, and when her cousin Mary came to visit, the child leapt in her womb and she cried out, “Blessed art thou among women.” At John’s naming, Zechariah’s voice returned and he sang the Benedictus, prayed by the Church every morning."
+            ],
+            habits: ["Faithful Temple service", "Waiting on God in old age"],
+            virtues: ["hope", "patience", "piety"],
+            works: [SaintWork(title: "The Benedictus", note: "Luke 1:68–79, the Church’s morning canticle.")],
+            prayer: "Saints Zechariah and Elizabeth, pray for couples longing for a child and for all who wait on God. Help me greet Christ with joy. Amen.",
+            practice: SuggestedPractice(title: "Pray the Benedictus", detail: "Pray Luke 1:68–79 in the morning", category: .prayer),
+            reflection: "What have I stopped hoping God will do?",
+            patronage: ["Expectant parents", "Couples hoping for a child"], symbol: "person.2",
+            martyrology: MonthDay(month: 9, day: 23)
+        ),
+        witness(
+            "dismas", "Saint Dismas",
+            epithet: "The Good Thief", lifespan: "Died c. AD 30", place: "Calvary, Jerusalem",
+            group: .apostles, feasts: [],
+            story: [
+                "Crucified beside Jesus, one of two criminals mocked him. The other — remembered by tradition as Dismas — rebuked him, admitted his own guilt, and said, “Lord, remember me when thou shalt come into thy kingdom.”",
+                "Jesus answered, “This day thou shalt be with me in paradise” (Luke 23:43). He is the only person in the Gospels whom Jesus promised heaven by name and day."
+            ],
+            habits: ["Admitting his guilt", "Turning to Jesus at the last"],
+            virtues: ["humility", "hope", "truthfulness"],
+            works: [SaintWork(title: "His prayer on the cross", note: "Luke 23:42.")],
+            prayer: "Saint Dismas, you turned to Jesus at the very end. Pray for prisoners, for the dying, and for me: Jesus, remember me. Amen.",
+            practice: SuggestedPractice(title: "Pray for prisoners", detail: "Remember those in prison in your prayer", category: .prayer),
+            reflection: "Is it too late for anyone I know? Is it too late for me?",
+            patronage: ["Prisoners", "The dying", "Repentant sinners"], symbol: "cross",
+            martyrology: MonthDay(month: 3, day: 25)
+        ),
+        witness(
+            "veronica", "Saint Veronica",
+            epithet: "She wiped the face of Jesus", lifespan: "1st century", place: "Jerusalem",
+            group: .apostles, feasts: [],
+            story: [
+                "Tradition remembers Veronica as a woman of Jerusalem who, as Jesus carried his cross, stepped out of the crowd and wiped his face with her veil, and found his image left upon it.",
+                "Her act is the Sixth Station of the Cross. Her name is often read as “true image,” and her small, brave kindness is a model for comforting Christ in the suffering."
+            ],
+            habits: ["Stepping out of the crowd", "Comforting the suffering"],
+            virtues: ["kindness", "fortitude", "mercy"],
+            works: [SaintWork(title: "The Sixth Station of the Cross", note: "Veronica wipes the face of Jesus.")],
+            prayer: "Saint Veronica, you comforted Jesus when no one else would. Help me see his face in those who suffer, and not look away. Amen.",
+            practice: SuggestedPractice(title: "A small comfort", detail: "Do one kind thing for someone who is struggling", category: .charity),
+            reflection: "Whose face of suffering is God asking me to notice today?",
+            patronage: ["Photographers", "Laundry workers"], symbol: "hand.raised",
+            martyrology: MonthDay(month: 7, day: 12)
+        ),
+        witness(
+            "zacchaeus", "Saint Zacchaeus",
+            epithet: "Come down, for today I must stay at your house", lifespan: "1st century", place: "Jericho",
+            group: .apostles, feasts: [],
+            story: [
+                "Zacchaeus was a rich chief tax collector of Jericho, too short to see Jesus over the crowd, so he climbed a sycamore tree.",
+                "Jesus stopped, called him by name, and invited himself to his house. Zacchaeus gave half his goods to the poor and repaid fourfold anyone he had cheated. “This day is salvation come to this house,” Jesus said (Luke 19:9)."
+            ],
+            habits: ["Seeking Jesus eagerly", "Making restitution"],
+            virtues: ["justice", "generosity", "humility"],
+            works: [SaintWork(title: "His restitution", note: "Luke 19:1–10.")],
+            prayer: "Saint Zacchaeus, you climbed a tree to see Jesus and came down changed. Help me make right what I have done wrong. Amen.",
+            practice: SuggestedPractice(title: "Make something right", detail: "Repay or apologize for a wrong you did", category: .charity),
+            reflection: "What tree do I need to climb to see Jesus more clearly?",
+            patronage: ["Tax collectors", "Those who seek Christ"], symbol: "tree",
+            martyrology: MonthDay(month: 8, day: 20)
+        ),
+        witness(
+            "lydia", "Saint Lydia",
+            epithet: "The first convert in Europe", lifespan: "1st century", place: "Philippi, Macedonia",
+            group: .apostles, feasts: [],
+            story: [
+                "Lydia was a businesswoman from Thyatira, a seller of purple cloth, who prayed with other women by the river at Philippi. “The Lord opened her heart” to Paul’s preaching (Acts 16:14).",
+                "She and her household were baptized — the first recorded converts in Europe — and she opened her home to Paul and his companions, where the church of Philippi gathered."
+            ],
+            habits: ["Prayer by the river", "Hospitality", "Using her business for the Church"],
+            virtues: ["generosity", "faith"],
+            works: [SaintWork(title: "The house church at Philippi", note: "Acts 16:11–15, 40.")],
+            prayer: "Saint Lydia, the Lord opened your heart. Open mine, and help me use my work and my home to serve his Church. Amen.",
+            practice: SuggestedPractice(title: "Open your home", detail: "Invite someone for a meal", category: .charity),
+            reflection: "How could my work or my home serve God’s people?",
+            patronage: ["Businesswomen", "Dyers"], symbol: "briefcase",
+            martyrology: MonthDay(month: 8, day: 3)
+        ),
+        witness(
+            "aquilaAndPriscilla", "Saints Aquila and Priscilla",
+            epithet: "Co-workers in Christ Jesus", lifespan: "1st century", place: "Rome, Corinth, and Ephesus",
+            group: .apostles, feasts: [],
+            story: [
+                "Aquila and his wife Priscilla were Jewish Christian tentmakers expelled from Rome under the emperor Claudius. In Corinth they took Paul in, worked beside him, and travelled with him to Ephesus.",
+                "They taught the gifted preacher Apollos “the way of God more perfectly,” and hosted a church in their home. Paul says they “risked their own necks” for his life (Romans 16:3–4)."
+            ],
+            habits: ["Working side by side", "Teaching with gentleness", "A home open to the Church"],
+            virtues: ["generosity", "fortitude", "charity"],
+            works: [SaintWork(title: "The house church", note: "Romans 16:3–5; 1 Corinthians 16:19.")],
+            prayer: "Saints Aquila and Priscilla, pray for married couples who serve the Church together. Help us make our homes places of faith. Amen.",
+            practice: SuggestedPractice(title: "Serve together", detail: "Volunteer with your spouse or a friend", category: .service),
+            reflection: "Whom could I help to understand the faith a little better?",
+            patronage: ["Married couples", "Tentmakers"], symbol: "person.2",
+            martyrology: MonthDay(month: 7, day: 8)
+        ),
+        // MARK: Africa
+        witness(
+            "benedictDaswa", "Blessed Benedict Daswa",
+            epithet: "South Africa’s first blessed", lifespan: "1946–1990", place: "Limpopo, South Africa",
+            group: .martyrs, feasts: [],
+            story: [
+                "Tshimangadzo Samuel Daswa was raised in the traditional religion of the Venda people, became Catholic as a young man, and took the name Benedict. He was a school principal, catechist, husband, and father of eight.",
+                "When his village paid a witch doctor to find who had caused lightning strikes, Benedict refused to take part, teaching that witchcraft has no power over God’s creation. On February 2, 1990, he was ambushed and killed. He was beatified in 2015."
+            ],
+            habits: ["Teaching the faith in his village", "Sharing household work with his wife", "Refusing to compromise with fear"],
+            virtues: ["fortitude", "faith", "justice"],
+            works: [SaintWork(title: "His school and parish", note: "He led a school and helped build the church at Nweli.")],
+            prayer: "Blessed Benedict Daswa, you would not give in to fear. Pray for families, teachers, and all who stand firm for the faith. Amen.",
+            practice: SuggestedPractice(title: "Help at home", detail: "Take on a chore that usually falls to someone else", category: .service),
+            reflection: "Where does fear push me to go along with the crowd?",
+            patronage: ["Teachers", "Families", "South Africa"], symbol: "graduationcap",
+            martyrology: MonthDay(month: 2, day: 1)
+        ),
+        witness(
+            "isidoreBakanja", "Blessed Isidore Bakanja",
+            epithet: "Martyr of the scapular", lifespan: "c. 1887–1909", place: "Belgian Congo",
+            group: .martyrs, feasts: [],
+            story: [
+                "Isidore Bakanja was a young Congolese convert who worked on a rubber plantation. He wore the brown scapular of Our Lady of Mount Carmel and taught the other workers to pray.",
+                "His employer, who hated the faith, ordered him to remove it. When he refused, he was beaten so badly he died of his wounds months later, forgiving the man who beat him. He was beatified in 1994."
+            ],
+            habits: ["Wearing the scapular", "Teaching coworkers to pray", "Forgiving his persecutor"],
+            virtues: ["fortitude", "mercy", "faith"],
+            works: [SaintWork(title: "His witness to fellow workers", note: "He catechized laborers on the plantation.")],
+            prayer: "Blessed Isidore, you forgave the one who struck you. Pray for workers who are mistreated, and help me forgive. Amen.",
+            practice: SuggestedPractice(title: "Forgive someone", detail: "Pray for a person who has hurt you", category: .prayer),
+            reflection: "Whom do I need to forgive?",
+            patronage: ["Catechists", "Workers", "Congo"], symbol: "cross",
+            martyrology: MonthDay(month: 8, day: 12)
+        ),
+        witness(
+            "anuarite", "Blessed Clementine Anuarite Nengapeta",
+            epithet: "Virgin and martyr of Congo", lifespan: "1939–1964", place: "Isiro, Congo",
+            group: .martyrs, feasts: [],
+            story: [
+                "Anuarite joined the Holy Family Sisters (Jamaa Takatifu) in the Congo and taught children. During the Simba rebellion of 1964, rebels seized her community.",
+                "A rebel officer demanded she become his wife. She refused, saying she had given herself to Christ, and was killed on December 1, 1964, forgiving her killer. Pope John Paul II beatified her in Kinshasa in 1985."
+            ],
+            habits: ["Teaching children", "Joyful community life", "Forgiving at the last"],
+            virtues: ["chastity", "fortitude", "mercy"],
+            works: [SaintWork(title: "Her witness of consecrated life", note: "The first Bantu woman beatified.")],
+            prayer: "Blessed Anuarite, pray for women in danger and for all religious sisters. Help me stay faithful to what I have promised God. Amen.",
+            practice: SuggestedPractice(title: "Pray for religious sisters", detail: "Pray for the sisters who serve near you", category: .prayer),
+            reflection: "What promise to God do I need to renew?",
+            patronage: ["Religious sisters", "Congo", "Women in danger"], symbol: "heart",
+            martyrology: MonthDay(month: 12, day: 1)
+        ),
+        witness(
+            "cyprianTansi", "Blessed Cyprian Michael Iwene Tansi",
+            epithet: "Nigerian priest and monk", lifespan: "1903–1964", place: "Nigeria and Leicestershire, England",
+            group: .founders, feasts: [],
+            story: [
+                "Iwene Tansi was born in Igboezunu, Nigeria, became a teacher, and in 1937 was among the first priests ordained in the Archdiocese of Onitsha. He was known for tireless visits to his parishioners and for his care for women and families.",
+                "In 1950 he entered the Cistercian abbey of Mount Saint Bernard in England as Father Cyprian, hoping to bring monastic life back to Africa. He died there in 1964 and was beatified by Pope John Paul II in Nigeria in 1998."
+            ],
+            habits: ["Walking miles to visit his people", "Long hours of prayer", "Monastic silence"],
+            virtues: ["piety", "humility", "diligence"],
+            works: [SaintWork(title: "His parishes in Onitsha", note: "Where he built schools and churches.")],
+            prayer: "Blessed Cyprian, priest and monk, pray for the Church in Africa and for priests. Help me find God in work and in silence. Amen.",
+            practice: SuggestedPractice(title: "Pray for priests", detail: "Pray for your parish priest by name", category: .prayer),
+            reflection: "Where could I make room for silence today?",
+            patronage: ["Nigeria", "Priests"], symbol: "building.columns",
+            martyrology: MonthDay(month: 1, day: 20)
+        ),
+        witness(
+            "victoriaRasoamanarivo", "Blessed Victoria Rasoamanarivo",
+            epithet: "Pillar of the Church in Madagascar", lifespan: "1848–1894", place: "Antananarivo, Madagascar",
+            group: .holyLives, feasts: [],
+            story: [
+                "Born into a noble Malagasy family, Victoria became Catholic as a girl through the Sisters of St. Joseph of Cluny. She was married to a cruel and unfaithful husband and stayed with him, praying for his conversion until he was baptized before he died.",
+                "When the French missionaries were expelled from 1883 to 1886, she organized the Catholic laity, kept the churches open, and protected the faithful. She was beatified in 1989."
+            ],
+            habits: ["Daily Mass and long prayer", "Faithfulness in a hard marriage", "Leading the laity"],
+            virtues: ["fortitude", "patience", "faith"],
+            works: [SaintWork(title: "The Catholic Union", note: "Lay leadership that kept the Church alive in Madagascar.")],
+            prayer: "Blessed Victoria, you kept the faith alive when the priests were gone. Pray for lay leaders and for those in difficult marriages. Amen.",
+            practice: SuggestedPractice(title: "Serve your parish", detail: "Offer to help with one parish task", category: .service),
+            reflection: "What could I do for my parish that no one is asking me to do?",
+            patronage: ["Madagascar", "Lay leaders", "Wives"], symbol: "building.columns",
+            martyrology: MonthDay(month: 8, day: 21)
+        ),
+        witness(
+            "daudiOkeloJildoIrwa", "Blessed Daudi Okelo and Jildo Irwa",
+            epithet: "Young catechists of Uganda", lifespan: "Died 1918", place: "Paimol, Uganda",
+            group: .martyrs, feasts: [],
+            story: [
+                "Daudi Okelo and Jildo Irwa were young Acholi catechists, about sixteen and twelve, trained by the Comboni Missionaries and sent to teach the faith in the village of Paimol.",
+                "In October 1918 they refused to stop teaching when threatened and were killed with spears. Pope John Paul II beatified them in 2002."
+            ],
+            habits: ["Teaching prayers and catechism", "Courage together"],
+            virtues: ["fortitude", "faith", "perseverance"],
+            works: [SaintWork(title: "Their catechism in Paimol", note: "Teaching children and families to pray.")],
+            prayer: "Blessed Daudi and Jildo, young catechists, pray for children and teenagers who share their faith. Give me your courage. Amen.",
+            practice: SuggestedPractice(title: "Teach a prayer", detail: "Teach a child the Our Father or Hail Mary", category: .service),
+            reflection: "Who taught me the faith, and whom am I teaching?",
+            patronage: ["Catechists", "Uganda", "Young people"], symbol: "book",
+            martyrology: MonthDay(month: 10, day: 20)
+        ),
+        // MARK: Society of Jesus
+        witness(
+            "albertoHurtado", "Saint Alberto Hurtado",
+            epithet: "Christ goes about our streets", lifespan: "1901–1952", place: "Santiago, Chile",
+            group: .americas, feasts: [],
+            story: [
+                "Alberto Hurtado grew up poor after his father’s early death, studied law, and entered the Jesuits. Back in Chile he taught, wrote, and challenged comfortable Catholics to see Christ in the poor.",
+                "In 1944 he founded the Hogar de Cristo, homes for the homeless, driving his green pickup truck through Santiago at night to gather children from the streets. He died of cancer at fifty-one and was canonized in 2005."
+            ],
+            habits: ["Night rounds for the homeless", "Retreats for young people", "Joy under pressure"],
+            virtues: ["charity", "justice", "solidarity"],
+            works: [SaintWork(title: "Hogar de Cristo", note: "Founded 1944; still one of Chile’s largest charities.")],
+            quote: SaintQuote(text: "Content, Lord, content.", source: "His usual answer when asked how he was"),
+            prayer: "Saint Alberto, you saw Christ on the streets of Santiago. Help me see him in the homeless and answer with joy. Amen.",
+            practice: SuggestedPractice(title: "Help someone without a home", detail: "Give to a shelter or bring food to someone", category: .charity),
+            reflection: "What would Christ do in my place today?",
+            patronage: ["Chile", "Social workers", "The homeless"], symbol: "car",
+            martyrology: MonthDay(month: 8, day: 18)
+        ),
+        witness(
+            "peterFaber", "Saint Peter Faber",
+            epithet: "The quiet companion", lifespan: "1506–1546", place: "Savoy, Paris, and across Europe",
+            group: .founders, feasts: [],
+            story: [
+                "Peter Faber was a shepherd boy from Savoy who roomed with Ignatius of Loyola and Francis Xavier at the University of Paris. He was the first of the companions to be ordained a priest, and he said the Mass at which they made their vows in 1534.",
+                "He traveled across Germany, Spain, and Portugal, renewing the Church through conversation, retreats, and gentleness rather than argument. Pope Francis canonized him in 2013."
+            ],
+            habits: ["Giving the Spiritual Exercises", "Gentle conversation", "Keeping a spiritual diary"],
+            virtues: ["meekness", "kindness", "humility"],
+            works: [SaintWork(title: "The Memoriale", note: "His spiritual diary.")],
+            prayer: "Saint Peter Faber, you won hearts by gentleness. Help me speak of God with kindness and listen well. Amen.",
+            practice: SuggestedPractice(title: "A gentle conversation", detail: "Listen fully to someone before you answer", category: .charity),
+            reflection: "Do I argue people toward God, or love them toward him?",
+            patronage: ["Retreat directors"], symbol: "bubble.left.and.bubble.right",
+            martyrology: MonthDay(month: 8, day: 2)
+        ),
+        witness(
+            "stanislausKostka", "Saint Stanislaus Kostka",
+            epithet: "I was born for greater things", lifespan: "1550–1568", place: "Poland, Vienna, and Rome",
+            group: .holyLives, feasts: [],
+            story: [
+                "Stanislaus was the son of a Polish noble, sent to school in Vienna, where his brother mocked his piety. Refused by the Jesuits there without his father’s consent, he walked some 450 miles to Germany and on to Rome.",
+                "St. Francis Borgia received him into the novitiate in Rome. He died there at eighteen, nine months later, on the feast of the Assumption. He was canonized in 1726."
+            ],
+            habits: ["Devotion to the Eucharist and to Mary", "Steady through mockery"],
+            virtues: ["perseverance", "piety", "chastity"],
+            works: [SaintWork(title: "His walk to Rome", note: "From Vienna to the Jesuit novitiate.")],
+            quote: SaintQuote(text: "I was born for greater things.", source: "Attributed to Stanislaus Kostka"),
+            prayer: "Saint Stanislaus, you followed God’s call at any cost. Pray for young people seeking their vocation. Amen.",
+            practice: SuggestedPractice(title: "Pray for young people", detail: "Pray for a teenager you know", category: .prayer),
+            reflection: "What greater thing might God be calling me to?",
+            patronage: ["Novices", "Students", "Poland"], symbol: "figure.walk",
+            martyrology: MonthDay(month: 11, day: 13)
+        ),
+        witness(
+            "johnBerchmans", "Saint John Berchmans",
+            epithet: "Holiness in little things", lifespan: "1599–1621", place: "Diest, Belgium, and Rome",
+            group: .holyLives, feasts: [],
+            story: [
+                "John Berchmans was the son of a shoemaker in Flanders. He entered the Jesuits and was sent to study in Rome.",
+                "He was known not for great deeds but for doing ordinary things perfectly and cheerfully, saying that his greatest penance was common life. He died at twenty-two and was canonized in 1888."
+            ],
+            habits: ["Doing small duties well", "Serving at the altar", "Cheerfulness in community"],
+            virtues: ["diligence", "humility", "obedience"],
+            works: [SaintWork(title: "His rosary, crucifix, and rule book", note: "Held at his deathbed: “These are my three treasures.”")],
+            prayer: "Saint John Berchmans, you served God in little things. Pray for altar servers, and help me do my ordinary work with love. Amen.",
+            practice: SuggestedPractice(title: "Do one small thing perfectly", detail: "Give full care to an ordinary task", category: .temperance),
+            reflection: "What little thing could I do with great love today?",
+            patronage: ["Altar servers", "Young people"], symbol: "flame",
+            martyrology: MonthDay(month: 11, day: 26)
+        ),
+        witness(
+            "edmundCampion", "Saint Edmund Campion",
+            epithet: "The cost is reckoned", lifespan: "1540–1581", place: "London and Oxford, England",
+            group: .martyrs, feasts: [],
+            story: [
+                "Edmund Campion was the brightest scholar of his generation at Oxford, admired by Queen Elizabeth I. Troubled in conscience, he left England, became Catholic, and joined the Jesuits.",
+                "In 1580 he returned secretly to England to minister to Catholics, wrote his “Challenge to the Privy Council,” and was betrayed, tortured, and executed at Tyburn on December 1, 1581. He was canonized in 1970 among the Forty Martyrs of England and Wales."
+            ],
+            habits: ["Preaching in secret", "Celebrating Mass at great risk", "Courtesy toward his accusers"],
+            virtues: ["fortitude", "truthfulness", "faith"],
+            works: [SaintWork(title: "Campion’s Brag", note: "His open letter to the Privy Council, 1580.")],
+            quote: SaintQuote(text: "The expense is reckoned, the enterprise is begun; it is of God, it cannot be withstood.", source: "Challenge to the Privy Council, 1580"),
+            prayer: "Saint Edmund Campion, you counted the cost and gave everything. Pray for persecuted Christians, and make me brave. Amen.",
+            practice: SuggestedPractice(title: "Pray for persecuted Christians", detail: "Remember them at your next Mass", category: .prayer),
+            reflection: "What would it cost me to live my faith openly?",
+            patronage: ["England", "Persecuted Catholics"], symbol: "scroll",
+            martyrology: MonthDay(month: 12, day: 1)
+        ),
+        witness(
+            "claudeLaColombiere", "Saint Claude La Colombière",
+            epithet: "Apostle of the Sacred Heart", lifespan: "1641–1682", place: "Paray-le-Monial, France, and London",
+            group: .founders, feasts: [],
+            story: [
+                "A French Jesuit priest, Claude La Colombière was sent to Paray-le-Monial as confessor to the Visitation nuns, where he became the spiritual director of St. Margaret Mary Alacoque and helped spread the devotion to the Sacred Heart of Jesus.",
+                "As chaplain in London he was imprisoned during the anti-Catholic panic of 1678 and expelled, his health ruined. He died at forty-one and was canonized in 1992."
+            ],
+            habits: ["Trust in the Sacred Heart", "Careful spiritual direction", "A retreat journal"],
+            virtues: ["hope", "humility", "faith"],
+            works: [SaintWork(title: "Act of Confidence in God", note: "His prayer of trust, still widely prayed.")],
+            prayer: "Saint Claude, apostle of the Sacred Heart, teach me to trust Jesus completely. Amen.",
+            practice: SuggestedPractice(title: "The Sacred Heart novena", detail: "Pray it today from Practice", category: .prayer),
+            reflection: "What am I still trying to carry without trusting God?",
+            patronage: ["Spiritual directors", "Devotees of the Sacred Heart"], symbol: "heart",
+            martyrology: MonthDay(month: 2, day: 15)
+        )
+    ]
+}
+
+// MARK: - Witnesses from the Catholic Apostolate Center calendar
+
+nonisolated extension SaintLibrary {
+
+    /// Saints and blesseds from the Catholic Apostolate Center’s feast-day
+    /// calendar who are not in the USCCB Mass calendar, each with the day
+    /// they are remembered.
+    static let apostolateCenterWitnesses: [SaintProfile] = [
+        witness(
+            "margueriteBourgeoys", "Saint Marguerite Bourgeoys",
+            epithet: "Teacher of New France", lifespan: "1620–1700", place: "Troyes, France, and Montréal",
+            group: .americas, feasts: [],
+            story: [
+                "Marguerite Bourgeoys left France in 1653 for the small colony of Ville-Marie, now Montréal, and opened its first school in a stone stable in 1658.",
+                "She founded the Congregation of Notre-Dame, sisters who lived among the people rather than in a cloister, teaching girls of French and First Nations families. She was canonized in 1982."
+            ],
+            habits: ["Teaching the poor", "Living among ordinary people", "Trust in hardship"],
+            virtues: ["diligence", "charity", "humility"],
+            works: [SaintWork(title: "The Congregation of Notre-Dame", note: "Founded in Montréal, 1658 onward.")],
+            prayer: "Saint Marguerite, teacher and pioneer, pray for teachers and for all who start something new for God. Amen.",
+            practice: SuggestedPractice(title: "Help someone learn", detail: "Tutor, read with, or teach someone", category: .service),
+            reflection: "Where could I bring the Gospel simply by being present?",
+            patronage: ["Teachers", "Canada"], symbol: "graduationcap",
+            martyrology: MonthDay(month: 1, day: 12)
+        ),
+        witness(
+            "vincentPallotti", "Saint Vincent Pallotti",
+            epithet: "Every Christian an apostle", lifespan: "1795–1850", place: "Rome, Italy",
+            group: .founders, feasts: [],
+            story: [
+                "Vincent Pallotti was a Roman priest who taught that every baptized person, lay or ordained, is called to be an apostle.",
+                "In 1835 he founded the Union of Catholic Apostolate, from which grew the Pallottine priests, brothers, and sisters. He served the poor, the sick, and soldiers, and was canonized in 1963."
+            ],
+            habits: ["Hearing confessions for hours", "Organizing lay people", "Caring for the poor of Rome"],
+            virtues: ["charity", "humility", "diligence"],
+            works: [SaintWork(title: "The Union of Catholic Apostolate", note: "Founded 1835.")],
+            prayer: "Saint Vincent Pallotti, help me see that I am sent to share Christ wherever I am. Amen.",
+            practice: SuggestedPractice(title: "Invite someone", detail: "Invite a friend to Mass or a parish event", category: .service),
+            reflection: "Do I think of myself as an apostle?",
+            patronage: ["Lay apostolate"], symbol: "person.3",
+            martyrology: MonthDay(month: 1, day: 22)
+        ),
+        witness(
+            "simeonStylites", "Saint Simeon Stylites",
+            epithet: "The saint on the pillar", lifespan: "c. 390–459", place: "Near Aleppo, Syria",
+            group: .holyLives, feasts: [],
+            story: [
+                "Simeon was a shepherd’s son who became a monk and, seeking solitude, began to live on top of a stone pillar, raising it higher over the years.",
+                "He lived there for about thirty-seven years, praying and preaching to the crowds who came for counsel, among them emperors and pilgrims."
+            ],
+            habits: ["Constant prayer", "Counseling visitors", "Fasting"],
+            virtues: ["perseverance", "religion", "temperance"],
+            works: [SaintWork(title: "The pillar at Qal’at Sim’an", note: "Its ruins still stand in Syria.")],
+            prayer: "Saint Simeon, you gave your whole life to prayer. Help me lift my heart to God above the noise of the day. Amen.",
+            practice: SuggestedPractice(title: "Step away from noise", detail: "Spend an hour without your phone", category: .temperance),
+            reflection: "What noise keeps me from praying?",
+            patronage: ["Hermits"], symbol: "building.columns",
+            martyrology: MonthDay(month: 1, day: 5)
+        ),
+        witness(
+            "franciscoAndJacintaMarto", "Saints Francisco and Jacinta Marto",
+            epithet: "The shepherd children of Fátima", lifespan: "1908–1919 and 1910–1920", place: "Fátima, Portugal",
+            group: .holyLives, feasts: [],
+            story: [
+                "Francisco and Jacinta Marto were a brother and sister who, with their cousin Lúcia, saw the Blessed Virgin Mary six times at Fátima in 1917. She asked them to pray the Rosary for peace and the conversion of sinners.",
+                "Francisco longed to console Jesus in the tabernacle; Jacinta offered sacrifices for sinners. Both died young in the influenza pandemic, and Pope Francis canonized them at Fátima in 2017."
+            ],
+            habits: ["The Rosary every day", "Small sacrifices for sinners", "Visits to the Blessed Sacrament"],
+            virtues: ["piety", "charity", "patience"],
+            works: [SaintWork(title: "The message of Fátima", note: "Prayer, penance, and the Rosary for peace.")],
+            prayer: "Saints Francisco and Jacinta, pray for children and for peace in the world. Help me pray the Rosary with love. Amen.",
+            practice: SuggestedPractice(title: "A Rosary for peace", detail: "Pray one decade for peace", category: .prayer),
+            reflection: "What small sacrifice could I offer today for someone else?",
+            patronage: ["Children", "The sick"], symbol: "sun.max",
+            martyrology: MonthDay(month: 2, day: 20)
+        ),
+        witness(
+            "clementHofbauer", "Saint Clement Mary Hofbauer",
+            epithet: "Apostle of Vienna", lifespan: "1751–1820", place: "Moravia, Warsaw, and Vienna",
+            group: .founders, feasts: [],
+            story: [
+                "Clement Hofbauer was a baker’s apprentice who became a Redemptorist priest. In Warsaw he ran a church with services all day long, schools, and an orphanage for twenty years until Napoleon’s troops expelled him.",
+                "In Vienna he renewed Catholic life through preaching, confession, and friendship with students and artists. He was canonized in 1909."
+            ],
+            habits: ["Preaching every day", "Caring for orphans", "Friendship with young people"],
+            virtues: ["perseverance", "charity", "hope"],
+            works: [SaintWork(title: "St. Benno’s Church, Warsaw", note: "His center of mission and charity.")],
+            prayer: "Saint Clement, you never gave up when your work was destroyed. Pray for me when I must begin again. Amen.",
+            practice: SuggestedPractice(title: "Bake or cook for someone", detail: "Bring food to someone who needs it", category: .charity),
+            reflection: "What setback is God asking me to bear with hope?",
+            patronage: ["Vienna", "Bakers"], symbol: "birthday.cake",
+            martyrology: MonthDay(month: 3, day: 15)
+        ),
+        witness(
+            "rafqa", "Saint Rafqa",
+            epithet: "Lebanon’s saint of suffering", lifespan: "1832–1914", place: "Himlaya and Jrebta, Lebanon",
+            group: .holyLives, feasts: [],
+            story: [
+                "Rafqa (Rebecca) was a Maronite Catholic nun in Lebanon. In 1885 she asked to share in Christ’s sufferings, and soon after went blind and was gradually paralyzed.",
+                "For nearly thirty years she bore pain with joy and gratitude, praying and spinning wool. She was canonized in 2001."
+            ],
+            habits: ["Offering pain with Christ", "Gratitude in illness", "Silent prayer"],
+            virtues: ["patience", "gratitude", "fortitude"],
+            works: [SaintWork(title: "The Lebanese Maronite Order", note: "Her monastery at Jrebta.")],
+            prayer: "Saint Rafqa, pray for the sick and for all who suffer for a long time. Teach me to give thanks in every circumstance. Amen.",
+            practice: SuggestedPractice(title: "Visit the sick", detail: "Call or visit someone who is ill", category: .charity),
+            reflection: "Can I thank God even in what hurts?",
+            patronage: ["The sick", "Lebanon"], symbol: "cross",
+            martyrology: MonthDay(month: 3, day: 23)
+        ),
+        witness(
+            "julieBilliart", "Saint Julie Billiart",
+            epithet: "How good is the good God", lifespan: "1751–1816", place: "Cuvilly, France, and Namur, Belgium",
+            group: .founders, feasts: [],
+            story: [
+                "Julie Billiart was a peasant woman who taught the catechism in her village. After a shock, she was paralyzed for some twenty-two years, yet kept teaching from her bed.",
+                "In 1804 she founded the Sisters of Notre Dame de Namur to educate poor girls, and that same year she was healed and walked again. She was canonized in 1969."
+            ],
+            habits: ["Teaching the catechism", "Joy in illness", "Trust in God’s goodness"],
+            virtues: ["hope", "patience", "diligence"],
+            works: [SaintWork(title: "The Sisters of Notre Dame de Namur", note: "Founded 1804.")],
+            quote: SaintQuote(text: "Ah, how good is the good God!", source: "Her favorite saying"),
+            prayer: "Saint Julie, you trusted God’s goodness in sickness and in health. Help me say, “How good is the good God,” whatever comes. Amen.",
+            practice: SuggestedPractice(title: "Name God’s goodness", detail: "Write down three gifts from today", category: .prayer),
+            reflection: "Where have I seen God’s goodness today?",
+            patronage: ["Teachers", "The sick"], symbol: "book",
+            martyrology: MonthDay(month: 4, day: 8)
+        ),
+        witness(
+            "rafaelArnaiz", "Saint Rafael Arnáiz Barón",
+            epithet: "God alone", lifespan: "1911–1938", place: "Burgos and San Isidro de Dueñas, Spain",
+            group: .holyLives, feasts: [],
+            story: [
+                "Rafael Arnáiz was a gifted architecture student who entered the Trappist monastery of San Isidro de Dueñas. Severe diabetes forced him to leave three times, and each time he returned, even as an oblate without vows.",
+                "His notebooks show a young man learning to love God alone. He died at twenty-seven and was canonized in 2009."
+            ],
+            habits: ["Drawing and painting", "Monastic silence", "Accepting what he could not change"],
+            virtues: ["humility", "perseverance", "obedience"],
+            works: [SaintWork(title: "His spiritual writings", note: "Published as “God Alone.”")],
+            prayer: "Saint Rafael, you kept returning to God when your plans were broken. Pray for young people living with illness. Amen.",
+            practice: SuggestedPractice(title: "Pray before an icon", detail: "Spend time with a sacred image", category: .prayer),
+            reflection: "What plan do I need to let God change?",
+            patronage: ["Diabetics", "Young people"], symbol: "pencil.and.outline",
+            martyrology: MonthDay(month: 4, day: 26)
+        ),
+        witness(
+            "dymphna", "Saint Dymphna",
+            epithet: "Patron of mental health", lifespan: "7th century", place: "Ireland and Geel, Belgium",
+            group: .martyrs, feasts: [],
+            story: [
+                "Tradition holds that Dymphna was the daughter of an Irish chieftain who lost his mind with grief at his wife’s death. She fled with her confessor, St. Gerebernus, to Geel in Belgium.",
+                "Her father found and killed her there. Geel became a place of care for people with mental illness, where families have welcomed them into their homes for centuries."
+            ],
+            habits: ["Chastity and courage", "Caring for the poor and sick"],
+            virtues: ["fortitude", "chastity"],
+            works: [SaintWork(title: "The care tradition of Geel", note: "Families taking in people with mental illness.")],
+            prayer: "Saint Dymphna, pray for all who live with anxiety, depression, or mental illness, and for those who care for them. Amen.",
+            practice: SuggestedPractice(title: "Check on someone", detail: "Reach out to a friend who is struggling", category: .charity),
+            reflection: "Who around me might be quietly struggling?",
+            patronage: ["Mental health", "Anxiety", "Caregivers"], symbol: "brain.head.profile",
+            martyrology: MonthDay(month: 5, day: 15)
+        ),
+        witness(
+            "paschalBaylon", "Saint Paschal Baylón",
+            epithet: "Saint of the Eucharist", lifespan: "1540–1592", place: "Aragon and Valencia, Spain",
+            group: .holyLives, feasts: [],
+            story: [
+                "Paschal Baylón was a shepherd boy who taught himself to read so he could pray the Office. He became a Franciscan lay brother, serving as porter and cook.",
+                "He spent every free moment before the Blessed Sacrament. Pope Leo XIII named him patron of Eucharistic congresses and associations."
+            ],
+            habits: ["Adoration of the Eucharist", "Joyful service at the door"],
+            virtues: ["piety", "humility", "kindness"],
+            works: [SaintWork(title: "His life of adoration", note: "Patron of Eucharistic congresses since 1897.")],
+            prayer: "Saint Paschal, you loved Jesus in the Eucharist above all. Draw me to the Blessed Sacrament. Amen.",
+            practice: SuggestedPractice(title: "Adoration", detail: "Spend time before the Blessed Sacrament", category: .prayer),
+            reflection: "When did I last sit quietly with Jesus in the Eucharist?",
+            patronage: ["Eucharistic congresses", "Cooks", "Shepherds"], symbol: "sun.max",
+            martyrology: MonthDay(month: 5, day: 17)
+        ),
+        witness(
+            "stanleyRother", "Blessed Stanley Rother",
+            epithet: "The shepherd cannot run", lifespan: "1935–1981", place: "Okarche, Oklahoma, and Santiago Atitlán, Guatemala",
+            group: .americas, feasts: [],
+            story: [
+                "Stanley Rother was a farm boy from Oklahoma who struggled with Latin in seminary but was ordained in 1963. He served for thirteen years among the Tz’utujil Mayan people of Santiago Atitlán, Guatemala, learning their language and farming beside them.",
+                "When death squads targeted catechists, he refused to abandon his people, writing, “The shepherd cannot run at the first sign of danger.” He was murdered in his rectory on July 28, 1981. He was beatified in 2017, the first U.S.-born martyr."
+            ],
+            habits: ["Working the fields with his people", "Learning their language", "Staying when it was dangerous"],
+            virtues: ["fortitude", "charity", "solidarity"],
+            works: [SaintWork(title: "The mission at Santiago Atitlán", note: "Including a radio station, clinic, and Tz’utujil New Testament.")],
+            prayer: "Blessed Stanley, faithful shepherd, pray for missionaries and for the people of Guatemala. Give me courage to stay. Amen.",
+            practice: SuggestedPractice(title: "Pray for missionaries", detail: "Pray for priests serving far from home", category: .prayer),
+            reflection: "Whom am I tempted to abandon when things get hard?",
+            patronage: ["Missionaries", "Oklahoma", "Guatemala"], symbol: "leaf",
+            martyrology: MonthDay(month: 7, day: 28)
+        ),
+        witness(
+            "solanusCasey", "Blessed Solanus Casey",
+            epithet: "Thank God ahead of time", lifespan: "1870–1957", place: "Wisconsin and Detroit, Michigan",
+            group: .americas, feasts: [],
+            story: [
+                "Bernard Casey was one of sixteen children of Irish immigrants in Wisconsin. He struggled in seminary and was ordained a Capuchin priest without permission to preach or hear confessions.",
+                "As porter at St. Bonaventure Monastery in Detroit, he listened to thousands of visitors, prayed with them, and helped found the Capuchin Soup Kitchen during the Depression. He was beatified in 2017."
+            ],
+            habits: ["Greeting every visitor at the door", "Praying for the sick", "Gratitude in advance"],
+            virtues: ["humility", "gratitude", "charity"],
+            works: [SaintWork(title: "The Capuchin Soup Kitchen", note: "Detroit, founded 1929.")],
+            quote: SaintQuote(text: "Thank God ahead of time.", source: "His frequent counsel to visitors"),
+            prayer: "Blessed Solanus, humble doorkeeper, pray for the sick and the hungry. Teach me to thank God ahead of time. Amen.",
+            practice: SuggestedPractice(title: "Thank God ahead of time", detail: "Thank God now for a prayer not yet answered", category: .prayer),
+            reflection: "What am I worried about that I could thank God for in advance?",
+            patronage: ["The sick", "Detroit"], symbol: "door.left.hand.open",
+            martyrology: MonthDay(month: 7, day: 30)
+        ),
+        witness(
+            "maryMacKillop", "Saint Mary MacKillop",
+            epithet: "Australia’s first saint", lifespan: "1842–1909", place: "Melbourne and Sydney, Australia",
+            group: .founders, feasts: [],
+            story: [
+                "Mary MacKillop was the daughter of Scottish immigrants in Australia. In 1866, with Fr. Julian Tenison Woods, she co-founded the Sisters of St. Joseph of the Sacred Heart to educate poor children in the bush.",
+                "She was briefly excommunicated in 1871 after a dispute with a bishop, then fully restored. Her sisters spread across Australia and New Zealand, and in 2010 she became Australia’s first canonized saint."
+            ],
+            habits: ["Schools for the rural poor", "Forgiveness of those who wronged her"],
+            virtues: ["perseverance", "meekness", "charity"],
+            works: [SaintWork(title: "The Sisters of St. Joseph of the Sacred Heart", note: "The Josephites, founded 1866.")],
+            quote: SaintQuote(text: "Never see a need without doing something about it.", source: "Attributed to Mary MacKillop"),
+            prayer: "Saint Mary MacKillop, pray for children in poor and remote places, and for all who are treated unjustly in the Church. Amen.",
+            practice: SuggestedPractice(title: "See a need, act", detail: "Do something about one need you notice", category: .charity),
+            reflection: "What need have I been seeing without acting?",
+            patronage: ["Australia", "Teachers"], symbol: "graduationcap",
+            martyrology: MonthDay(month: 8, day: 8)
+        ),
+        witness(
+            "michaelMcGivney", "Blessed Michael McGivney",
+            epithet: "Founder of the Knights of Columbus", lifespan: "1852–1890", place: "Waterbury and New Haven, Connecticut",
+            group: .americas, feasts: [],
+            story: [
+                "Michael McGivney was the son of Irish immigrants in Connecticut. As a young parish priest in New Haven, he saw families left destitute when fathers died.",
+                "In 1882 he founded the Knights of Columbus, a fraternal society to support widows and orphans and strengthen Catholic men in faith. He died at thirty-eight during a pandemic and was beatified in 2020."
+            ],
+            habits: ["Visiting families in need", "Organizing men for charity", "Prison ministry"],
+            virtues: ["charity", "solidarity", "diligence"],
+            works: [SaintWork(title: "The Knights of Columbus", note: "Founded in New Haven, 1882.")],
+            prayer: "Blessed Michael McGivney, pray for families in hardship and for parish priests. Help me care for widows and orphans. Amen.",
+            practice: SuggestedPractice(title: "Help a family", detail: "Support a family going through a loss", category: .charity),
+            reflection: "Which family near me could use help right now?",
+            patronage: ["Knights of Columbus", "Parish priests"], symbol: "shield",
+            martyrology: MonthDay(month: 8, day: 13)
+        ),
+        witness(
+            "rochOfMontpellier", "Saint Roch",
+            epithet: "Pilgrim of the plague", lifespan: "c. 1295–1327", place: "Montpellier, France, and Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Roch gave away his inheritance and set out as a pilgrim to Rome. In Italy he found towns struck by plague and stayed to nurse the sick.",
+                "When he caught the plague himself, tradition says he withdrew to a forest, where a dog brought him bread each day. He is invoked against epidemics."
+            ],
+            habits: ["Nursing the sick", "Pilgrimage", "Poverty"],
+            virtues: ["charity", "fortitude", "humility"],
+            works: [SaintWork(title: "His care for plague victims", note: "In Acquapendente, Rome, and Piacenza.")],
+            prayer: "Saint Roch, pray for the sick in every epidemic and for all who care for them. Amen.",
+            practice: SuggestedPractice(title: "Thank a caregiver", detail: "Thank a nurse, doctor, or caregiver", category: .charity),
+            reflection: "Whom could I care for at some cost to myself?",
+            patronage: ["Dogs", "The sick", "Against epidemics"], symbol: "pawprint",
+            martyrology: MonthDay(month: 8, day: 16)
+        ),
+        witness(
+            "josephOfArimathea", "Saint Joseph of Arimathea",
+            epithet: "He gave Jesus his tomb", lifespan: "1st century", place: "Jerusalem",
+            group: .apostles, feasts: [],
+            story: [
+                "Joseph of Arimathea was a respected member of the council in Jerusalem and a secret disciple of Jesus.",
+                "After the Crucifixion he went boldly to Pilate, asked for the body of Jesus, wrapped it in linen with Nicodemus, and laid it in his own new tomb."
+            ],
+            habits: ["Courage at the decisive moment", "Generosity with what he owned"],
+            virtues: ["fortitude", "generosity", "piety"],
+            works: [SaintWork(title: "The burial of Jesus", note: "Mark 15:42–46; John 19:38–42.")],
+            prayer: "Saint Joseph of Arimathea, you gave Jesus what was yours. Pray for funeral workers and for all who care for the dead. Amen.",
+            practice: SuggestedPractice(title: "Pray for the dead", detail: "Pray the Eternal Rest for someone who has died", category: .prayer),
+            reflection: "What am I keeping for myself that I could give to Christ?",
+            patronage: ["Funeral directors", "Pallbearers"], symbol: "leaf",
+            martyrology: MonthDay(month: 8, day: 31)
+        ),
+        witness(
+            "josephOfCupertino", "Saint Joseph of Cupertino",
+            epithet: "Patron of students", lifespan: "1603–1663", place: "Cupertino and Osimo, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Joseph was a clumsy, slow boy whom several religious houses turned away. The Franciscans finally took him in, first to care for the stable.",
+                "Ordained a priest despite great difficulty with his studies, he became known for ecstasies in prayer, during which, witnesses said, he rose into the air. He was canonized in 1767."
+            ],
+            habits: ["Simple, joyful prayer", "Humble work", "Devotion to Mary"],
+            virtues: ["humility", "obedience", "piety"],
+            works: [SaintWork(title: "His life of prayer", note: "Spent at Assisi and Osimo.")],
+            prayer: "Saint Joseph of Cupertino, pray for students before exams and for all who think they are not clever enough for God. Amen.",
+            practice: SuggestedPractice(title: "Pray before studying", detail: "Begin study or work with a short prayer", category: .learning),
+            reflection: "Do I think God loves only the gifted?",
+            patronage: ["Students", "Test takers", "Air travelers"], symbol: "airplane",
+            martyrology: MonthDay(month: 9, day: 18)
+        ),
+        witness(
+            "thomasOfVillanova", "Saint Thomas of Villanova",
+            epithet: "Father of the poor", lifespan: "1488–1555", place: "Castile and Valencia, Spain",
+            group: .founders, feasts: [],
+            story: [
+                "Thomas was an Augustinian friar and university professor who became Archbishop of Valencia. He lived simply and gave most of his income to the poor.",
+                "He fed hundreds at his door each day, cared for orphans, and sent the first Augustinian friars to Mexico. He was canonized in 1658."
+            ],
+            habits: ["Almsgiving every day", "Simple living", "Preaching"],
+            virtues: ["generosity", "charity", "humility"],
+            works: [SaintWork(title: "His charities in Valencia", note: "Daily food for the poor and care for orphans.")],
+            prayer: "Saint Thomas of Villanova, father of the poor, help me share what I have with an open hand. Amen.",
+            practice: SuggestedPractice(title: "Give to the poor", detail: "Give a meal or alms today", category: .charity),
+            reflection: "What could I simplify to give more?",
+            patronage: ["The poor", "Valencia"], symbol: "hand.raised",
+            martyrology: MonthDay(month: 9, day: 22)
+        ),
+        witness(
+            "nicholasOfTolentino", "Saint Nicholas of Tolentino",
+            epithet: "Patron of the holy souls", lifespan: "c. 1245–1305", place: "Tolentino, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Nicholas was an Augustinian friar and preacher who spent thirty years in Tolentino, caring for the poor, the sick, and prisoners.",
+                "He prayed constantly for the souls in purgatory, and is invoked for them still. He was canonized in 1446."
+            ],
+            habits: ["Praying for the dead", "Visiting prisoners", "Preaching in the streets"],
+            virtues: ["mercy", "charity", "piety"],
+            works: [SaintWork(title: "The Basilica of St. Nicholas", note: "In Tolentino, where he is buried.")],
+            prayer: "Saint Nicholas of Tolentino, pray for the souls in purgatory and for my loved ones who have died. Amen.",
+            practice: SuggestedPractice(title: "Pray for the departed", detail: "Pray for someone who has died", category: .prayer),
+            reflection: "Whom have I forgotten to pray for?",
+            patronage: ["Souls in purgatory"], symbol: "flame",
+            martyrology: MonthDay(month: 9, day: 10)
+        ),
+        witness(
+            "bartoloLongo", "Saint Bartolo Longo",
+            epithet: "Apostle of the Rosary", lifespan: "1841–1926", place: "Latiano and Pompeii, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Bartolo Longo was a lawyer who, as a student in Naples, drifted from the faith into spiritualism. Helped by friends and a Dominican priest, he returned to the Church.",
+                "In the poor valley of Pompeii he began teaching people the Rosary and built the Shrine of Our Lady of the Rosary, with orphanages and schools beside it. Pope Leo XIV canonized him in 2025."
+            ],
+            habits: ["The Rosary", "Works for orphans", "Making amends for his past"],
+            virtues: ["hope", "charity", "perseverance"],
+            works: [SaintWork(title: "The Shrine of Our Lady of the Rosary of Pompeii", note: "With its orphanages and schools.")],
+            prayer: "Saint Bartolo Longo, you came back to God through Mary’s Rosary. Pray for all who have drifted from the faith. Amen.",
+            practice: SuggestedPractice(title: "Pray the Rosary", detail: "Pray a decade for someone far from God", category: .prayer),
+            reflection: "Whom do I know who is far from God, and how can I pray for them?",
+            patronage: ["Converts", "Those who have left the faith"], symbol: "circle.dotted",
+            martyrology: MonthDay(month: 10, day: 5)
+        ),
+        witness(
+            "jerzyPopieluszko", "Blessed Jerzy Popiełuszko",
+            epithet: "Overcome evil with good", lifespan: "1947–1984", place: "Warsaw, Poland",
+            group: .martyrs, feasts: [],
+            story: [
+                "Jerzy Popiełuszko was a Warsaw priest who became chaplain to the Solidarity labor movement. His monthly Masses for the Homeland drew thousands under communist rule.",
+                "He preached nonviolence and truth, quoting St. Paul: “Overcome evil with good.” Secret police agents abducted and killed him in October 1984. He was beatified in 2010."
+            ],
+            habits: ["Masses for workers", "Preaching nonviolence"],
+            virtues: ["fortitude", "truthfulness", "justice"],
+            works: [SaintWork(title: "Masses for the Homeland", note: "At St. Stanisław Kostka Church, Warsaw.")],
+            quote: SaintQuote(text: "Overcome evil with good.", source: "Romans 12:21, the theme of his preaching"),
+            prayer: "Blessed Jerzy, pray for workers and for all who suffer under injustice. Help me overcome evil with good. Amen.",
+            practice: SuggestedPractice(title: "Answer harm with good", detail: "Respond to an unkindness with kindness", category: .charity),
+            reflection: "How can I answer evil with good today?",
+            patronage: ["Workers", "Poland"], symbol: "hammer",
+            martyrology: MonthDay(month: 10, day: 19)
+        ),
+        witness(
+            "chiaraBadano", "Blessed Chiara Badano",
+            epithet: "Chiara Luce", lifespan: "1971–1990", place: "Sassello, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Chiara Badano was a sporty, popular teenager from northern Italy, active in the Focolare movement. At seventeen she was diagnosed with bone cancer.",
+                "She refused morphine so as to stay clear-minded, and offered her pain for others, saying, “If you want it, Jesus, so do I.” She died at eighteen and was beatified in 2010. Focolare’s founder called her “Chiara Luce” — light."
+            ],
+            habits: ["Tennis and swimming", "Offering her pain", "Joy with friends"],
+            virtues: ["fortitude", "hope", "charity"],
+            works: [SaintWork(title: "Her witness to young people", note: "Shared by the Focolare movement.")],
+            quote: SaintQuote(text: "If you want it, Jesus, so do I.", source: "Her prayer during her illness"),
+            prayer: "Blessed Chiara Luce, pray for young people who are sick, and help me say yes to God with joy. Amen.",
+            practice: SuggestedPractice(title: "Say yes", detail: "Accept something hard today without complaint", category: .temperance),
+            reflection: "What is God asking me to accept with love?",
+            patronage: ["Young people", "The sick"], symbol: "light.max",
+            martyrology: MonthDay(month: 10, day: 29)
+        ),
+        witness(
+            "alphonsusRodriguez", "Saint Alphonsus Rodríguez",
+            epithet: "The holy doorkeeper", lifespan: "1532–1617", place: "Segovia and Majorca, Spain",
+            group: .holyLives, feasts: [],
+            story: [
+                "Alphonsus was a wool merchant in Segovia who lost his business, his wife, and his children. Middle-aged and in grief, he entered the Jesuits as a lay brother.",
+                "For forty-six years he was porter at the Jesuit college in Majorca, greeting every visitor as Christ. He encouraged a young Jesuit, St. Peter Claver, to serve in the Americas. He was canonized in 1888."
+            ],
+            habits: ["Answering the door as for Christ", "Prayer at work", "Counsel to students"],
+            virtues: ["humility", "kindness", "obedience"],
+            works: [SaintWork(title: "His counsel to Peter Claver", note: "Who became apostle of enslaved Africans in Cartagena.")],
+            prayer: "Saint Alphonsus, you welcomed everyone as Christ. Help me treat every interruption as a visit from God. Amen.",
+            practice: SuggestedPractice(title: "Welcome interruptions", detail: "Greet each interruption as a visit from Christ", category: .temperance),
+            reflection: "Whom do I treat as an interruption?",
+            patronage: ["Doorkeepers", "Majorca"], symbol: "door.left.hand.open",
+            martyrology: MonthDay(month: 10, day: 31)
+        ),
+        witness(
+            "giuseppeMoscati", "Saint Giuseppe Moscati",
+            epithet: "The holy physician of Naples", lifespan: "1880–1927", place: "Naples, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Giuseppe Moscati was a doctor, researcher, and professor at the University of Naples. He treated the poor for free, sometimes leaving money with the prescription.",
+                "He went to Mass every morning before work and saw medicine as a mission. He was canonized in 1987."
+            ],
+            habits: ["Daily Mass before work", "Free care for the poor", "Research and teaching"],
+            virtues: ["charity", "studiousness", "diligence"],
+            works: [SaintWork(title: "His medical research", note: "Pioneering work on insulin and physiology.")],
+            prayer: "Saint Giuseppe Moscati, pray for doctors, nurses, and the sick. Help me do my work as a service to Christ. Amen.",
+            practice: SuggestedPractice(title: "Pray for health workers", detail: "Pray for the doctors and nurses you know", category: .prayer),
+            reflection: "How can my work today serve someone poor?",
+            patronage: ["Physicians", "Medical students"], symbol: "stethoscope",
+            martyrology: MonthDay(month: 11, day: 16)
+        ),
+        witness(
+            "beltrameQuattrocchi", "Blesseds Luigi and Maria Beltrame Quattrocchi",
+            epithet: "The first couple beatified together", lifespan: "1880–1951 and 1884–1965", place: "Rome, Italy",
+            group: .holyLives, feasts: [],
+            story: [
+                "Luigi was a lawyer and Maria a writer and teacher. They married in Rome in 1905 and raised four children, three of whom became a priest, a monk, and a nun.",
+                "They prayed together daily, sheltered refugees during the Second World War, and served the Church in Catholic Action. In 2001 Pope John Paul II beatified them as the first married couple beatified together."
+            ],
+            habits: ["Daily Mass and Rosary together", "Hospitality in wartime"],
+            virtues: ["charity", "faith", "chastity"],
+            works: [SaintWork(title: "Their family", note: "A home that raised three religious vocations.")],
+            prayer: "Blesseds Luigi and Maria, pray for married couples and families. Help us make our homes holy. Amen.",
+            practice: SuggestedPractice(title: "Pray with your family", detail: "Pray together before a meal", category: .prayer),
+            reflection: "How do I help those I live with become holy?",
+            patronage: ["Married couples", "Families"], symbol: "figure.2",
+            martyrology: MonthDay(month: 11, day: 25)
+        ),
+        witness(
+            "catherineLaboure", "Saint Catherine Labouré",
+            epithet: "The Miraculous Medal", lifespan: "1806–1876", place: "Burgundy and Paris, France",
+            group: .holyLives, feasts: [],
+            story: [
+                "Catherine Labouré was a farmer’s daughter who joined the Daughters of Charity. In 1830, in the chapel on the Rue du Bac in Paris, the Blessed Virgin appeared to her and asked that a medal be made.",
+                "The Miraculous Medal spread around the world, but Catherine kept her secret, spending forty years caring for elderly men in a Paris hospice. She was canonized in 1947."
+            ],
+            habits: ["Hidden service to the elderly", "The Rosary", "Silence about her visions"],
+            virtues: ["humility", "obedience", "piety"],
+            works: [SaintWork(title: "The Miraculous Medal", note: "“O Mary, conceived without sin, pray for us who have recourse to thee.”")],
+            prayer: "Saint Catherine, pray for me to Our Lady. O Mary, conceived without sin, pray for us who have recourse to thee. Amen.",
+            practice: SuggestedPractice(title: "Serve the elderly", detail: "Visit or help an older person", category: .charity),
+            reflection: "What good can I do without being noticed?",
+            patronage: ["The elderly", "Those who wear the Miraculous Medal"], symbol: "seal",
+            martyrology: MonthDay(month: 11, day: 28)
+        ),
+        witness(
+            "fraAngelico", "Blessed Fra Angelico",
+            epithet: "Painter of heaven", lifespan: "c. 1395–1455", place: "Fiesole, Florence, and Rome",
+            group: .holyLives, feasts: [],
+            story: [
+                "Guido di Pietro was a Dominican friar and one of the great painters of the Renaissance, known as Fra Angelico — the “angelic brother.”",
+                "He painted frescoes in each cell of the convent of San Marco in Florence to help the friars pray, and worked in the Vatican for the Pope. He was beatified in 1982 and is the patron of artists."
+            ],
+            habits: ["Praying before painting", "Art for contemplation", "Humility about his gift"],
+            virtues: ["humility", "piety", "diligence"],
+            works: [SaintWork(title: "The frescoes of San Marco", note: "Florence, including the Annunciation.")],
+            prayer: "Blessed Fra Angelico, pray for artists. Help me use my gifts to show the beauty of God. Amen.",
+            practice: SuggestedPractice(title: "Pray with sacred art", detail: "Pray before a painting of the Annunciation", category: .prayer),
+            reflection: "How could I use my gifts to show God’s beauty?",
+            patronage: ["Artists"], symbol: "paintpalette",
+            martyrology: MonthDay(month: 2, day: 18)
+        ),
+        witness(
+            "vladimirOfKyiv", "Saint Vladimir of Kyiv",
+            epithet: "Baptizer of Rus’", lifespan: "c. 958–1015", place: "Kyiv",
+            group: .holyLives, feasts: [],
+            story: [
+                "Vladimir was a pagan grand prince of Kyiv known for violence and many wives. In 988 he was baptized, married the Byzantine princess Anna, and had his people baptized in the Dnieper.",
+                "He changed his life, built churches and schools, and cared for the poor. He is honored by Catholics and Orthodox alike."
+            ],
+            habits: ["Generosity to the poor", "Building churches"],
+            virtues: ["mercy", "generosity"],
+            works: [SaintWork(title: "The Baptism of Kyivan Rus’", note: "988.")],
+            prayer: "Saint Vladimir, pray for Ukraine and for all who are turning their lives around. Amen.",
+            practice: SuggestedPractice(title: "Pray for Ukraine", detail: "Pray for peace in Ukraine", category: .prayer),
+            reflection: "What in my life still needs to be baptized?",
+            patronage: ["Ukraine", "Converts"], symbol: "drop",
+            martyrology: MonthDay(month: 7, day: 15)
         )
     ]
 }

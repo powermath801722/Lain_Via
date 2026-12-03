@@ -55,7 +55,7 @@ extension View {
     func viaDisclosure() -> some View {
         self
             .font(.footnote)
-            .foregroundStyle(ViaColors.mutedInk)
+            .foregroundStyle(ViaColors.mutedText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -65,12 +65,13 @@ private struct ViaEyebrow: ViewModifier {
 
     let tracking: CGFloat
 
+    // Sentence case at reading weight: a quiet label over a section, the way
+    // a missal marks its parts, rather than shouting small capitals. The
+    // `tracking` parameter is kept so existing call sites read the same.
     func body(content: Content) -> some View {
         content
-            .font(.caption.weight(.semibold))
-            .tracking(dynamicTypeSize.isAccessibilitySize ? 0.5 : tracking)
-            .textCase(.uppercase)
-            .foregroundStyle(ViaColors.mutedInk)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ViaColors.mutedText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

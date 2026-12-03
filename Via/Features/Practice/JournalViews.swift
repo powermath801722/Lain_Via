@@ -27,7 +27,7 @@ struct JournalView: View {
                     Image(systemName: "lock.fill")
                         .font(.title3)
                         .foregroundStyle(ViaColors.success)
-                    Text("Your journal is visible only to you. Via never sends it to a parish, another person, or an AI service.")
+                    Text("Only you can read your journal.")
                         .viaSupporting()
                 }
             }
@@ -47,7 +47,7 @@ struct JournalView: View {
                             VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
                                 Text(entry.createdAt.formatted(.dateTime.weekday(.wide).day().hour().minute()))
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(ViaColors.mutedInk)
+                                    .foregroundStyle(ViaColors.mutedText)
                                 Text(entry.body)
                                     .font(.system(.body, design: .serif))
                                     .fixedSize(horizontal: false, vertical: true)
@@ -66,6 +66,7 @@ struct JournalView: View {
                 }
             }
         }
+        .viaListBackground()
         .navigationTitle("Journal")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -80,7 +81,7 @@ struct JournalView: View {
                         TextField("What do you want to remember?", text: $draft, axis: .vertical)
                             .lineLimit(6...16)
                     } footer: {
-                        Text("Saved on this device only.")
+                        Text("Only you can read it.")
                     }
                 }
                 .navigationTitle("New reflection")
@@ -126,6 +127,8 @@ struct JournalView: View {
 struct IntentionsView: View {
     let environment: AppEnvironment
 
+    private static let isUITesting = CommandLine.arguments.contains("-ViaUITesting")
+
     @State private var draft = ""
     @FocusState private var isAdding: Bool
 
@@ -148,10 +151,15 @@ struct IntentionsView: View {
                         .labelStyle(.iconOnly)
                         .font(.title2)
                         .tint(FormationTheme.charity.tint)
+                        // Borderless, so only the icon is the button. Without
+                        // it the whole row becomes the (disabled) Add button
+                        // and taps never reach the text field.
+                        .buttonStyle(.borderless)
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("intentions.add")
                 }
             } footer: {
-                Text("A private list of people and needs you are praying for.")
+                Text("A candle burns for each intention. Tap it when the prayer is answered to give thanks. Swipe to delete.")
             }
 
             Section(open.isEmpty ? "Praying for" : "Praying for · \(open.count)") {
@@ -181,6 +189,7 @@ struct IntentionsView: View {
                 }
             }
         }
+        .viaListBackground()
         .navigationTitle("Intentions")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -190,9 +199,15 @@ struct IntentionsView: View {
             environment.perform { try environment.practiceEngine.toggleAnswered(intention.id) }
         } label: {
             HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                Image(systemName: intention.isAnswered ? "heart.circle.fill" : "circle")
+                // A votive candle burns for each open intention; once it is
+                // answered, it becomes a heart of thanksgiving.
+                Image(systemName: intention.isAnswered ? "heart.circle.fill" : "flame.fill")
                     .font(.title3)
-                    .foregroundStyle(intention.isAnswered ? FormationTheme.charity.tint : ViaColors.mutedInk)
+                    .foregroundStyle(intention.isAnswered ? FormationTheme.charity.tint : LiturgicalTheme.haloGold)
+                    // Held still under UI tests, which wait for the app to idle.
+                    .symbolEffect(.breathe, isActive: !intention.isAnswered && !Self.isUITesting)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(intention.text)
                         .foregroundStyle(.primary)
@@ -217,7 +232,9 @@ struct IntentionsView: View {
     }
 
     private func add() {
-        environment.perform { try environment.practiceEngine.addIntention(draft) }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        environment.perform { try environment.practiceEngine.addIntention(text) }
         draft = ""
     }
 }
@@ -236,7 +253,7 @@ struct PracticeSuggestionsView: View {
             }
 
             ForEach(sections, id: \.title) { section in
-                StudyBlock(eyebrow: section.eyebrow, title: section.title, tint: section.tint) {
+                StudyBlock(eyebrow: .verbatim(section.eyebrow), title: .verbatim(section.title), tint: section.tint) {
                     SuggestedPracticeList(practices: section.practices, tint: section.tint)
                 }
             }
@@ -252,12 +269,12 @@ struct PracticeSuggestionsView: View {
 
     private var sections: [SuggestionSection] {
         [
-            SuggestionSection(eyebrow: "01", title: "Prayer", tint: FormationTheme.prayer.tint, practices: PrayerStudy.practices),
-            SuggestionSection(eyebrow: "02", title: "Scripture", tint: FormationTheme.scripture.tint, practices: ScriptureStudy.practices),
-            SuggestionSection(eyebrow: "03", title: "Virtue", tint: FormationTheme.virtue.tint, practices: VirtueCatalog.all.compactMap(\.practice)),
-            SuggestionSection(eyebrow: "05", title: "Charity", tint: FormationTheme.charity.tint, practices: CharityStudy.practices),
-            SuggestionSection(eyebrow: "06", title: "Mission", tint: FormationTheme.mission.tint, practices: MissionStudy.practices),
-            SuggestionSection(eyebrow: "Cloud of Witnesses", title: "From the saints", tint: ViaColors.brass, practices: SaintLibrary.all.map(\.practice))
+            SuggestionSection(eyebrow: "Talk with God", title: "Prayer", tint: FormationTheme.prayer.tint, practices: PrayerStudy.practices),
+            SuggestionSection(eyebrow: "Read the Bible", title: "Scripture", tint: FormationTheme.scripture.tint, practices: ScriptureStudy.practices),
+            SuggestionSection(eyebrow: "Grow in goodness", title: "Virtue", tint: FormationTheme.virtue.tint, practices: VirtueCatalog.all.compactMap(\.practice)),
+            SuggestionSection(eyebrow: "Love your neighbor", title: "Charity", tint: FormationTheme.charity.tint, practices: CharityStudy.practices),
+            SuggestionSection(eyebrow: "Share the faith", title: "Mission", tint: FormationTheme.mission.tint, practices: MissionStudy.practices),
+            SuggestionSection(eyebrow: "Learn from their lives", title: "From the saints", tint: ViaColors.brass, practices: SaintLibrary.all.map(\.practice))
         ]
     }
 }

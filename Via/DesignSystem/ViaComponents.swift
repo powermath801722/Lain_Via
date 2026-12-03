@@ -40,19 +40,21 @@ struct ViaPrimaryButton: View {
             }
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, ViaSpacing.standard)
-            .padding(.horizontal, ViaSpacing.large)
-            .background(ViaColors.accent, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+            .padding(.vertical, ViaSpacing.xSmall)
             .foregroundStyle(ViaColors.onAccent)
-            .contentShape(RoundedRectangle(cornerRadius: ViaRadius.small))
         }
-        .buttonStyle(.plain)
+        // The system's prominent glass capsule, so it presses and highlights
+        // like every other iOS button, in today's color.
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(ViaColors.accent)
     }
 }
 
 /// A tracked eyebrow label above a section.
 struct ViaSectionLabel: View {
-    let text: String
+    let text: LocalizedStringResource
 
     var body: some View {
         Text(text).viaEyebrow()
@@ -95,6 +97,8 @@ struct PracticeRow: View {
     let practice: DailyPractice
     let onToggle: () -> Void
 
+    @Environment(\.viaReduceMotion) private var reduceMotion
+
     var body: some View {
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: ViaSpacing.medium) {
@@ -107,6 +111,11 @@ struct PracticeRow: View {
                 .foregroundStyle(
                     practice.isCompleted ? ViaColors.success : ViaColors.mutedInk
                 )
+                // One small acknowledgment when a practice is recorded — a
+                // gentle bounce, none at all with Reduce Motion — and nothing
+                // celebratory: recording is not an achievement (Charter 1).
+                .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? false : practice.isCompleted)
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
@@ -133,6 +142,7 @@ struct PracticeRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .viaHaptic(.recorded, trigger: practice.isCompleted) { _, isCompleted in isCompleted }
         .accessibilityLabel(practice.habit.title)
         .accessibilityValue(practice.isCompleted ? "Recorded" : "Not recorded")
         .accessibilityHint(
@@ -151,23 +161,28 @@ struct FundingCard: View {
     var body: some View {
         ViaCard {
             HStack(alignment: .firstTextBaseline) {
-                ViaSectionLabel(text: "Parish need")
+                Label(request.scope.title, systemImage: request.scope.symbolName)
+                    .font(.caption.weight(.semibold))
+                    .textCase(nil)
+                    .foregroundStyle(ViaColors.mutedText)
                 Spacer()
                 Text(request.status.title)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(request.status == .funded ? ViaColors.success : .secondary)
             }
 
             Text(request.title).viaHeadline()
 
+            Label(request.organizationName, systemImage: "building.2")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            // The card is a glance; the fee, beneficiaries, and what happens
+            // when it is funded are on the details page.
             Text(request.summary)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(request.publicBeneficiaryDescription)
-                .font(.subheadline.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(3)
 
             VStack(alignment: .leading, spacing: ViaSpacing.small) {
                 HStack(alignment: .firstTextBaseline, spacing: ViaSpacing.small) {
@@ -196,14 +211,26 @@ struct FundingCard: View {
             }
             .accessibilityElement(children: .combine)
 
-            VerificationBadge(level: request.verification)
+            Label(deadlineText, systemImage: "calendar")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
 
             if let onOpenDetails {
-                Button("View funding breakdown", action: onOpenDetails)
+                Button("See details", action: onOpenDetails)
                     .font(.body.weight(.semibold))
                     .tint(ViaColors.accent)
             }
         }
+    }
+}
+
+private extension FundingCard {
+    var deadlineText: String {
+        guard request.status.acceptsDonations else { return "Closed" }
+        guard let expiresAt = request.expiresAt else { return "No deadline set" }
+        let days = request.daysRemaining(at: Date()) ?? 0
+        let date = expiresAt.formatted(date: .abbreviated, time: .omitted)
+        return days <= 1 ? "Closes \(date)" : "Closes \(date) · \(days) days left"
     }
 }
 
@@ -227,18 +254,209 @@ struct ViaPlaceholderRow: View {
     }
 }
 
-/// Applies the page background and reading-width cap used by every scrolling screen.
+/// Applies the reading-width cap used by every scrolling screen.
+///
+/// The content itself is transparent; the screen's `viaScreenBackground()` sits
+/// behind the scroll view, so the seasonal wash runs unbroken under the
+/// navigation bar.
 struct ViaPageBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .frame(maxWidth: ViaLayout.readingWidth)
-            .frame(maxWidth: .infinity)
-            .background(ViaColors.background)
+            .frame(maxWidth: ViaLayout.readingWidth, alignment: .top)
+            .frame(maxWidth: .infinity, alignment: .top)
+            // Exactly as wide as the scroll view: a card a fraction too wide
+            // can no longer make the page scrollable sideways. Pinned to the
+            // top: centered, any height the frame measured beyond the content
+            // (hundreds of points at large text sizes) became an empty band
+            // above the page's first line.
+            .containerRelativeFrame(.horizontal, alignment: .top)
+    }
+}
+
+/// The full-bleed screen background: the season's color across the whole page,
+/// a little deeper at the top, and — on the day of a saint or a feast — a gold
+/// halo in the celebration's color, the secondary background that honors them.
+///
+/// By default it honors *today's* celebration from the environment. A screen
+/// about one particular celebration passes it instead.
+struct ViaScreenBackground: View {
+    var honoring: Celebration?
+    var usesToday = true
+    /// The color of what the page is about — a theme of Learn, a chosen
+    /// day's vestments — washed over the season's own background.
+    var accent: Color? = nil
+
+    @Environment(\.liturgicalDay) private var today
+    @Environment(\.liturgicalOccasionOverride) private var previewedOccasion
+    @AppStorage(SeasonalArtwork.settingKey) private var showsArtwork = true
+
+    /// The occasion the artwork draws: a season preview, or today's.
+    private var occasion: LiturgicalOccasion? {
+        previewedOccasion ?? today?.occasion
+    }
+
+    /// Candles lit on the Advent wreath: the week of Advent, or three on
+    /// Gaudete Sunday when previewed.
+    private var adventWeek: Int {
+        if previewedOccasion == .gaudeteSunday { return 3 }
+        if previewedOccasion == nil, today?.season == .advent { return today?.weekOfSeason ?? 1 }
+        return 1
+    }
+
+    private var celebration: Celebration? {
+        honoring ?? (usesToday ? today?.honoredCelebration : nil)
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ViaColors.seasonalBackground
+            LinearGradient(
+                colors: [ViaColors.seasonalWash, ViaColors.seasonalWash.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 420)
+            if let accent {
+                // Across the whole page, deepest at the top, so the page
+                // plainly wears the color of what it presents.
+                LinearGradient(
+                    colors: [accent.opacity(0.22), accent.opacity(0.14), accent.opacity(0.11)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            if let celebration {
+                FeastHalo(color: celebration.color)
+            }
+            if showsArtwork, let occasion {
+                SeasonalArtwork(occasion: occasion, adventWeek: adventWeek)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+                    .padding(.top, 40)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// The secondary background for a saint's day or a feast: concentric gold rings
+/// rising from the top corner, over a glow in the celebration's own color —
+/// red for a martyr, white for a confessor or a feast of the Lord.
+///
+/// Drawn behind the content and kept faint enough that body text keeps its
+/// contrast; it is felt more than read.
+struct FeastHalo: View {
+    let color: LiturgicalColor
+
+    var body: some View {
+        let theme = LiturgicalTheme.resolve(color)
+        GeometryReader { proxy in
+            let size = min(proxy.size.width, 520)
+            ZStack(alignment: .topTrailing) {
+                RadialGradient(
+                    colors: [theme.accent.opacity(0.22), theme.accent.opacity(0.06), .clear],
+                    center: .topTrailing,
+                    startRadius: 0,
+                    endRadius: size * 0.95
+                )
+                ForEach(0..<4) { ring in
+                    let diameter = size * (0.42 + CGFloat(ring) * 0.26)
+                    Circle()
+                        .strokeBorder(LiturgicalTheme.haloGold.opacity(0.34 - Double(ring) * 0.07), lineWidth: ring == 0 ? 2 : 1)
+                        .frame(width: diameter, height: diameter)
+                        .offset(x: diameter * 0.32, y: -diameter * 0.32)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
+        }
+        .clipped()
     }
 }
 
 extension View {
+
     func viaPage() -> some View {
         modifier(ViaPageBackground())
+    }
+
+    /// Puts `ViaScreenBackground` behind a whole screen. Apply it to the scroll
+    /// view, not to its content.
+    ///
+    /// - Parameter celebration: A celebration the screen is about, honored with
+    ///   the feast halo instead of today's.
+    func viaScreenBackground(honoring celebration: Celebration? = nil, accent: Color? = nil) -> some View {
+        background { ViaScreenBackground(honoring: celebration, accent: accent) }
+    }
+
+    /// The seasonal background behind a `List` or `Form`, in place of the
+    /// system's grouped gray.
+    ///
+    func viaListBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background { ViaScreenBackground() }
+    }
+}
+
+extension LocalizedStringResource {
+    /// Text that is already in the reader's language — a value computed from
+    /// the calendar or a localized title — passed where an interface string is
+    /// expected. It is shown as is, never looked up again.
+    static func verbatim(_ text: String) -> LocalizedStringResource {
+        LocalizedStringResource(String.LocalizationValue(stringLiteral: text), table: "Verbatim")
+    }
+}
+
+/// The rounded, filled icon at the start of a settings row, as in the
+/// Settings app. Every settings-style list in Via uses it, so rows line up.
+struct SettingsIcon: View {
+    let symbol: String
+    var tint: Color = ViaColors.accent
+
+    @ScaledMetric(relativeTo: .body) private var scaledSide: CGFloat = 30
+
+    /// Grows a little with the text, then stops, as in Settings: at the
+    /// largest sizes the row's words need the width more than the icon does.
+    private var side: CGFloat { min(scaledSide, 40) }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.55, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background {
+                // The tint's deep, light-appearance value in either mode, as
+                // in Settings, so the white symbol always reads.
+                RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
+                    .fill(tint.gradient)
+                    .environment(\.colorScheme, .light)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// A settings row's label: the icon tile, then the title.
+struct SettingsRowLabel: View {
+    let title: LocalizedStringResource
+    let symbol: String
+    var tint: Color = ViaColors.accent
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // The icon above the title, so a word like "Language" keeps the
+            // row's whole width instead of breaking mid-word beside it.
+            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                SettingsIcon(symbol: symbol, tint: tint)
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            Label {
+                Text(title)
+            } icon: {
+                SettingsIcon(symbol: symbol, tint: tint)
+            }
+        }
     }
 }

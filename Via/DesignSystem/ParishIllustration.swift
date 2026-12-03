@@ -61,8 +61,18 @@ nonisolated struct ParishActivity: Equatable, Sendable {
 /// it is ready; the state interface stays the same.
 struct ParishIllustration: View {
     var activity: ParishActivity = .quiet
+    /// The day, so the parish dresses for the season: a banner in the day's
+    /// color, the Advent wreath, the Christmas star, the Lenten veil, Easter lilies.
+    var liturgicalDay: LiturgicalDay?
+    /// When set, the scene shows the reader's own recorded period instead of
+    /// community facts. A different way to see participation — never a reward,
+    /// never a level, and never mistaken for what the parish is doing.
+    var participation: ParishParticipation?
+    /// When set, the community markers are real buttons that take the reader
+    /// to what they mark. Without it they stay decorative.
+    var onSelectMarker: ((ParishActivityMarker) -> Void)? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.viaReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -76,7 +86,12 @@ struct ParishIllustration: View {
                 church(size)
                 courtyard(size)
                 garden(size)
-                markers(size)
+                seasonal(size)
+                if let participation {
+                    participationLayer(participation, size: size)
+                } else {
+                    markers(size)
+                }
             }
             .frame(width: size.width, height: size.height)
             .clipped()
@@ -85,8 +100,20 @@ struct ParishIllustration: View {
             reduceMotion ? nil : .easeInOut(duration: ViaMotion.parishStateChange),
             value: activity
         )
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: ViaMotion.parishStateChange),
+            value: participation
+        )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(activity.accessibilityDescription)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        var text = participation?.accessibilityDescription ?? activity.accessibilityDescription
+        if let liturgicalDay {
+            text += " Dressed for \(liturgicalDay.season.title), in \(liturgicalDay.color.title.lowercased())."
+        }
+        return text
     }
 
     // MARK: - Scene
@@ -97,6 +124,21 @@ struct ParishIllustration: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
+        .overlay {
+            // The season is felt, not shouted: a faint wash of the day's color.
+            if let liturgicalDay {
+                LiturgicalTheme.resolve(liturgicalDay.color).accent.opacity(seasonalWashOpacity)
+            }
+        }
+    }
+
+    private var seasonalWashOpacity: Double {
+        switch liturgicalDay?.season {
+        case .advent, .lent: 0.10
+        case .paschalTriduum: 0.14
+        case .christmas, .easter: 0.06
+        default: 0.03
+        }
     }
 
     private func ground(_ size: CGSize) -> some View {
@@ -263,36 +305,201 @@ struct ParishIllustration: View {
             .position(x: size.width * 0.37, y: size.height * 0.83)
     }
 
+
+    // MARK: - Season
+
+    /// The parish dressed for the liturgical season.
+    @ViewBuilder
+    private func seasonal(_ size: CGSize) -> some View {
+        if let day = liturgicalDay {
+            let color = LiturgicalTheme.resolve(day.color).accent
+
+            ZStack(alignment: .topLeading) {
+                // A banner hung from the bell tower in the day's color.
+                Rectangle()
+                    .fill(color)
+                    .frame(width: size.width * 0.035, height: size.height * 0.13)
+                    .overlay(alignment: .bottom) {
+                        Triangle()
+                            .fill(ViaColors.Illustration.stone)
+                            .rotationEffect(.degrees(180))
+                            .frame(width: size.width * 0.035, height: size.height * 0.03)
+                    }
+                    .position(x: size.width * 0.235, y: size.height * 0.40)
+
+                switch day.season {
+                case .advent:
+                    adventWreath(size, litCandles: min(4, max(1, day.weekOfSeason ?? 1)))
+                        .position(x: size.width * 0.33, y: size.height * 0.77)
+                case .christmas:
+                    Image(systemName: "sparkle")
+                        .font(.system(size: size.height * 0.10))
+                        .foregroundStyle(ViaColors.Illustration.litWindow)
+                        .shadow(color: ViaColors.Illustration.litWindow, radius: 6)
+                        .position(x: size.width * 0.47, y: size.height * 0.12)
+                case .lent, .paschalTriduum:
+                    // The veil over the cross.
+                    Triangle()
+                        .fill(LiturgicalTheme.resolve(.violet).accent.opacity(0.85))
+                        .frame(width: size.width * 0.05, height: size.height * 0.05)
+                        .position(x: size.width * 0.17, y: size.height * 0.10)
+                case .easter:
+                    ForEach(0..<3, id: \.self) { index in
+                        Image(systemName: "camera.macro")
+                            .font(.system(size: size.height * 0.06))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.15), radius: 1)
+                            .position(
+                                x: size.width * (0.25 + CGFloat(index) * 0.04),
+                                y: size.height * 0.73
+                            )
+                    }
+                case .ordinaryTime:
+                    EmptyView()
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func adventWreath(_ size: CGSize, litCandles: Int) -> some View {
+        let candleColors: [Color] = [
+            LiturgicalTheme.resolve(.violet).accent,
+            LiturgicalTheme.resolve(.violet).accent,
+            LiturgicalTheme.resolve(.rose).accent,
+            LiturgicalTheme.resolve(.violet).accent
+        ]
+        return ZStack {
+            Ellipse()
+                .strokeBorder(ViaColors.Illustration.foliage, lineWidth: size.height * 0.018)
+                .frame(width: size.width * 0.12, height: size.height * 0.05)
+            HStack(spacing: size.width * 0.012) {
+                ForEach(0..<4, id: \.self) { index in
+                    VStack(spacing: 1) {
+                        Circle()
+                            .fill(index < litCandles ? ViaColors.Illustration.litWindow : .clear)
+                            .frame(width: size.width * 0.012, height: size.width * 0.012)
+                            .shadow(color: ViaColors.Illustration.litWindow, radius: index < litCandles ? 3 : 0)
+                        Rectangle()
+                            .fill(candleColors[index])
+                            .frame(width: size.width * 0.011, height: size.height * 0.045)
+                    }
+                }
+            }
+            .offset(y: -size.height * 0.03)
+        }
+    }
+
+    // MARK: - Your participation
+
+    /// The reader's own period, drawn on the same parish. Capped everywhere.
+    private func participationLayer(_ participation: ParishParticipation, size: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            // Church windows glow for practices recorded.
+            ForEach(0..<participation.litChurchWindows, id: \.self) { index in
+                ArchedOpening()
+                    .fill(ViaColors.Illustration.litWindow)
+                    .frame(width: size.width * 0.028, height: size.height * 0.06)
+                    .shadow(color: ViaColors.Illustration.litWindow, radius: 4)
+                    .position(x: size.width * (0.25 + CGFloat(index) * 0.07), y: size.height * 0.52)
+            }
+
+            // Hall windows for time given in service.
+            HStack(spacing: size.width * 0.018) {
+                ForEach(0..<3, id: \.self) { index in
+                    Rectangle()
+                        .fill(index < participation.litHallWindows ? ViaColors.Illustration.litWindow : .clear)
+                        .frame(width: size.width * 0.035, height: size.height * 0.07)
+                        .shadow(color: ViaColors.Illustration.litWindow, radius: index < participation.litHallWindows ? 4 : 0)
+                }
+            }
+            .position(x: size.width * 0.56, y: size.height * 0.60)
+
+            // The formation house for prayer and study completed.
+            if participation.formationLit {
+                Rectangle()
+                    .fill(ViaColors.Illustration.litWindow)
+                    .frame(width: size.width * 0.05, height: size.height * 0.055)
+                    .shadow(color: ViaColors.Illustration.litWindow, radius: 5)
+                    .position(x: size.width * 0.80, y: size.height * 0.60)
+                lensMarker("book.fill", tint: FormationTheme.scripture.tint, size: size)
+                    .position(x: size.width * 0.88, y: size.height * 0.48)
+            }
+
+            // Baskets by the pantry for gifts recorded.
+            ForEach(0..<participation.pantryBaskets, id: \.self) { index in
+                Image(systemName: "basket.fill")
+                    .font(.system(size: size.height * 0.06))
+                    .foregroundStyle(ViaColors.Illustration.timber)
+                    .position(x: size.width * (0.70 + CGFloat(index) * 0.05), y: size.height * 0.70)
+            }
+
+            // Figures in the courtyard for works of mercy.
+            ForEach(0..<participation.courtyardFigures, id: \.self) { index in
+                Image(systemName: "figure.stand")
+                    .font(.system(size: size.height * 0.07))
+                    .foregroundStyle(ViaColors.Illustration.roof)
+                    .position(x: size.width * (0.27 + CGFloat(index) * 0.045), y: size.height * (index % 2 == 0 ? 0.81 : 0.84))
+            }
+
+            // Votive candles before the church for intentions carried.
+            HStack(spacing: size.width * 0.008) {
+                ForEach(0..<participation.votiveCandles, id: \.self) { _ in
+                    VStack(spacing: 1) {
+                        Circle()
+                            .fill(ViaColors.Illustration.litWindow)
+                            .frame(width: size.width * 0.01, height: size.width * 0.01)
+                            .shadow(color: ViaColors.Illustration.litWindow, radius: 3)
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(FormationTheme.charity.tint)
+                            .frame(width: size.width * 0.012, height: size.height * 0.025)
+                    }
+                }
+            }
+            .position(x: size.width * 0.33, y: size.height * 0.69)
+        }
+    }
+
+    private func lensMarker(_ systemImage: String, tint: Color, size: CGSize) -> some View {
+        marker(systemImage: systemImage, tint: tint, size: size)
+    }
+
     /// State markers for community facts. Each carries a symbol as well as a color,
     /// so the meaning does not depend on color alone.
     private func markers(_ size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             if activity.pantryHasOpenNeed {
-                marker(
-                    systemImage: "basket",
-                    tint: ViaColors.warning,
-                    size: size
-                )
-                .position(x: size.width * 0.74, y: size.height * 0.67)
+                tappableMarker(.pantryNeed, size: size)
+                    .position(x: size.width * 0.74, y: size.height * 0.67)
             }
 
             if activity.requestRecentlyFulfilled {
-                marker(
-                    systemImage: "checkmark.seal.fill",
-                    tint: ViaColors.success,
-                    size: size
-                )
-                .position(x: size.width * 0.33, y: size.height * 0.40)
+                tappableMarker(.requestFulfilled, size: size)
+                    .position(x: size.width * 0.33, y: size.height * 0.40)
             }
 
             if activity.volunteerEventScheduled {
-                marker(
-                    systemImage: "person.2.fill",
-                    tint: ViaColors.forest,
-                    size: size
-                )
-                .position(x: size.width * 0.88, y: size.height * 0.50)
+                tappableMarker(.volunteerEvent, size: size)
+                    .position(x: size.width * 0.88, y: size.height * 0.50)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tappableMarker(_ kind: ParishActivityMarker, size: CGSize) -> some View {
+        let badge = marker(systemImage: kind.symbolName, tint: kind.tint, size: size)
+        if let onSelectMarker {
+            Button { onSelectMarker(kind) } label: {
+                badge
+                    // A comfortable target around the small badge.
+                    .padding(8)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(kind.title)
+            .accessibilityHint("Shows it on this page")
+        } else {
+            badge.accessibilityHidden(true)
         }
     }
 
@@ -331,4 +538,35 @@ struct ParishIllustration: View {
     .frame(height: 220)
     .clipShape(RoundedRectangle(cornerRadius: ViaRadius.large))
     .padding()
+}
+
+/// A community fact the parish drawing can point to.
+enum ParishActivityMarker: Hashable {
+    case pantryNeed
+    case requestFulfilled
+    case volunteerEvent
+
+    var symbolName: String {
+        switch self {
+        case .pantryNeed: "basket"
+        case .requestFulfilled: "checkmark.seal.fill"
+        case .volunteerEvent: "person.2.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .pantryNeed: ViaColors.warning
+        case .requestFulfilled: ViaColors.success
+        case .volunteerEvent: ViaColors.forest
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .pantryNeed: String(localized: "The pantry has a need")
+        case .requestFulfilled: String(localized: "A request was just fulfilled")
+        case .volunteerEvent: String(localized: "A volunteer event is scheduled")
+        }
+    }
 }

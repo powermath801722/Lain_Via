@@ -20,23 +20,27 @@ struct GivingView: View {
 
     @State private var detailRequest: FundingRequest?
     @State private var filter: Filter = .open
+    @State private var scope: FundingScope?
+    @State private var category: FundingCategory?
+    @State private var closingSoonOnly = false
+    @State private var isShowingHowItWorks = false
+
+    private var today: Date { Date() }
 
     private var visible: [FundingRequest] {
         SampleContent.fundingRequests.filter(\.status.isPubliclyVisible)
     }
 
     private var requests: [FundingRequest] {
-        switch filter {
-        case .open: visible.filter(\.status.acceptsDonations)
-        case .completed: visible.filter { !$0.status.acceptsDonations }
-        }
+        FundingFilter.apply(visible, scope: scope, category: category, closingSoonOnly: closingSoonOnly, at: today)
+            .filter { filter == .open ? $0.status.acceptsDonations : !$0.status.acceptsDonations }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.large) {
                 header
-                stats
+                filterChips
 
                 Picker("Show", selection: $filter) {
                     ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
@@ -44,8 +48,11 @@ struct GivingView: View {
                 .pickerStyle(.segmented)
 
                 if requests.isEmpty {
-                    Text(filter == .open ? "No requests are open right now." : "No completed requests yet.")
-                        .viaSupporting()
+                    ContentUnavailableView(
+                        "Nothing here",
+                        systemImage: "line.3.horizontal.decrease.circle",
+                        description: Text(filter == .open ? "No open requests match these filters." : "No completed requests match these filters.")
+                    )
                 }
 
                 ForEach(requests) { request in
@@ -54,71 +61,120 @@ struct GivingView: View {
                     }
                 }
 
-                if SampleContent.hiddenRequestCount > 0 {
-                    Label(
-                        "\(SampleContent.hiddenRequestCount) request\(SampleContent.hiddenRequestCount == 1 ? " is" : "s are") still under review and not shown. Requests appear only after approval.",
-                        systemImage: "clock.badge.questionmark"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(ViaColors.mutedInk)
-                }
-
                 FormationOrnament()
 
-                principlesBlock
-                feesBlock
-                lifecycleBlock
                 beyondBlock
-                prerequisiteNotice
             }
             .padding(ViaSpacing.large)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        .viaScreenBackground()
         .navigationTitle("Give")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("How giving works", systemImage: "info.circle") {
+                    isShowingHowItWorks = true
+                }
+                .accessibilityIdentifier("give.howItWorks")
+            }
+        }
         // Presented from the optional item itself, so the sheet can never open
         // without a request to show.
         .sheet(item: $detailRequest) { request in
             FundingDetailView(request: request)
         }
+        // The fine print lives one tap away instead of under every request.
+        .sheet(isPresented: $isShowingHowItWorks) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: ViaSpacing.large) {
+                        principlesBlock
+                        feesBlock
+                        lifecycleBlock
+                        prerequisiteNotice
+                    }
+                    .padding(ViaSpacing.large)
+                }
+                .viaScreenBackground()
+                .navigationTitle("How giving works")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { isShowingHowItWorks = false }
+                    }
+                }
+            }
+        }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
-            ViaSectionLabel(text: "Give where it is needed")
-            Text("Make a concrete difference.")
+            Text("Give where it’s needed")
                 .viaDisplay()
-            Text("""
-                Your giving history is private. Via does not rank donors and does not \
-                reward larger gifts.
-                """)
-            .viaSupporting()
+            Text("Your gifts stay private. No rankings, no pressure.")
+                .viaSupporting()
         }
     }
 
-    private var stats: some View {
-        let open = visible.filter(\.status.acceptsDonations)
-        let remaining = open.reduce(Int64(0)) { $0 + $1.remainingCents }
-        let completed = visible.count(where: { $0.status == .funded })
-
-        return HStack(spacing: ViaSpacing.small) {
-            StatTile(value: "\(open.count)", label: "Open requests")
-            StatTile(value: MoneyFormatter.string(cents: remaining, currencyCode: "USD"), label: "Still needed")
-            StatTile(value: "\(completed)", label: "Fully funded")
+    private var filterChips: some View {
+        FlowLayout(spacing: ViaSpacing.small) {
+                // Where the need is, as one compact menu rather than a shelf
+                // of cards.
+                Menu {
+                    Picker("Where", selection: $scope) {
+                        Label("Everywhere", systemImage: "square.grid.2x2").tag(FundingScope?.none)
+                        ForEach(FundingScope.allCases) { item in
+                            Label(item.title, systemImage: item.symbolName).tag(FundingScope?.some(item))
+                        }
+                    }
+                } label: {
+                    FormationChip(
+                        text: .verbatim(scope?.title ?? String(localized: "Everywhere")),
+                        symbol: "chevron.down",
+                        tint: ViaColors.accent,
+                        isSelected: scope != nil
+                    )
+                }
+                Button { closingSoonOnly.toggle() } label: {
+                    FormationChip(text: "Closing soon", symbol: "calendar.badge.clock", tint: ViaColors.warning, isSelected: closingSoonOnly)
+                }
+                ForEach(FundingCategory.allCases) { item in
+                    Button { category = (category == item) ? nil : item } label: {
+                        FormationChip(text: .verbatim(item.title), symbol: item.symbolName, tint: ViaColors.accent, isSelected: category == item)
+                    }
+                }
+                if category != nil || closingSoonOnly || scope != nil {
+                    Button {
+                        category = nil
+                        closingSoonOnly = false
+                        scope = nil
+                    } label: {
+                        FormationChip(text: "Clear", symbol: "xmark", tint: ViaColors.mutedInk)
+                    }
+                }
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Explanations
 
     private var principlesBlock: some View {
         StudyBlock(eyebrow: "How Via handles giving", title: "Charity is not a competition", tint: FormationTheme.charity.tint) {
-            StudyBulletList(items: [
-                "No leaderboards, badges, or points for giving — ever.",
-                "Requests are ordered by plain criteria, never by how urgent they can be made to sound.",
-                "Beneficiaries are described without names, photographs, or medical details.",
-                "Every request shows who verified it and what that verification means.",
-                "Fees are shown before you give, in the request’s own arrangement."
-            ], tint: FormationTheme.charity.tint, symbol: "checkmark", symbolScale: .caption.weight(.bold))
+            HorizontalShelf {
+                ForEach([
+                    ("trophy", "No leaderboards", "No badges or points for giving — ever."),
+                    ("list.number", "Plain ordering", "Open first, then by deadline. Never by how urgent a request can be made to sound."),
+                    ("eye.slash", "Dignity first", "Beneficiaries are described without names, photographs, or medical details."),
+                    ("checkmark.shield", "Verified", "Every request shows who verified it and what that means."),
+                    ("percent", "Fees shown", "Before you give, in the request’s own arrangement.")
+                ], id: \.1) { item in
+                    ShelfCard(width: 200, tint: FormationTheme.charity.tint) {
+                        Image(systemName: item.0).font(.title3).foregroundStyle(FormationTheme.charity.tint)
+                        Text(item.1).font(.subheadline.weight(.semibold))
+                        Text(item.2).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             CitationLabel(text: "Matthew 6:3–4 · CCC 2447")
         }
     }
@@ -130,10 +186,10 @@ struct GivingView: View {
         return StudyBlock(eyebrow: "Two arrangements", title: "Where the fee comes from", tint: FormationTheme.charity.tint) {
             HStack(alignment: .top, spacing: ViaSpacing.small) {
                 if let deducted {
-                    feeCard("Deducted", explanation: PlatformFeeDisposition.deductedFromDonation.donorExplanation, quote: deducted)
+                    feeCard("Deducted", explanation: .verbatim(PlatformFeeDisposition.deductedFromDonation.donorExplanation), quote: deducted)
                 }
                 if let added {
-                    feeCard("Added", explanation: PlatformFeeDisposition.addedToPayment.donorExplanation, quote: added)
+                    feeCard("Added", explanation: .verbatim(PlatformFeeDisposition.addedToPayment.donorExplanation), quote: added)
                 }
             }
             Text("Example: a $25.00 gift at a 2% platform fee. Payment-provider fees are separate and not included.")
@@ -141,7 +197,7 @@ struct GivingView: View {
         }
     }
 
-    private func feeCard(_ title: String, explanation: String, quote: DonationQuote) -> some View {
+    private func feeCard(_ title: LocalizedStringResource, explanation: LocalizedStringResource, quote: DonationQuote) -> some View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
             Text(title).font(.subheadline.weight(.semibold))
             Text(explanation)
@@ -197,6 +253,7 @@ struct GivingView: View {
         StudyBlock(eyebrow: "Beyond the parish", title: "Other ways to give", tint: FormationTheme.charity.tint) {
             NavigationLink {
                 OrganizationDirectoryView(area: .charity, theme: .charity)
+                    .environment(\.formationTopic, .charity)
             } label: {
                 FormationLinkRow(
                     title: "Catholic charities",
@@ -210,6 +267,7 @@ struct GivingView: View {
 
             NavigationLink {
                 OrganizationDirectoryView(area: .mission, theme: .mission)
+                    .environment(\.formationTopic, .mission)
             } label: {
                 FormationLinkRow(
                     title: "Mission organizations",
@@ -223,6 +281,7 @@ struct GivingView: View {
 
             NavigationLink {
                 CharityFormationView()
+                    .environment(\.formationTopic, .charity)
             } label: {
                 FormationLinkRow(
                     title: "The works of mercy",
@@ -273,9 +332,8 @@ struct FundingDetailView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                        Text(request.status.title.uppercased())
-                            .font(.caption.weight(.bold))
-                            .tracking(1.2)
+                        Text(request.status.title)
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(request.status.acceptsDonations ? ViaColors.accent : ViaColors.success)
                         Text(request.title).viaHeadline()
                         ProgressView(value: request.progress).tint(ViaColors.accent)
@@ -307,6 +365,13 @@ struct FundingDetailView: View {
                     LabeledContent("Goal", value: money(request.goalCents))
                     LabeledContent("Received", value: money(request.raisedCents))
                     LabeledContent("Remaining", value: money(request.remainingCents))
+                    LabeledContent("Deadline", value: request.expiresAt?.formatted(date: .abbreviated, time: .omitted) ?? "None set")
+                    LabeledContent("Reach", value: request.scope.title)
+                }
+
+                Section("When the goal is met") {
+                    Label(request.whenFullyFunded, systemImage: "checkmark.seal")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if request.status.acceptsDonations {
@@ -339,15 +404,11 @@ struct FundingDetailView: View {
                     Button("Donate") {}
                         .disabled(true)
 
-                    Text("""
-                        Donations are not enabled in this build. This request is not \
-                        connected to a real parish or payment processor — do not \
-                        attempt to submit a payment.
-                        """)
-                    .viaDisclosure()
+                    Text("Giving opens soon. Nothing will be charged in this preview.")
+                        .viaDisclosure()
                 }
             }
-            .navigationTitle("Funding details")
+            .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -392,15 +453,8 @@ struct FundingDetailView: View {
         } header: {
             Text("See the split before you decide")
         } footer: {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text(request.feeDisposition.donorExplanation)
-                Text("""
-                    Payment-provider fees are charged separately and are not \
-                    included above. Final amounts are calculated by the server at \
-                    the time of payment.
-                    """)
-            }
-            .font(.footnote)
+            Text(request.feeDisposition.donorExplanation)
+                .font(.footnote)
         }
     }
 

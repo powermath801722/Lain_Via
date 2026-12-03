@@ -1,3 +1,8 @@
 xcuserdata/
 .DS_Store
 Via/all_my_code.txt
+DerivedData/
+*.xcresult
+build/
+__pycache__/
+*.pyc

@@ -22,7 +22,7 @@
 
 import Foundation
 
-extension SanctoralCalendar {
+nonisolated extension SanctoralCalendar {
 
     /// Builds one fixed celebration. Every identifier is prefixed `sanctoral.`.
     private static func fixed(
@@ -56,7 +56,7 @@ extension SanctoralCalendar {
     private static let usa = "United States"
 
     /// Fixed celebrations, in calendar order.
-    nonisolated static let fixedCelebrations: [FixedCelebration] = january + february + march + april
+    static let fixedCelebrations: [FixedCelebration] = january + february + march + april
         + may + june + july + august + september + october + november + december
 
     // MARK: January
@@ -106,7 +106,7 @@ extension SanctoralCalendar {
               "A day of prayer and penance for the full restoration of the legal guarantee of the right to life. Kept on 23 January when the 22nd is a Sunday.",
               patronage: ["The unborn"], virtue: "Reverence for life", properTo: usa),
         fixed(1, 23, "vincentDeacon", "Saint Vincent, Deacon and Martyr", .optionalMemorial, .red,
-              "A deacon of Saragossa, tortured and killed in 304 under Diocletian.",
+              "A deacon of Saragossa, tortured and killed in 304 under Diocletian. In the universal calendar he is kept on January 22.",
               patronage: ["Deacons", "Vintners"], virtue: "Fortitude", properTo: usa),
         fixed(1, 23, "marianneCope", "Saint Marianne Cope, Virgin", .optionalMemorial, .white,
               "A Franciscan from Syracuse, New York, who spent thirty-five years caring for people with leprosy on Molokaʻi.",
@@ -407,7 +407,7 @@ extension SanctoralCalendar {
               "He would not believe until he touched the wounds, and then said: My Lord and my God.",
               patronage: ["India", "Those who doubt"], virtue: "Honest doubt"),
         fixed(7, 5, "elizabethOfPortugal", "Saint Elizabeth of Portugal", .optionalMemorial, .white,
-              "A queen who made peace between her husband and her son, and between the kings of her day.",
+              "A queen who made peace between her husband and her son, and between the kings of her day. In the universal calendar she is kept on July 4.",
               patronage: ["Peacemakers", "Portugal"], virtue: "Peacemaking", properTo: usa),
         fixed(7, 5, "anthonyZaccaria", "Saint Anthony Zaccaria, Priest", .optionalMemorial, .white,
               "A physician who became a priest and founded the Barnabites to renew the Church in Milan.",
@@ -435,7 +435,7 @@ extension SanctoralCalendar {
               "The patroness of the Carmelites, whose brown scapular is worn by many as a sign of trust in Mary.",
               virtue: "Trust"),
         fixed(7, 18, "camillus", "Saint Camillus de Lellis, Priest", .optionalMemorial, .white,
-              "A soldier and gambler who became a priest and founded an order to nurse the sick.",
+              "A soldier and gambler who became a priest and founded an order to nurse the sick. In the universal calendar he is kept on July 14.",
               patronage: ["Nurses", "Hospitals", "The sick"], virtue: "Mercy", properTo: usa),
         fixed(7, 20, "apollinaris", "Saint Apollinaris, Bishop and Martyr", .optionalMemorial, .red,
               "The first bishop of Ravenna.",
@@ -715,8 +715,10 @@ extension SanctoralCalendar {
         fixed(11, 1, "allSaints", "All Saints", .solemnity, .white,
               "The whole company of the holy, most of them unknown to anyone but God.",
               virtue: "Communion"),
+        // Black, one of the three colors the USCCB permits for All Souls
+        // (violet, white, or black): the color of mourning for the dead.
         fixed(11, 2, "allSouls", "The Commemoration of All the Faithful Departed", short: "All Souls",
-              .feastOfTheLord, .violet,
+              .feastOfTheLord, .black,
               "The Church prays for her dead.",
               virtue: "Remembrance"),
         fixed(11, 3, "martinDePorres", "Saint Martin de Porres, Religious", .optionalMemorial, .white,

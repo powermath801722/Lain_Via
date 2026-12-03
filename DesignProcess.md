@@ -26,7 +26,7 @@ until it is ready for development: **Discovery**, **Prototypes**, **Validation**
 | --- | --- | --- | --- |
 | **Define** | Discovery | *Welcome to app design*, *Organize your features* | §1 below; `CatholicProductCharter.md`; `Via/Domain/` |
 | **Prototype** | Prototypes | *Design an interface*, *Build an interactive prototype* | §2; the SwiftUI app in `Via/` |
-| **Test** | Validation (testing) | *Test your app* | §3; Settings › Prototype testing; `…Tests/`, `…UITests/` |
+| **Test** | Validation (testing) | *Test your app* | §3; Settings › Test with users; `…Tests/`, `…UITests/` |
 | **Validate** | Validation (insight) | *Validate your app* | §4; `Via/Domain/PrototypeFeedback.swift` |
 | **Iterate** | Iteration | *Iterate on your design* | §5; the iteration log |
 
@@ -144,8 +144,10 @@ What is real and what is illustrative:
 | Parish context: home parish, timed visits that expire on their own | Funding requests and their balances |
 | The full liturgical calendar, seasons, principal days, saints | Account plans and memberships |
 | Quiet Mode, Mass Mode, privacy export and delete | Payments — no real money moves |
+| Plan purchases through StoreKit (tested with `Via.storekit`) | |
 | Seasonal theme and Home Screen icon | |
 | Prototype testing tools and feedback export | |
+| Courses, retreats, guides, and family tracks for the paid plans; Sunday preparation for everyone | |
 
 Data stays on the device: SwiftData for the reader's own records
 (`Via/Data/ViaModels.swift`), `UserDefaults` for small preferences and prototype
@@ -154,17 +156,23 @@ feedback. Nothing is uploaded.
 ### 2.2 Navigation flow
 
 ```
-Launch ─► Home ─┬─► Today card ─► Liturgical calendar ─► Day detail
-                ├─► Daily invitation ─► Guided prayer (Lectio Divina)
-                ├─► Witness for today ─► Saint ─► Add a practice
-                └─► Quick tiles: Rosary · Examen · Prayers · Intentions · Journal · Mass Mode
-Practice ─► Rule of life ─► Record / undo · New practice · Journal · Impact
-Parish ──► Context (home / visiting) ─► Change context sheet
-          ├─► Find a parish anywhere ─► Listing ─► Map, contact, directions
-          └─► Events · Volunteer · Ministries · Requests ─► Funding details
-Give ────► Filter by scope / category ─► Request ─► Funding breakdown
-Learn ───► Prayer · Scripture · Virtues · Sacraments · Charity · Mission · Organizations
-⚙︎ (every tab) ─► Settings ─► … ─► Prototype testing
+Launch ─► Onboarding: welcome ─► bishops' conference ─► home parish ─► optional account
+Home ────┬─► Today: the day in the Church · today's invitation ─► Lectio Divina (with the passage) · a witness ─► Saint
+         ├─► Pray today: the prayer of this hour · today's Mass readings (USCCB)
+         └─► Your practices ─► Practice · Your parish ─► Parish · A need near you ─► Give
+Practice ─► Today's practices (record / undo / new) · This week · Impact
+         ├─► Pray: Rosary · Examen · Lectio Divina · Sacred Heart novena · All prayers
+         └─► Journal · Prayer intentions (votive candles) · Suggestions
+Parish ──► The parish drawing (markers jump to their sections) · Your parish ─► Change parish
+         ├─► Find a parish: Apple Map · by area … state, region, country, continent
+         ├─► Mass and confession times ─► Parish staff? Post your times
+         └─► Events · Volunteer ─► Serve beyond your parish · Ministries · Your month ─► Impact
+Give ────► Filters ─► Request ─► Details · How giving works (ⓘ) · Charities and missions
+Learn ───► Today · Explore: Prayer · Scripture · Virtue · Sacraments · Charity · Mission
+         ├─► Saints and the Church: every saint · colors · the Church's own texts (councils, popes, Fathers, Doctors) · age by age
+         └─► Your study: Courses and retreats · Reading plans · Doctors of the Church
+More ────► Account ─► Plans · Quick settings · Calendar ─► Day ─► Celebration · Quiet / Mass Mode
+         └─► Settings ─► Practice (reminders to pray) · Calendar · Privacy · Test with users · Review the teaching · About
 ```
 
 ### 2.3 Visual design: the seasonal system
@@ -201,7 +209,7 @@ Liturgical calendar › Appearance.
 * **Xcode canvas:** `App/ViaRootView.swift` has previews for *today*, *Lent*, and
   *Pentecost*; `DesignSystem/ViaIcon.swift` shows the mark in every liturgical
   color; `Features/Settings/PrototypeTestingView.swift` previews the testing pane.
-* **In the app:** Settings › Prototype testing › **Preview** shows the app as on any
+* **In the app:** Settings › Test with users › **Preview** shows the app as on any
   season, Triduum day, or principal day. It is never saved — relaunching always
   returns to today — and it never changes the Home Screen icon, which always matches
   the real date.
@@ -216,17 +224,17 @@ use a script, observe without helping, and pay attention to hesitation.
 ### 3.1 What is tested — one task per area
 
 Each task is built into the app (`PrototypeArea.testTask` in
-`Via/Domain/PrototypeFeedback.swift`) and shown in Settings › Prototype testing.
+`Via/Domain/PrototypeFeedback.swift`) and shown in Settings › Test with users.
 
 | Area | Task | Steps that should happen |
 | --- | --- | --- |
 | Home | Find today's liturgical day and open the daily invitation | Home → read Today card → swipe → tap invitation → guided prayer opens |
 | Practice | Record one practice for today, then undo it | Practice → tap a practice (shows *Recorded*) → tap again (record removed) |
-| Parish | Start a three-day visit to another parish, then return home | Parish → Change → choose parish → 3 days → banner shows visit → Return home |
+| Parish | Start a three-day visit to another parish, then return home | Parish → *Change parish context* → choose a parish and 3 days → the context card shows the visit → *Return to my home parish* |
 | Give | Find how much of a gift reaches the parish | Give → open a request → *View funding breakdown* → read fee and net amount |
-| Learn | Open a saint or virtue and add a suggested practice | Learn → a virtue or saint → *Add to my rule* → it appears in Practice |
+| Learn | Open a saint or virtue and add a suggested practice | Learn → a virtue or saint → *Add* beside a suggested practice (shows *Added*) → it appears in Practice |
 | Settings | Turn Quiet Mode on, confirm Home has no appeals, turn it off | ⚙︎ → Mass Mode and Quiet Mode → toggle → Home → ⚙︎ → toggle off |
-| Seasonal color | Preview Lent, Good Friday, Easter Time, and Pentecost; is each clear and still readable? | ⚙︎ → Prototype testing → Preview → each occasion → browse two tabs |
+| Seasonal color | Preview Lent, Good Friday, Easter Time, and Pentecost; is each clear and still readable? | More → Settings → Test with users → Preview → each occasion → browse two tabs |
 
 ### 3.2 Session plan
 
@@ -252,7 +260,7 @@ explain. Note every pause, wrong tap, or backtrack.
 anything surprising?"* For the seasonal task: *"Which season did the app look like
 it was in? Was any text hard to read?"*
 
-**Record it** in Settings › Prototype testing › the task: *Finished without help*,
+**Record it** in Settings › Test with users › the task: *Finished without help*,
 *Hesitated or tapped the wrong thing*, *Ease* (1–5), the *Main problem* theme (§4.3),
 and a note of what happened and what they said.
 
@@ -278,9 +286,17 @@ Automated tests check that the *rules* hold, while people test whether the desig
 | `ImpactTests`, `Saint library`, `Settings` | Impact never scores gifts or service; every saint and link resolves |
 | **`Liturgical occasions`** | Today's theme color for every season and principal day; Christmas and Easter Time are white throughout; memorials keep the season; the Home Screen icon has a set for every color |
 | **`Prototype feedback`** | Feedback validation, the validation bar, issue ranking, CSV export, persistence and deletion |
+| **`Courses and retreats`** | Every plan includes exactly its content; every session's passage and Catechism paragraphs open in their source; Sunday preparation lands on a Sunday |
+| **`Parish staff posts`** | A staff post is never shown as confirmed; posts stay with their parish and can be removed |
+| **`Theological review`** | Verdicts are recorded and exported; a verdict never turns content into teaching by itself |
+| **`Old Testament and Compendium plans`** | Every day has a passage, a Catechism link, and a question; all 150 psalms once; every wisdom chapter; all 598 Compendium questions, one or two a day |
+| **`Doctors of the Church`**, **`Councils and source courses`** | All 38 Doctors in order of proclamation, each linked to the Vatican or New Advent; all 21 councils linked; every session on a Church document opens it |
 
-The UI test (`…UITests`) launches the app once, opens all five tabs, and confirms
-testers can reach Settings › Prototype testing.
+Three UI tests (`…UITests`): one launches once, opens all six tabs, and reaches
+Settings › Test with users and the Charter; one walks onboarding; one creates an
+email account. Under `-ViaUITesting` the app switches off animations (including the
+Advent candles and votive flames), so XCTest is never kept waiting for the app to
+go idle.
 
 **To run them quickly,** in Xcode's Test navigator run **ViaTests** (unit tests only;
 seconds). The UI test launches the Simulator and takes longer.
@@ -294,7 +310,7 @@ organize them by theme, then decide which phase to revisit.
 
 ### 4.1 Break feedback into simple notes
 
-Export responses from Settings › Prototype testing › *Export feedback as CSV*
+Export responses from Settings › Test with users › *Export feedback as CSV*
 (`recorded_at, area, completed_task, hesitated, ease, issue, color_shown, note`).
 Turn every problem into one note, one idea per note, describing **what happened and
 what was said** — not the fix.
@@ -348,7 +364,8 @@ Beyond usability, three kinds of validation must also pass before anything ships
    | 2027-06-29 | Saints Peter and Paul | Red |
 
 2. **Doctrinal review.** Every formation item's `ReviewState` must be `.published` by
-   a qualified reviewer (Charter 4). Prototype content is marked as not yet reviewed.
+   a qualified reviewer (Charter 4). Unreviewed sample content is withheld from
+   readers (`unreviewedSampleContentIsWithheld`).
 3. **Charter compliance.** The automated suites in §3.5 must all pass.
 
 ### 4.5 Decide what to revisit
@@ -385,28 +402,141 @@ change, and the re-test result. Commit messages reference the iteration number.
 | "VIA" wordmark nearly invisible in Dark Mode on About | Usability | Prototype | Wordmark uses `.primary` instead of fixed ink |
 | Tests seemed to hang | Usability (process) | Test | Replaced the template launch-performance test with a single-launch smoke test |
 
-**Iteration 2 — first usability round:** *to be completed after testing (§3), using
-the insights in §4.*
+**Iteration 2 — design reviews of the whole app (2026-11-13 to 2026-11-18)**
+
+Walk-throughs of every screen in the simulator, by an observer acting as an iOS
+QA reviewer, before real testers.
+
+| Finding | Theme | Phase revisited | Change |
+| --- | --- | --- | --- |
+| "Memorial · White" meant nothing to readers | Content | Prototype | "Saint’s day · Priests wear white" (`plainRankTitle`, `vestmentPhrase`) |
+| Pages full of rule-explaining text and duplicate cards | Content | Discovery | Cut disclaimers to one line; moved Give’s policy text behind *How giving works* |
+| Pills, chips, citations, and rows that looked tappable but did nothing | Interface | Prototype | Made them real (citations open their source; saint steps jump to sections) or plain text |
+| Learn pages drifted sideways; carousels slid under the thumb | Usability | Prototype | Carousels became grids; every page pinned to the screen’s width |
+| The last line of every page sat under the tab bar | Usability | Prototype | Tab stacks carry a bottom content margin; the bar no longer collapses to a pill |
+| Tall headers on subpages | Usability | Prototype | Compact headers; the navigation bar minimizes on scroll |
+| Words cut off ("Encycl…", "No-vember") | Usability | Prototype | Wrapping choice chips; one-line month title; wrapping chip layout |
+| Parish and "Your month" looked like the same view | Flow | Discovery | One parish drawing; "Your month" became its own card |
+| Prototype testing spoke a researcher’s language | Content | Prototype | Renamed *Test with users*, plain wording, and a Start button per task |
+| Prayers were named but not written out | Flow | Discovery | Full texts in the Examen, Lectio Divina (with the passage), the Angelus, and a new Sacred Heart novena |
+| The plans promised content that didn’t exist | Flow | Discovery | Built the courses, retreats, guides, and family tracks (`Domain/Courses.swift`) |
+| Formation read only the Gospels, the New Testament, and the Catechism | Content | Discovery | Free Old Testament, Psalms, wisdom, and Compendium plans; the 38 Doctors; courses on Vatican II, the popes’ social teaching, Canon Law, and the Doctors on prayer, with family versions; every link checked |
+| The back button vanished when the title bar minimized | Usability | Prototype | The title bar stays; tapping the current tab returns to its first screen |
+| The Mass Mode prayer was cut off | Usability | Prototype | The Anima Christi takes the screen while it is open |
+
+**Iteration 3 — first usability round with real testers:** *to be completed after
+testing (§3), using the insights in §4.*
 
 ### 5.3 Candidates for the next iteration
 
-* Show which season is being *previewed* with a persistent banner, so testers never
-  mistake the preview for today.
-* Onboarding that asks for the home parish and bishops' conference instead of
-  assuming an illustrative parish.
-* A recovery path if the local store cannot open (currently a crash; see
-  `Lain_Via_Catholic_App_Design_2026App.swift`).
+* ~~Show which season is being previewed with a persistent banner~~ — done
+  (`SeasonPreviewBanner`).
+* ~~Onboarding that asks for the home parish and bishops' conference~~ — done.
+* ~~A recovery path if the local store cannot open~~ — done (`StoreRecoveryView`).
 * Real parish data through an authenticated parish API, and reviewed formation
-  content, both subject to the Charter.
+  content, both subject to the Charter (see §5.5).
 
 ### 5.4 Principles every iteration keeps
 
 * System font (SF Pro, plus serif text styles for the editorial voice), SF Symbols,
   and system components, so the app feels familiar.
 * Dynamic Type everywhere; meaning never carried by color alone (every color
-  carries a label: *Recorded*, *Validated*, "Memorial · White").
+  carries a label: *Recorded*, *Passed*, "Saint’s day · Priests wear white").
 * Adaptive colors for light and dark; the season tints accents only.
 * The Charter. No iteration may trade a principle for an engagement metric.
+
+### 5.5 Roadmap
+
+Status as of 2026-12-03, checked against the code. **Done** works in the app
+today; **Built** works but waits on something outside the app; **To come** is not
+built yet.
+
+| Item | Status | What exists | What remains | When |
+| --- | --- | --- | --- | --- |
+| Bishops’ conference | Done | Settings and the onboarding question: *Where do you live?* with every country | — | — |
+| National calendars | Built | 84 bishops’ conference calendars, the United States, its neighbors Canada and Mexico first, and every other country (the General Roman Calendar where Via has none yet); each conference’s Sunday transfers. Generated from GCatholic.org (`Tools/gcatholic`); the United States checked against the USCCB, Canada against its Missal | A check of each other calendar against its conference’s Ordo | Ongoing |
+| Traveling calendar | Done | *Settings › Liturgical calendar › Visiting*: another country’s calendar until a chosen date, with a banner and *Back to home* in the Calendar | Holy days of obligation for each country | After the course |
+| Around the world | Done | On each day, what other countries keep: their own saints and feasts | — | — |
+| Saints of the nations | Built | 605 witnesses only national calendars keep, each with where and when they are kept and links to their life | Written lives in the Cloud of Witnesses’ shape, each reviewed | After the course |
+| Catholic Online | Done | *Read more at Catholic Online* on 284 saint pages, linked only where its feast day matches Via’s (`Tools/catholiconline`) | 63 name matches with other dates, listed in `Tools/catholiconline/REPORT.md` for a person to check | Before release |
+| Remembered feast days | Done | A friend’s or family member’s feast day, shown in the Calendar, with an optional yearly reminder at a time the reader chooses | — | — |
+| Home parish in onboarding | Done | *Find my parish anywhere* (Apple Maps) in onboarding | — | — |
+| Sign in with Apple and email | Done | Both, with sign-out and delete account | — | — |
+| Plan descriptions and content | Done | Eleven plans, each listing its share: Sunday preparation and the Old Testament, Psalms, wisdom, and Compendium reading plans (free); courses on the Interior Life, the Mass, Vatican II, and the popes’ social teaching, and the retreats (Formation and up); Canon Law for the lay faithful, the Fathers and Doctors on prayer, and the guides (Plus and up); family tracks, among them *Saints who taught the Church* and *Where does the Church say that?* (family plans and organizations) | More courses; the Church history and archive plans marked *Coming* | Ongoing |
+| The Church’s own sources | Done | All 21 councils (texts of 1–7 and articles on 8–19 at New Advent, the Vatican Councils at the Vatican); encyclicals; the Fathers; the 38 Doctors, each with a major work; Canon Law and the Compendium | The Directory for Masses with Children, which is not published online | — |
+| Purchasing through StoreKit | Built | Products, purchase, restore, entitlements; family plans shareable through Family Sharing (`Via.storekit`) | App Store Connect products, the Paid Apps agreement, and Small Business Program enrollment — done by the account holder at developer.apple.com | Before TestFlight |
+| Teaching review | Built | Content shows as teaching only with a reviewer, a date, and sources; *Settings › Review the teaching* lets a reviewer record a verdict per area and send it | The review itself, by a priest or qualified theologian | Before release |
+| Parish staff publishing | Built (prototype) | *Parish staff? Post your times* — every post marked Unverified, kept on the device | A server and verified sign-in for parish staff, so posts are shared and confirmed | After the course |
+| Usability testing | Built | *Test with users*: tasks with Start, recording, CSV export | A first round with five or more testers per area (§3.2) — not yet held | Before Dec. 11 |
+| Reminders to pray | Done | Set like Reminders: any prayer or one’s own, at a time the reader chooses (no fixed hours, for every kind of shift), repeating on chosen days; passive | — | — |
+| Lock Screen widgets | Done | Today’s saint, the day, and the vestment color; practices ring | — | — |
+| Apple Watch Rosary | Done | Crown or tap to move bead by bead, with haptics; Angelus and Examen reminders | — | — |
+| Siri and Shortcuts | Done | Pray the Angelus, today’s Mass readings, today in the Church, confession times, Mass Mode, record a practice | — | — |
+| VoiceOver and large text | Built | Every control labelled; text styles throughout; tabs keep their back button to Home | A pass with VoiceOver users and the largest sizes (§3.4) — not yet held | Before Dec. 11 |
+| Languages | To come | A language picker; English only | Translations, each reviewed, beginning with the prayers | After the course |
+| Real giving | To come, on purpose | The Donate button is disabled | Legal, payment-provider, and fundraising review | After review |
+| Live study cohorts | To come | Listed as *Coming* in the Plus plans | A server and trained catechists | After the course |
+
+### 5.6 Beyond the course
+
+Organized by the five phases, so the roadmap keeps the design process rather than
+growing past it. Every item stays inside the Charter: nothing scores grace, gates
+prayer, ranks donors, or sends a reader’s inner life anywhere.
+
+**Discover — listen before building more**
+
+* Interview ten people across the personas in §1.2: a parish secretary, a
+  catechist, a Hispanic family, a college student, an older daily communicant, a
+  priest. Write down their week, not their wishes.
+* A diary study for one liturgical season, Advent or Lent: what helped prayer, and
+  what got in the way.
+* An advisory circle: a priest, a religious sister, a catechist, and a theologian
+  who read every new area before it is designed.
+
+**Prototype — deeper, more beautiful, more Catholic**
+
+* *The Liturgy of the Hours.* Morning and Evening Prayer, once a licensed text is
+  in place.
+* *A guided Confession companion.* An examination by state of life, the Act of
+  Contrition, and a nearby parish’s confession times in one flow; nothing written
+  is ever kept.
+* *Pilgrimage mode.* Shrines, cathedrals, and basilicas on the parish map, with a
+  traveller’s Mass finder and the jubilee churches of a Holy Year.
+* *Family faith at home.* A shared family Rosary (one bead each on everyone’s
+  phone), godparent reminders on baptism anniversaries, and the children’s track
+  read aloud.
+* *Sacred music and silence.* Gregorian chant and a timed silent prayer with the
+  church bell at its end.
+* *Commissioned art.* Icons for each season and saint by a Catholic artist, in
+  place of drawn shapes.
+* *Accessibility by design.* An audio Rosary and readings for the blind, and a
+  large-print Mass Mode.
+
+**Test — many kinds of people, often**
+
+* A usability round each season, with the Advent and Lent retreats tested in their
+  own season.
+* Testing in a parish hall after Mass, with older parishioners and first-time
+  smartphone users.
+* VoiceOver, Switch Control, and the largest text sizes in every round.
+
+**Validate — measures that keep the Charter**
+
+* Measure whether a task is finished and found easy (§4.4), never time in the app
+  or streaks.
+* A review of the theology by the advisory circle before any area is called
+  teaching.
+* A privacy review of every new feature: does any of the reader’s inner life leave
+  the device?
+
+**Iterate — then reach further**
+
+* Via for Parishes, the server and verified staff sign-in, so posted Mass times are
+  shared and confirmed.
+* Spanish, then Vietnamese, Tagalog, Korean, and Polish, the languages of many U.S.
+  parishes, each reviewed before release.
+* Real giving, after legal, payment-provider, and fundraising review.
+* An iPad edition for catechists and parish offices, and a Mac edition for study.
 
 ---
 

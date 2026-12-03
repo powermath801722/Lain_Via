@@ -21,20 +21,20 @@ nonisolated enum SacramentGroup: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .initiation: "Sacraments of Christian initiation"
-        case .healing: "Sacraments of healing"
-        case .serviceOfCommunion: "Sacraments at the service of communion"
+        case .initiation: String(localized: "Sacraments of Christian initiation")
+        case .healing: String(localized: "Sacraments of healing")
+        case .serviceOfCommunion: String(localized: "Sacraments at the service of communion")
         }
     }
 
     var summary: String {
         switch self {
         case .initiation:
-            "Baptism, Confirmation, and the Eucharist lay the foundations of every Christian life."
+            String(localized: "Baptism, Confirmation, and the Eucharist lay the foundations of every Christian life.")
         case .healing:
-            "Penance and the Anointing of the Sick continue Christ’s work of healing and salvation."
+            String(localized: "Penance and the Anointing of the Sick continue Christ’s work of healing and salvation.")
         case .serviceOfCommunion:
-            "Holy Orders and Matrimony are directed toward the salvation of others, and so build up the People of God."
+            String(localized: "Holy Orders and Matrimony are directed toward the salvation of others, and so build up the People of God.")
         }
     }
 
@@ -92,6 +92,13 @@ nonisolated extension Sacrament {
         """
 
     static let definitionCitation = "CCC 1131"
+
+    /// The sacraments in one of the Catechism's three groups, in canonical order.
+    static func sacraments(in group: SacramentGroup) -> [Sacrament] {
+        allCases.filter { $0.study.group == group }
+    }
+
+    static let sources: [StudySource] = [.catechism, .canonLaw, .bible]
 
     // MARK: - Baptism
 

@@ -52,8 +52,8 @@ struct ScriptureFormationView: View {
                     GuidedPrayerView(guide: .lectio, theme: theme)
                 } label: {
                     FormationLinkRow(
-                        title: GuidedPrayer.lectio.title,
-                        detail: GuidedPrayer.lectio.subtitle,
+                        title: .verbatim(GuidedPrayer.lectio.title),
+                        detail: .verbatim(GuidedPrayer.lectio.subtitle),
                         symbol: GuidedPrayer.lectio.symbolName,
                         tint: theme.tint
                     )
@@ -89,7 +89,7 @@ struct ScriptureFormationView: View {
     }
 
     private var canonBlock: some View {
-        StudyBlock(eyebrow: "The library of the Church", title: ScriptureStudy.canon.title, tint: theme.tint) {
+        StudyBlock(eyebrow: "The library of the Church", title: .verbatim(ScriptureStudy.canon.title), tint: theme.tint) {
             StudyParagraphs(paragraphs: ScriptureStudy.canon.paragraphs, citation: ScriptureStudy.canon.citation)
 
             ForEach([BibleBookGroup.Testament.old, .new], id: \.rawValue) { testament in
@@ -112,33 +112,22 @@ struct ScriptureFormationView: View {
         let symbols = ["text.alignleft", "sparkles", "figure.walk", "sun.haze"]
 
         return StudyBlock(eyebrow: "Interpretation", title: "The four senses of Scripture", tint: theme.tint) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: ViaSpacing.small), GridItem(.flexible(), spacing: ViaSpacing.small)], spacing: ViaSpacing.small) {
+            HorizontalShelf {
                 ForEach(Array(ScriptureStudy.senses.enumerated()), id: \.element.id) { offset, sense in
-                    VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                    ShelfCard(width: 220, tint: theme.tint) {
                         Image(systemName: symbols[offset % symbols.count])
                             .font(.title3)
                             .foregroundStyle(theme.tint)
-                            .accessibilityHidden(true)
                         Text(sense.title.replacingOccurrences(of: "The ", with: "").capitalized)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.headline)
                         Text(sense.paragraphs.first ?? "")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
                         if let citation = sense.citation {
-                            Text(citation)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(ViaColors.mutedInk)
+                            CitationLabel(text: citation)
                         }
                     }
-                    .padding(ViaSpacing.medium)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
-                    }
-                    .accessibilityElement(children: .combine)
                 }
             }
             Text("The literal sense is the foundation; the allegorical, moral, and anagogical senses together make up the spiritual sense.")
@@ -153,7 +142,7 @@ private struct BookGroupCard: View {
     let tint: Color
 
     @State private var isExpanded = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.viaReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
@@ -182,7 +171,7 @@ private struct BookGroupCard: View {
             if isExpanded {
                 FlowLayout(spacing: ViaSpacing.small) {
                     ForEach(group.books, id: \.self) { book in
-                        FormationChip(text: book, tint: tint)
+                        FormationChip(text: .verbatim(book), tint: tint)
                     }
                 }
                 .transition(.opacity)
@@ -202,6 +191,7 @@ private struct ReadingPlanBlock: View {
     let theme: FormationTheme
 
     @AppStorage("formation.scripture.markPlan") private var storedDays = ""
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
     @State private var isShowingAll = false
 
     private var completed: Set<Int> {
@@ -231,7 +221,7 @@ private struct ReadingPlanBlock: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(done.count) of \(plan.count) chapters read")
 
-                Text("The shortest Gospel, one chapter a day. Tap a day when you have read it; tap the arrow to open the chapter.")
+                Text("The shortest Gospel, one chapter a day. Tap a day when you have read it; tap Read to open the chapter.")
                     .viaSupporting()
             }
 
@@ -284,12 +274,16 @@ private struct ReadingPlanBlock: View {
             .accessibilityValue(isDone ? "Read" : "Not read")
 
             if let url = day.url {
+                // A labelled, full-size button rather than a small icon.
                 Link(destination: url) {
-                    Image(systemName: "arrow.up.right.square")
-                        .font(.title3)
+                    Text("Read")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, ViaSpacing.medium)
+                        .frame(minHeight: 36)
+                        .background(theme.tint.opacity(0.12), in: Capsule())
                         .foregroundStyle(theme.tint)
                 }
-                .accessibilityLabel("Open \(day.reference)")
+                .accessibilityLabel("Read \(day.reference)")
             }
         }
         .padding(ViaSpacing.medium)
@@ -301,7 +295,14 @@ private struct ReadingPlanBlock: View {
 
     private func toggle(_ day: Int) {
         var days = completed
-        if days.contains(day) { days.remove(day) } else { days.insert(day) }
+        if days.contains(day) {
+            days.remove(day)
+        } else {
+            days.insert(day)
+            appEnvironment?.perform {
+                try appEnvironment?.practiceEngine.recordFormationSession(.scriptureReading, title: "Mark \(day)")
+            }
+        }
         storedDays = days.sorted().map(String.init).joined(separator: ",")
     }
 }

@@ -36,7 +36,7 @@ struct CharityFormationView: View {
                         NavigationLink {
                             SocialTeachingThemeView(item: item, number: offset + 1)
                         } label: {
-                            FormationLinkRow(title: item.title, detail: item.summary, symbol: item.symbolName, tint: theme.tint)
+                            FormationLinkRow(title: .verbatim(item.title), detail: .verbatim(item.summary), symbol: item.symbolName, tint: theme.tint)
                         }
                         .buttonStyle(.plain)
                     }
@@ -86,38 +86,25 @@ struct CharityFormationView: View {
                  : "Works that meet the spiritual needs of our neighbor.")
             .viaSupporting()
 
-            VStack(spacing: ViaSpacing.small) {
+            HorizontalShelf {
                 ForEach(Array(works.enumerated()), id: \.element.id) { offset, work in
-                    HStack(alignment: .top, spacing: ViaSpacing.medium) {
+                    ShelfCard(width: 230, tint: theme.tint) {
                         Text("\(offset + 1)")
                             .font(.system(.title2, design: .serif).weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(width: 40, height: 40)
-                            .background(
-                                LinearGradient(colors: theme.heroColors, startPoint: .top, endPoint: .bottom),
-                                in: Circle()
-                            )
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                            Text(work.title).font(.body.weight(.semibold))
-                            Text(work.example)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if let scripture = work.scripture {
-                                Label(scripture, systemImage: "book")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(theme.tint)
-                            }
+                            .background(LinearGradient(colors: theme.heroColors, startPoint: .top, endPoint: .bottom), in: Circle())
+                        Text(work.title).font(.headline)
+                        Text(work.example)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let scripture = work.scripture {
+                            Label(scripture, systemImage: "book")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.tint)
                         }
-                        Spacer(minLength: 0)
                     }
-                    .padding(ViaSpacing.medium)
-                    .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
-                    }
-                    .accessibilityElement(children: .combine)
                 }
             }
             CitationLabel(text: CharityStudy.worksCitation)

@@ -25,7 +25,7 @@ struct VirtueFormationView: View {
                 content
             }
         }
-        .searchable(text: $query, prompt: "Search virtues, vices, or areas of life")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search virtues, vices, or areas of life")
     }
 
     // MARK: - Search
@@ -74,8 +74,8 @@ struct VirtueFormationView: View {
                         VirtueFamilyView(family: family)
                     } label: {
                         FormationLinkRow(
-                            title: family.title,
-                            detail: family.subtitle,
+                            title: .verbatim(family.title),
+                            detail: .verbatim(family.subtitle),
                             symbol: family.symbolName,
                             tint: theme.tint,
                             trailing: "\(VirtueCatalog.virtues(in: family).count)"
@@ -138,7 +138,7 @@ struct VirtueFormationView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            FormationChip(text: virtue.belongsTo ?? virtue.family.title, symbol: virtue.family.symbolName, tint: theme.tint)
+            FormationChip(text: .verbatim(virtue.belongsTo ?? virtue.family.title), symbol: virtue.family.symbolName, tint: theme.tint)
             Text(virtue.definition)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -219,26 +219,23 @@ struct VirtueFormationView: View {
 
     private var fruitsBlock: some View {
         StudyBlock(eyebrow: "Galatians 5", title: "The twelve fruits of the Spirit", tint: theme.tint) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: ViaSpacing.small), GridItem(.flexible(), spacing: ViaSpacing.small)], spacing: ViaSpacing.small) {
+            HorizontalShelf(spacing: ViaSpacing.small) {
                 ForEach(Array(VirtueCatalog.fruits.enumerated()), id: \.element.id) { offset, fruit in
-                    VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                        HStack(spacing: ViaSpacing.small) {
+                    ShelfCard(width: 170, tint: theme.tint, filled: true) {
+                        HStack {
                             Image(systemName: "leaf.fill")
-                                .font(.caption)
-                                .foregroundStyle(theme.tint.opacity(0.4 + 0.05 * Double(offset % 12)))
-                                .accessibilityHidden(true)
-                            Text(fruit.name).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(theme.tint)
+                            Spacer()
+                            Text("\(offset + 1) of 12")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
                         }
+                        Text(fruit.name).font(.system(.title3, design: .serif))
                         Text(fruit.meaning)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
                     }
-                    .padding(ViaSpacing.medium)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(theme.tint.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.small))
-                    .accessibilityElement(children: .combine)
                 }
             }
             CitationLabel(text: VirtueCatalog.fruitsCitation)
@@ -261,7 +258,7 @@ struct VirtueFormationView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(beatitude.reference)
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(ViaColors.mutedInk)
+                                .foregroundStyle(ViaColors.mutedText)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -307,7 +304,7 @@ struct VirtueFamilyView: View {
         FormationPage(title: family.title) {
             FormationDetailHeader(
                 theme: theme,
-                eyebrow: "03 · Virtue",
+                eyebrow: "Virtue",
                 title: family.title,
                 subtitle: family.subtitle,
                 symbol: family.symbolName
@@ -335,8 +332,6 @@ struct VirtueFamilyView: View {
 /// A row that opens one virtue.
 struct VirtueLink: View {
     let virtue: Virtue
-
-    private let tint = FormationTheme.virtue.tint
 
     var body: some View {
         NavigationLink {
@@ -367,12 +362,6 @@ struct VirtueLink: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
-                if virtue.practice != nil {
-                    Image(systemName: "plus.circle")
-                        .font(.footnote)
-                        .foregroundStyle(tint)
-                        .accessibilityLabel("Has a suggested practice")
-                }
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
@@ -429,17 +418,14 @@ struct VirtueDetailView: View {
             }
 
             StudyBlock(eyebrow: "In ordinary life", title: "What it looks like", tint: theme.tint) {
-                VStack(spacing: ViaSpacing.small) {
-                    ForEach(virtue.examples, id: \.self) { example in
-                        HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                            Image(systemName: "sparkle")
-                                .foregroundStyle(ViaColors.brass)
-                                .accessibilityHidden(true)
-                            Text(example).viaBody()
-                            Spacer(minLength: 0)
+                HorizontalShelf {
+                    ForEach(Array(virtue.examples.enumerated()), id: \.offset) { offset, example in
+                        ShelfCard(width: 240, tint: ViaColors.brass, filled: true) {
+                            Image(systemName: "sparkle").foregroundStyle(ViaColors.brass)
+                            Text(example)
+                                .font(.system(.body, design: .serif))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(ViaSpacing.medium)
-                        .background(theme.tint.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.small))
                     }
                 }
             }
@@ -464,8 +450,16 @@ struct VirtueDetailView: View {
 
             StudyBlock(eyebrow: "Scripture", title: "Where to read", tint: theme.tint) {
                 FlowLayout(spacing: ViaSpacing.small) {
+                    // Each passage opens in full, in the Douay-Rheims.
                     ForEach(virtue.scripture, id: \.self) { reference in
-                        FormationChip(text: reference, symbol: "book", tint: theme.tint)
+                        if let url = CitationLabel.url(for: reference) {
+                            Link(destination: url) {
+                                FormationChip(text: .verbatim(reference), symbol: "book", tint: theme.tint)
+                            }
+                            .accessibilityHint("Opens the passage")
+                        } else {
+                            FormationChip(text: .verbatim(reference), symbol: "book", tint: theme.tint)
+                        }
                     }
                 }
             }

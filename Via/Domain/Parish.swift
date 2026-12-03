@@ -36,10 +36,10 @@ nonisolated enum VerificationLevel: String, Codable, Sendable, Comparable {
     /// The exact words the interface is permitted to use for this level.
     var displayLabel: String {
         switch self {
-        case .unverified: "Unverified"
-        case .platformReviewed: "Reviewed by Via"
-        case .parishConfirmed: "Confirmed by the parish"
-        case .dioceseConfirmed: "Confirmed by the diocese"
+        case .unverified: String(localized: "Unverified")
+        case .platformReviewed: String(localized: "Reviewed by Via")
+        case .parishConfirmed: String(localized: "Confirmed by the parish")
+        case .dioceseConfirmed: String(localized: "Confirmed by the diocese")
         }
     }
 
@@ -47,13 +47,13 @@ nonisolated enum VerificationLevel: String, Codable, Sendable, Comparable {
     var explanation: String {
         switch self {
         case .unverified:
-            "This information has not been checked. Contact the parish before relying on it."
+            String(localized: "This information has not been checked. Contact the parish before relying on it.")
         case .platformReviewed:
-            "Via confirmed that this organization exists and controls the contact details shown. Via has not endorsed its activities."
+            String(localized: "Via confirmed that this organization exists and controls the contact details shown. Via has not endorsed its activities.")
         case .parishConfirmed:
-            "A representative of the parish confirmed this information."
+            String(localized: "A representative of the parish confirmed this information.")
         case .dioceseConfirmed:
-            "The diocese confirmed this information."
+            String(localized: "The diocese confirmed this information.")
         }
     }
 
@@ -79,17 +79,17 @@ nonisolated enum ParishSource: String, Codable, Sendable {
 
     var displayLabel: String {
         switch self {
-        case .illustrative: "Illustrative prototype parish"
-        case .appleMaps: "Listing from Apple Maps"
+        case .illustrative: String(localized: "Sample parish")
+        case .appleMaps: String(localized: "Listing from Apple Maps")
         }
     }
 
     var explanation: String {
         switch self {
         case .illustrative:
-            "This parish is sample data for the prototype. It is not a real place."
+            String(localized: "A sample parish for trying Via out.")
         case .appleMaps:
-            "Name, address, phone, and website come from Apple Maps. Via has not confirmed them with the parish or diocese. Check the parish’s own website or bulletin for Mass times and announcements."
+            String(localized: "Name, address, phone, and website come from Apple Maps. Via has not confirmed them with the parish or diocese. Check the parish’s own website or bulletin for Mass times and announcements.")
         }
     }
 }
@@ -176,9 +176,9 @@ nonisolated struct LiturgicalSchedule: Identifiable, Codable, Equatable, Sendabl
 
         var title: String {
             switch self {
-            case .mass: "Mass"
-            case .confession: "Confession"
-            case .adoration: "Adoration"
+            case .mass: String(localized: "Mass")
+            case .confession: String(localized: "Confession")
+            case .adoration: String(localized: "Adoration")
             }
         }
     }
@@ -265,9 +265,9 @@ nonisolated enum VisitDuration: Int, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .week: "7 days"
-        case .fortnight: "14 days"
-        case .month: "30 days"
+        case .week: String(localized: "7 days")
+        case .fortnight: String(localized: "14 days")
+        case .month: String(localized: "30 days")
         }
     }
 

@@ -102,6 +102,10 @@ nonisolated struct DailyInvitation: Identifiable, Codable, Equatable, Sendable {
     let body: String
     let scriptureReference: String
     let reviewState: ReviewState
+    /// The passage itself, so it can be read and prayed without leaving Via.
+    /// Douay-Rheims, which is in the public domain; the reference above keeps
+    /// the modern numbering.
+    var passageText: String? = nil
 
     var isPresentable: Bool { reviewState.isReadable }
 }
@@ -118,49 +122,56 @@ nonisolated enum DailyInvitationLibrary {
             headline: "Remain with Me",
             body: "A moment for prayer, attention, and love of neighbor.",
             scriptureReference: "John 15:4",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "Abide in me, and I in you. As the branch cannot bear fruit of itself, unless it abide in the vine, so neither can you, unless you abide in me. I am the vine: you the branches: he that abideth in me, and I in him, the same beareth much fruit: for without me you can do nothing. (John 15:4–5)"
         ),
         DailyInvitation(
             id: "invitation.be-still",
             headline: "Be still",
             body: "Set down what you are carrying for a few minutes before you pick it up again.",
             scriptureReference: "Psalm 46:10",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "Our God is our refuge and strength: a helper in troubles, which have found us exceedingly. … Be still and see that I am God; I will be exalted among the nations, and I will be exalted in the earth. The Lord of armies is with us: the God of Jacob is our protector. (Psalm 46:1, 10–11)"
         ),
         DailyInvitation(
             id: "invitation.one-another",
             headline: "Bear with one another",
             body: "Consider one person today who is easier to avoid than to love.",
             scriptureReference: "Colossians 3:13",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "Put ye on therefore, as the elect of God, holy, and beloved, the bowels of mercy, benignity, humility, modesty, patience: bearing with one another, and forgiving one another, if any have a complaint against another: even as the Lord hath forgiven you, so do you also. But above all these things have charity, which is the bond of perfection. (Colossians 3:12–14)"
         ),
         DailyInvitation(
             id: "invitation.least",
             headline: "The least of these",
             body: "A small, concrete act of mercy counts more than a large intention.",
             scriptureReference: "Matthew 25:40",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "For I was hungry, and you gave me to eat; I was thirsty, and you gave me to drink; I was a stranger, and you took me in: naked, and you covered me: sick, and you visited me: I was in prison, and you came to me. … And the king answering, shall say to them: Amen I say to you, as long as you did it to one of these my least brethren, you did it to me. (Matthew 25:35–36, 40)"
         ),
         DailyInvitation(
             id: "invitation.ask",
             headline: "Ask, and keep asking",
             body: "Bring the thing you have stopped praying about back into the open.",
             scriptureReference: "Luke 11:9",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "And I say to you, Ask, and it shall be given you: seek, and you shall find: knock, and it shall be opened to you. For every one that asketh, receiveth; and he that seeketh, findeth; and to him that knocketh, it shall be opened. (Luke 11:9–10)"
         ),
         DailyInvitation(
             id: "invitation.give-thanks",
             headline: "Give thanks",
             body: "Name three things from yesterday that you did not arrange yourself.",
             scriptureReference: "1 Thessalonians 5:18",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "Always rejoice. Pray without ceasing. In all things give thanks; for this is the will of God in Christ Jesus concerning you all. (1 Thessalonians 5:16–18)"
         ),
         DailyInvitation(
             id: "invitation.walk-humbly",
             headline: "Walk humbly",
             body: "Do justice, love kindness, and let today be quieter than it is impressive.",
             scriptureReference: "Micah 6:8",
-            reviewState: .published
+            reviewState: .published,
+            passageText: "I will shew thee, O man, what is good, and what the Lord requireth of thee: Verily, to do judgment, and to love mercy, and to walk solicitous with thy God. (Micah 6:8)"
         )
     ]
 

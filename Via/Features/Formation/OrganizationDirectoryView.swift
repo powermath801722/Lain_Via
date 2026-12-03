@@ -32,15 +32,13 @@ struct OrganizationDirectoryView: View {
         FormationPage(title: "Organizations") {
             FormationDetailHeader(
                 theme: theme,
-                eyebrow: "\(theme.number) · \(theme.title)",
+                eyebrow: theme.title,
                 title: area == .charity ? "Catholic charities" : "Catholic missions",
                 subtitle: "\(organizations.count) organizations, described from their own public materials.",
                 symbol: area == .charity ? "building.2" : "globe.americas"
             )
 
             filters
-
-            Text(OrganizationDirectory.disclosure).viaDisclosure()
 
             if results.isEmpty {
                 ContentUnavailableView(
@@ -63,12 +61,12 @@ struct OrganizationDirectoryView: View {
                 }
             }
         }
-        .searchable(text: $query.text, prompt: "Search by name, place, or work")
+        .searchable(text: $query.text, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search by name, place, or work")
     }
 
     private var filters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: ViaSpacing.small) {
+        // Wrapped, so every filter is in view without scrolling sideways.
+        FlowLayout(spacing: ViaSpacing.small) {
                 Menu {
                     Picker("Focus", selection: $query.focus) {
                         Text("Any focus").tag(OutreachFocus?.none)
@@ -78,7 +76,7 @@ struct OrganizationDirectoryView: View {
                     }
                 } label: {
                     FormationChip(
-                        text: query.focus?.title ?? "Focus",
+                        text: query.focus.map { .verbatim($0.title) } ?? "Focus",
                         symbol: query.focus?.symbolName ?? "line.3.horizontal.decrease",
                         tint: theme.tint,
                         isSelected: query.focus != nil
@@ -94,7 +92,7 @@ struct OrganizationDirectoryView: View {
                     }
                 } label: {
                     FormationChip(
-                        text: query.region?.title ?? "Region",
+                        text: query.region.map { .verbatim($0.title) } ?? "Region",
                         symbol: "globe",
                         tint: theme.tint,
                         isSelected: query.region != nil
@@ -110,7 +108,7 @@ struct OrganizationDirectoryView: View {
                     }
                 } label: {
                     FormationChip(
-                        text: query.engagement?.title ?? "Take part",
+                        text: query.engagement.map { .verbatim($0.title) } ?? "Take part",
                         symbol: query.engagement?.symbolName ?? "hand.raised",
                         tint: theme.tint,
                         isSelected: query.engagement != nil
@@ -125,9 +123,7 @@ struct OrganizationDirectoryView: View {
                     }
                     .buttonStyle(.plain)
                 }
-            }
         }
-        .scrollClipDisabled()
     }
 }
 
@@ -159,7 +155,7 @@ struct OrganizationRow: View {
                     Text(organization.focus.prefix(2).map(\.title).joined(separator: " · "))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(tint)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
@@ -222,45 +218,47 @@ struct OrganizationDetailView: View {
 
             Text(organization.summary).viaBody()
 
-            HStack(spacing: ViaSpacing.small) {
-                StatTile(value: organization.founded, label: "Founded", tint: theme.tint)
-                StatTile(value: "\(organization.regions.count)", label: organization.regions.count == 1 ? "Region" : "Regions", tint: theme.tint)
-            }
-
-            Label(organization.basedIn, systemImage: "mappin.and.ellipse")
+            Label("Since \(organization.founded) · \(organization.basedIn)", systemImage: "mappin.and.ellipse")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
 
-            StudyBlock(eyebrow: "Its work", title: "Focus", tint: theme.tint) {
-                FlowLayout(spacing: ViaSpacing.small) {
-                    ForEach(organization.focus) { focus in
-                        FormationChip(text: focus.title, symbol: focus.symbolName, tint: theme.tint)
-                    }
-                }
+            // Facts, not controls: plain lines, so nothing looks tappable
+            // that isn't.
+            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                Label(organization.focus.map(\.title).formatted(.list(type: .and)), systemImage: "square.grid.2x2")
+                Label(organization.regions.map(\.title).formatted(.list(type: .and)), systemImage: "globe")
             }
-
-            StudyBlock(eyebrow: "Where", title: "Regions", tint: theme.tint) {
-                FlowLayout(spacing: ViaSpacing.small) {
-                    ForEach(organization.regions) { region in
-                        FormationChip(text: region.title, symbol: "globe", tint: theme.tint)
-                    }
-                }
-            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             StudyBlock(eyebrow: "How to take part", title: "Ways to help", tint: theme.tint) {
+                // Each way to help opens the organization's own site, where
+                // giving, prayer requests, and volunteering actually happen.
                 VStack(spacing: ViaSpacing.small) {
                     ForEach(organization.engagement) { engagement in
-                        Label(engagement.title, systemImage: engagement.symbolName)
-                            .font(.body.weight(.medium))
+                        Link(destination: organization.website) {
+                            HStack {
+                                Label(engagement.title, systemImage: engagement.symbolName)
+                                    .font(.body.weight(.medium))
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
                             .padding(ViaSpacing.medium)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.tint.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                            .contentShape(RoundedRectangle(cornerRadius: ViaRadius.small))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens \(organization.host)")
                     }
                 }
             }
 
             Link(destination: organization.website) {
-                Label("Visit \(organization.host)", systemImage: "safari")
+                Label("Visit \(organization.host)", systemImage: "globe")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, ViaSpacing.standard)

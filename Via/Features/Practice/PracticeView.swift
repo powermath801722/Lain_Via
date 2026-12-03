@@ -11,7 +11,8 @@ import SwiftUI
 struct PracticeView: View {
     let environment: AppEnvironment
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.viaReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var isAddingPractice = false
     @State private var newTitle = ""
@@ -31,11 +32,10 @@ struct PracticeView: View {
     var body: some View {
         List {
             Section {
-                Text("""
-                    These are practices you choose to record. Nothing here measures \
-                    holiness or grace, and a missed day costs you nothing.
-                    """)
-                .viaSupporting()
+                summaryHeader
+                    .listRowInsets(EdgeInsets(top: ViaSpacing.standard, leading: ViaSpacing.standard, bottom: ViaSpacing.standard, trailing: ViaSpacing.standard))
+            } footer: {
+                Text("A missed day costs you nothing.")
             }
 
             Section("Today") {
@@ -56,54 +56,82 @@ struct PracticeView: View {
                 }
             }
 
+            Section("This week") {
+                weekStrip
+                    .listRowInsets(EdgeInsets(top: ViaSpacing.medium, leading: ViaSpacing.standard, bottom: ViaSpacing.medium, trailing: ViaSpacing.standard))
+            }
+
+            Section {
+                ImpactSnapshotCard(environment: environment)
+                    // The card draws its own chevron, and spans the row.
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            // Every prayer opens with its full text, so the reader can pray
+            // along from here without searching for the words.
+            Section {
+                NavigationLink {
+                    RosaryView(theme: .prayer)
+                } label: {
+                    innerLifeRow("The Rosary", detail: .verbatim(RosaryMysterySet.suggested(for: today).title + " today"), symbol: "circle.dotted", tint: FormationTheme.prayer.tint)
+                }
+                ForEach(GuidedPrayer.allCases) { guide in
+                    NavigationLink {
+                        GuidedPrayerView(guide: guide, theme: guide == .lectio ? .scripture : .prayer)
+                    } label: {
+                        innerLifeRow(.init(stringLiteral: guide.title), detail: .init(stringLiteral: guide.subtitle), symbol: guide.symbolName, tint: FormationTheme.prayer.tint)
+                    }
+                }
+                NavigationLink {
+                    PrayerLibraryView()
+                } label: {
+                    innerLifeRow("All prayers", detail: "The Our Father, Hail Mary, Angelus, and more", symbol: "books.vertical", tint: FormationTheme.prayer.tint)
+                }
+                NavigationLink {
+                    PrayerTimesView()
+                } label: {
+                    innerLifeRow("Prayer reminders", detail: "Gentle reminders, when you choose", symbol: "list.bullet.circle", tint: FormationTheme.prayer.tint)
+                }
+            } header: {
+                Text("Pray")
+            }
+
+            Section {
+                NavigationLink {
+                    JournalView(environment: environment)
+                } label: {
+                    innerLifeRow("Journal", detail: .verbatim(journalDetail), symbol: "book.closed", tint: FormationTheme.virtue.tint)
+                }
+                NavigationLink {
+                    IntentionsView(environment: environment)
+                } label: {
+                    innerLifeRow("Prayer intentions", detail: .verbatim(intentionsDetail), symbol: "hands.and.sparkles", tint: FormationTheme.charity.tint)
+                }
+                NavigationLink {
+                    PracticeSuggestionsView()
+                } label: {
+                    innerLifeRow("Suggestions from Learn", detail: "Practices from the study pages and the saints", symbol: "lightbulb", tint: ViaColors.brass)
+                }
+            } header: {
+                Text("Your inner life")
+            } footer: {
+                Text("Only you can see these.")
+            }
+
             // Points appear only if the user asked for them (Charter, Principle 1).
             if preferences.recordsVirtuePoints {
                 Section("Virtue Points") {
                     LabeledContent("Recorded today") {
                         Text("\(virtuePoints)").monospacedDigit()
                     }
-                    Text(VirtuePointPolicy.disclosure)
-                        .viaDisclosure()
                 }
-            }
-
-            Section {
-                Toggle(
-                    "Record Virtue Points",
-                    isOn: Binding(
-                        get: { preferences.recordsVirtuePoints },
-                        set: { enabled in
-                            var updated = preferences
-                            updated.recordsVirtuePoints = enabled
-                            savePreferences(updated)
-                        }
-                    )
-                )
-                .tint(ViaColors.accent)
-
-                if preferences.recordsVirtuePoints {
-                    Toggle(
-                        "Show streaks",
-                        isOn: Binding(
-                            get: { preferences.showsStreaks },
-                            set: { enabled in
-                                var updated = preferences
-                                updated.showsStreaks = enabled
-                                savePreferences(updated)
-                            }
-                        )
-                    )
-                    .tint(ViaColors.accent)
-                }
-            } header: {
-                Text("Reflection")
-            } footer: {
-                Text("""
-                    Points and streaks are optional. With them off, Via keeps your \
-                    records without counting them.
-                    """)
             }
         }
+        .viaListBackground()
+        // A gentle confirmation when a practice is recorded.
+        .viaHaptic(.success, trigger: practices.count(where: \.isCompleted)) { old, new in new > old }
         .navigationTitle("Practice")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -117,33 +145,149 @@ struct PracticeView: View {
         }
     }
 
+    // MARK: - Summary
+
+    private var summaryHeader: some View {
+        let done = practices.count(where: \.isCompleted)
+        let total = practices.count
+        let fraction = total == 0 ? 0 : Double(done) / Double(total)
+        let categories = Dictionary(grouping: practices, by: \.habit.category)
+
+        // The ring above the words at accessibility sizes, so the date and
+        // title have the full width instead of breaking mid-word.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: ViaSpacing.standard))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: ViaSpacing.large))
+        return layout {
+            ZStack {
+                Circle().stroke(ViaColors.accent.opacity(0.15), lineWidth: 9)
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(ViaColors.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 0) {
+                    Text("\(done)")
+                        .font(.system(.title, design: .serif).weight(.semibold))
+                        .monospacedDigit()
+                    Text("of \(total)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                // Capped to fit inside the ring; VoiceOver reads it in full.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            }
+            .frame(width: 86, height: 86)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(done) of \(total) practices recorded today")
+
+            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                Text(today.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    .viaEyebrow()
+                Text(done == total && total > 0 ? "Everything you chose, recorded." : "Your rule of life today")
+                    .font(.system(.headline, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                // A summary, so it reads as text — not chips that look tappable.
+                Text(PracticeCategory.allCases
+                    .filter { categories[$0] != nil }
+                    .map { category in
+                        let items = categories[category] ?? []
+                        return "\(category.title) \(items.count(where: \.isCompleted))/\(items.count)"
+                    }
+                    .joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if preferences.effectivelyShowsStreaks, streak > 0 {
+                    Label("\(streak)-day rhythm", systemImage: "calendar.badge.checkmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(ViaColors.success)
+                }
+            }
+        }
+    }
+
+    private var history: [PracticeDaySummary] {
+        (try? environment.practiceEngine.history(days: 7, endingOn: today)) ?? []
+    }
+
+    private var streak: Int {
+        (try? environment.practiceEngine.currentStreak(endingOn: today)) ?? 0
+    }
+
+    private var weekStrip: some View {
+        HStack(alignment: .bottom, spacing: ViaSpacing.small) {
+            ForEach(history) { day in
+                let isToday = Calendar.current.isDateInToday(day.date)
+                VStack(spacing: ViaSpacing.xSmall) {
+                    ZStack(alignment: .bottom) {
+                        Capsule().fill(ViaColors.accent.opacity(0.1))
+                        Capsule()
+                            .fill(isToday ? ViaColors.accent : ViaColors.accent.opacity(0.55))
+                            .frame(height: max(4, 60 * day.fraction))
+                    }
+                    .frame(width: 22, height: 60)
+                    Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                        .font(.caption2.weight(isToday ? .bold : .regular))
+                        .foregroundStyle(isToday ? .primary : .secondary)
+                    Text("\(day.recordedCount)")
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide))): \(day.recordedCount) recorded")
+            }
+        }
+    }
+
+    private var journalDetail: String {
+        let count = ((try? environment.practiceEngine.reflections()) ?? []).count
+        return count == 0 ? "Private reflections" : "\(count) private \(count == 1 ? "reflection" : "reflections")"
+    }
+
+    private var intentionsDetail: String {
+        let open = ((try? environment.practiceEngine.intentions()) ?? []).count(where: { !$0.isAnswered })
+        return open == 0 ? "People and needs you pray for" : "\(open) open"
+    }
+
+    private func innerLifeRow(_ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String, tint: Color) -> some View {
+        HStack(spacing: ViaSpacing.medium) {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+                .frame(width: 32, height: 32)
+                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium))
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     // MARK: - Add
 
     private var addPracticeSheet: some View {
         NavigationStack {
             Form {
-                Section("Practice") {
-                    TextField("Title", text: $newTitle)
-                    TextField("A short note to yourself", text: $newDetail, axis: .vertical)
-                }
-
-                Section("Category") {
-                    Picker("Category", selection: $newCategory) {
+                // Kind first, as a dropdown: choosing it suggests what to
+                // write, and "Something else" covers anything that doesn't fit.
+                Section {
+                    Picker(selection: $newCategory) {
                         ForEach(PracticeCategory.allCases) { category in
                             Label(category.title, systemImage: category.symbolName)
                                 .tag(category)
                         }
+                    } label: {
+                        // Text only: the chosen value already shows its icon.
+                        Text("Kind")
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("practice.new.category")
                 }
 
-                Section {
-                    Text("""
-                        A rule of life is meant to be adapted. Add what you intend to \
-                        live, and change it whenever it stops fitting.
-                        """)
-                    .viaSupporting()
+                Section("Practice") {
+                    TextField(newCategory.titleExample, text: $newTitle)
+                    TextField("A short note to yourself (optional)", text: $newDetail, axis: .vertical)
                 }
             }
             .navigationTitle("New practice")
@@ -201,12 +345,6 @@ struct PracticeView: View {
             )
         }
         dismissSheet()
-    }
-
-    private func savePreferences(_ updated: ReflectionPreferences) {
-        environment.perform {
-            try environment.parishStore.setReflectionPreferences(updated)
-        }
     }
 
     private func dismissSheet() {

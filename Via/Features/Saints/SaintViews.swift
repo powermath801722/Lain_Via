@@ -13,10 +13,13 @@ extension SaintGroup {
     var theme: FormationTheme {
         switch self {
         case .holyFamily: .sacramentalLife
+        case .oldTestament: .scripture
         case .apostles: .mission
         case .martyrs: .charity
         case .doctors: .scripture
         case .founders: .virtue
+        case .americas: .mission
+        case .holyLives: .charity
         case .angels: .prayer
         }
     }
@@ -40,7 +43,7 @@ struct CloudOfWitnessesView: View {
                 searchResults
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search saints, virtues, or patronage")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search saints, virtues, or patronage")
     }
 
     @ViewBuilder
@@ -69,7 +72,7 @@ struct CloudOfWitnessesView: View {
         ForEach(SaintGroup.allCases) { group in
             let saints = SaintLibrary.profiles(in: group)
             if !saints.isEmpty {
-                StudyBlock(eyebrow: group.subtitle, title: group.title, tint: group.theme.tint) {
+                StudyBlock(eyebrow: .verbatim(group.subtitle), title: .verbatim(group.title), tint: group.theme.tint) {
                     VStack(spacing: ViaSpacing.small) {
                         ForEach(saints) { saint in
                             NavigationLink {
@@ -84,6 +87,30 @@ struct CloudOfWitnessesView: View {
             }
         }
 
+        NavigationLink {
+            NationalWitnessListView()
+        } label: {
+            FormationLinkRow(
+                title: "Saints of the nations",
+                detail: "Saints and feasts kept in a country’s own calendar",
+                symbol: "globe",
+                tint: FormationTheme.mission.tint
+            )
+        }
+        .buttonStyle(.plain)
+
+        NavigationLink {
+            SaintIndexView()
+        } label: {
+            FormationLinkRow(
+                title: "All saints, A to Z",
+                detail: "Every saint Via lists, with sources",
+                symbol: "list.bullet",
+                tint: FormationTheme.mission.tint
+            )
+        }
+        .buttonStyle(.plain)
+
         Text("Stories are study notes awaiting review. Where a detail rests on legend rather than history, the story says so.")
             .viaDisclosure()
         CitationLabel(text: SaintLibrary.citation)
@@ -91,23 +118,24 @@ struct CloudOfWitnessesView: View {
 
     @ViewBuilder
     private var upcomingStrip: some View {
-        let upcoming = SaintLibrary.upcoming(from: Date(), days: 45)
+        let upcoming = SaintLibrary.upcoming(
+            from: Date(), days: 45,
+            liturgicalCalendar: appEnvironment?.liturgicalCalendar ?? LiturgicalCalendar()
+        )
         if !upcoming.isEmpty {
             VStack(alignment: .leading, spacing: ViaSpacing.medium) {
                 Text("Coming feasts").font(.title3.weight(.semibold))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: ViaSpacing.medium) {
-                        ForEach(upcoming, id: \.saint.id) { entry in
-                            NavigationLink {
-                                SaintDetailView(saint: entry.saint)
-                            } label: {
-                                upcomingCard(entry.saint, date: entry.date)
-                            }
-                            .buttonStyle(.plain)
+                // The next few, in a grid rather than a sideways strip.
+                HorizontalShelf {
+                    ForEach(upcoming.prefix(6), id: \.saint.id) { entry in
+                        NavigationLink {
+                            SaintDetailView(saint: entry.saint)
+                        } label: {
+                            upcomingCard(entry.saint, date: entry.date)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .scrollClipDisabled()
             }
         }
     }
@@ -130,7 +158,7 @@ struct CloudOfWitnessesView: View {
             Spacer(minLength: 0)
         }
         .padding(ViaSpacing.medium)
-        .frame(width: 160, height: 120, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
         .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
         .overlay {
             RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
@@ -143,17 +171,47 @@ struct CloudOfWitnessesView: View {
     @ViewBuilder
     private var searchResults: some View {
         let results = SaintLibrary.search(query)
-        if results.isEmpty {
+        let nations = NationalWitness.search(query)
+        if results.isEmpty && nations.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
-            VStack(spacing: ViaSpacing.small) {
-                ForEach(results) { saint in
-                    NavigationLink {
-                        SaintDetailView(saint: saint)
-                    } label: {
-                        SaintRow(saint: saint)
+            if !results.isEmpty {
+                VStack(spacing: ViaSpacing.small) {
+                    ForEach(results) { saint in
+                        NavigationLink {
+                            SaintDetailView(saint: saint)
+                        } label: {
+                            SaintRow(saint: saint)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                }
+            }
+            if !nations.isEmpty {
+                StudyBlock(eyebrow: "Kept in a country’s own calendar", title: "Saints of the nations", tint: FormationTheme.mission.tint) {
+                    LazyVStack(spacing: ViaSpacing.small) {
+                        ForEach(nations) { witness in
+                            NavigationLink {
+                                NationalWitnessView(witness: witness)
+                            } label: {
+                                HStack(spacing: ViaSpacing.medium) {
+                                    NationalWitnessRow(witness: witness)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(ViaSpacing.medium)
+                                .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }
@@ -172,8 +230,7 @@ struct SaintHeroCard: View {
             HStack(alignment: .top) {
                 Text(eyebrow)
                     .font(.caption.weight(.semibold))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
+                    .textCase(nil)
                     .opacity(0.85)
                 Spacer()
                 Image(systemName: saint.symbolName)
@@ -187,13 +244,10 @@ struct SaintHeroCard: View {
             Text("“\(saint.epithet)”")
                 .font(.system(.title3, design: .serif).italic())
                 .opacity(0.9)
-            HStack(spacing: ViaSpacing.medium) {
-                Label("Read · \(saint.readingMinutes) min", systemImage: "book")
-                Label("Practice", systemImage: "leaf")
-                Label("Reflect", systemImage: "square.and.pencil")
-            }
-            .font(.caption.weight(.semibold))
-            .opacity(0.9)
+            // One line of description, not three button-like labels.
+            Text("A \(saint.readingMinutes)-minute read, with a practice and a prayer")
+                .font(.caption.weight(.semibold))
+                .opacity(0.9)
         }
         .foregroundStyle(.white)
         .padding(ViaSpacing.large)
@@ -281,16 +335,18 @@ struct SaintDetailView: View {
     private var theme: FormationTheme { saint.group.theme }
 
     var body: some View {
-        FormationPage(title: saint.name) {
+        ScrollViewReader { proxy in
+        FormationPage(title: saint.name, honoring: saint.feast?.celebration) {
             SaintHeroCard(saint: saint, eyebrow: [saint.lifespan, saint.feastLabel].compactMap { $0 }.joined(separator: " · "))
 
-            stepsBar
+            stepsBar(proxy)
 
-            StudyBlock(eyebrow: "1 · His or her witness", title: "The story", tint: theme.tint) {
+            Color.clear.frame(height: 0).id("witness")
+            StudyBlock(eyebrow: "Witness", title: "The story", tint: theme.tint) {
                 Label(saint.place, systemImage: "mappin.and.ellipse")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
-                StudyParagraphs(paragraphs: saint.story)
+                StudyParagraphs(paragraphs: saint.story, collapses: false)
             }
 
             if let quote = saint.quote {
@@ -312,12 +368,13 @@ struct SaintDetailView: View {
                 .accessibilityElement(children: .combine)
             }
 
-            StudyBlock(eyebrow: "2 · A rule of life", title: "Habits", tint: theme.tint) {
+            StudyBlock(eyebrow: "A rule of life", title: "Habits", tint: theme.tint) {
                 StudyBulletList(items: saint.habits, tint: theme.tint, symbol: "sparkle", symbolScale: .caption)
             }
 
+            Color.clear.frame(height: 0).id("virtue")
             if !saint.virtues.isEmpty {
-                StudyBlock(eyebrow: "3 · The virtue", title: "What this life teaches", tint: theme.tint) {
+                StudyBlock(eyebrow: "The virtue", title: "What this life teaches", tint: theme.tint) {
                     VStack(spacing: ViaSpacing.small) {
                         ForEach(saint.virtues) { virtue in
                             VirtueLink(virtue: virtue)
@@ -326,7 +383,7 @@ struct SaintDetailView: View {
                 }
             }
 
-            StudyBlock(eyebrow: "4 · What remains", title: "Key works", tint: theme.tint) {
+            StudyBlock(eyebrow: "What remains", title: "Key works", tint: theme.tint) {
                 VStack(spacing: ViaSpacing.small) {
                     ForEach(saint.keyWorks, id: \.title) { work in
                         HStack(alignment: .top, spacing: ViaSpacing.medium) {
@@ -354,53 +411,83 @@ struct SaintDetailView: View {
 
             prayerCard
 
-            StudyBlock(eyebrow: "6 · Today’s practice", title: saint.practice.title, tint: theme.tint) {
+            Color.clear.frame(height: 0).id("practice")
+            StudyBlock(eyebrow: "Today’s practice", title: .verbatim(saint.practice.title), tint: theme.tint) {
                 SuggestedPracticeList(practices: [saint.practice], tint: theme.tint)
             }
 
+            Color.clear.frame(height: 0).id("reflect")
             reflectBlock
 
             if !saint.patronage.isEmpty {
                 StudyBlock(eyebrow: "Invoked for", title: "Patronage", tint: theme.tint) {
                     FlowLayout(spacing: ViaSpacing.small) {
                         ForEach(saint.patronage, id: \.self) { item in
-                            FormationChip(text: item, tint: theme.tint)
+                            FormationChip(text: .verbatim(item), tint: theme.tint)
                         }
                     }
                 }
             }
 
+            if let feast = saint.feast.map({ MonthDay(month: $0.month, day: $0.day) }) ?? saint.martyrologyFeast {
+                RememberFeastButton(
+                    feastTitle: saint.name,
+                    celebrationID: saint.feast?.celebration.id,
+                    dates: [feast],
+                    tint: theme.tint
+                )
+            }
+
+            if let url = saint.catholicOnlineURL {
+                Link(destination: url) {
+                    FormationLinkRow(title: "Read more at Catholic Online", symbol: "safari", tint: theme.tint)
+                }
+                .buttonStyle(.plain)
+            }
+
             StudyStatusNote()
+        }
         }
     }
 
-    private var stepsBar: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(["Witness", "Virtue", "Practice", "Reflect"].enumerated()), id: \.offset) { offset, step in
-                VStack(spacing: ViaSpacing.xSmall) {
-                    Text("\(offset + 1)")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 24, height: 24)
-                        .background(theme.tint, in: Circle())
-                    Text(step).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+    /// The four movements of a saint's page, each a button that jumps to
+    /// its part of the page.
+    private func stepsBar(_ proxy: ScrollViewProxy) -> some View {
+        let steps: [(title: LocalizedStringResource, target: String)] = [
+            ("Witness", "witness"), ("Virtue", "virtue"), ("Practice", "practice"), ("Reflect", "reflect")
+        ]
+        return HStack(spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { offset, step in
+                Button {
+                    withAnimation { proxy.scrollTo(step.target, anchor: .top) }
+                } label: {
+                    VStack(spacing: ViaSpacing.xSmall) {
+                        Text("\(offset + 1)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 28, height: 28)
+                            .background(theme.tint, in: Circle())
+                        Text(step.title).font(.caption.weight(.semibold)).foregroundStyle(theme.tint)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity)
-                if offset < 3 {
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(step.title))
+                .accessibilityHint("Jumps to this part of the page")
+                if offset < steps.count - 1 {
                     Rectangle().fill(theme.tint.opacity(0.3)).frame(height: 2).frame(maxWidth: 30).offset(y: -8)
+                        .accessibilityHidden(true)
                 }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Witness, virtue, practice, reflect")
     }
 
     private var prayerCard: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            Text("5 · Pray")
+            Text("Pray")
                 .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .textCase(.uppercase)
+                .textCase(nil)
                 .opacity(0.85)
             Text(saint.prayer.title)
                 .font(.system(.title2, design: .serif))
@@ -434,7 +521,7 @@ struct SaintDetailView: View {
     }
 
     private var reflectBlock: some View {
-        StudyBlock(eyebrow: "7 · Reflect", title: "Bring it to prayer", tint: theme.tint) {
+        StudyBlock(eyebrow: "Reflect", title: "Bring it to prayer", tint: theme.tint) {
             Text(saint.reflection)
                 .font(.system(.title3, design: .serif))
                 .foregroundStyle(theme.tint)
@@ -479,6 +566,7 @@ struct SaintDetailView: View {
         let body = "\(saint.name) — \(saint.reflection)\n\n\(reflection)"
         appEnvironment.perform {
             try appEnvironment.practiceEngine.saveReflection(body, on: Date())
+            try appEnvironment.practiceEngine.recordFormationSession(.saintReflection, title: saint.name)
             savedReflection = true
             isReflecting = false
         }

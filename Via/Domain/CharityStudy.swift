@@ -227,18 +227,18 @@ nonisolated enum OutreachFocus: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .hunger: "Hunger"
-        case .relief: "Disaster relief"
-        case .refugees: "Refugees & migrants"
-        case .health: "Health care"
-        case .education: "Education"
-        case .persecutedChurch: "Persecuted Church"
-        case .life: "Life & pregnancy"
-        case .elderly: "Elderly care"
-        case .homeVisits: "Home visits"
-        case .evangelization: "Evangelization"
-        case .missionService: "Lay mission service"
-        case .parishSupport: "Mission dioceses"
+        case .hunger: String(localized: "Hunger")
+        case .relief: String(localized: "Disaster relief")
+        case .refugees: String(localized: "Refugees & migrants")
+        case .health: String(localized: "Health care")
+        case .education: String(localized: "Education")
+        case .persecutedChurch: String(localized: "Persecuted Church")
+        case .life: String(localized: "Life & pregnancy")
+        case .elderly: String(localized: "Elderly care")
+        case .homeVisits: String(localized: "Home visits")
+        case .evangelization: String(localized: "Evangelization")
+        case .missionService: String(localized: "Lay mission service")
+        case .parishSupport: String(localized: "Mission dioceses")
         }
     }
 
@@ -275,14 +275,14 @@ nonisolated enum OutreachRegion: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .worldwide: "Worldwide"
-        case .africa: "Africa"
-        case .americas: "The Americas"
-        case .asia: "Asia"
-        case .europe: "Europe"
-        case .middleEast: "Middle East"
-        case .oceania: "Oceania"
-        case .unitedStates: "United States"
+        case .worldwide: String(localized: "Worldwide")
+        case .africa: String(localized: "Africa")
+        case .americas: String(localized: "The Americas")
+        case .asia: String(localized: "Asia")
+        case .europe: String(localized: "Europe")
+        case .middleEast: String(localized: "Middle East")
+        case .oceania: String(localized: "Oceania")
+        case .unitedStates: String(localized: "United States")
         }
     }
 }
@@ -298,10 +298,10 @@ nonisolated enum Engagement: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .give: "Give"
-        case .volunteer: "Volunteer"
-        case .pray: "Pray"
-        case .serveAbroad: "Serve long-term"
+        case .give: String(localized: "Give")
+        case .volunteer: String(localized: "Volunteer")
+        case .pray: String(localized: "Pray")
+        case .serveAbroad: String(localized: "Serve long-term")
         }
     }
 
@@ -537,6 +537,111 @@ nonisolated extension OrganizationDirectory {
             summary: "An international nonprofit founded by Catholic lay people, connecting sponsors with children, youth, and elders living in poverty.",
             focus: [.education, .elderly, .hunger], regions: [.africa, .americas, .asia],
             engagement: [.give, .pray], website: url("https://www.unbound.org")
+        ),
+        CatholicOrganization(
+            id: "org.catholicworker", name: "Catholic Worker Movement", area: .charity,
+            founded: "1933", basedIn: "New York, United States",
+            summary: "Founded by Dorothy Day and Peter Maurin, a movement of independent houses of hospitality that live the works of mercy with the poor, the hungry, and the homeless.",
+            focus: [.hunger, .homeVisits], regions: [.unitedStates, .europe, .oceania],
+            engagement: [.volunteer, .give, .pray], website: url("https://catholicworker.org")
+        ),
+        CatholicOrganization(
+            id: "org.crosscatholic", name: "Cross Catholic Outreach", area: .charity,
+            founded: "2001", basedIn: "Boca Raton, Florida, United States",
+            summary: "A Catholic relief ministry that funds the work of priests, sisters, and dioceses serving the poor — food, clean water, housing, and schools in the developing world.",
+            focus: [.hunger, .relief, .education, .health], regions: [.americas, .africa, .asia],
+            engagement: [.give, .pray], website: url("https://crosscatholic.org")
+        ),
+        CatholicOrganization(
+            id: "org.cchd", name: "Catholic Campaign for Human Development", area: .charity,
+            founded: "1969", basedIn: "Washington, D.C., United States",
+            summary: "The domestic anti-poverty program of the U.S. Catholic bishops, funding community groups that help low-income people break the cycle of poverty.",
+            focus: [.hunger, .education], regions: [.unitedStates],
+            engagement: [.give, .pray], website: url("https://www.usccb.org/committees/catholic-campaign-human-development")
+        ),
+        CatholicOrganization(
+            id: "org.clinic", name: "Catholic Legal Immigration Network (CLINIC)", area: .charity,
+            founded: "1988", basedIn: "Silver Spring, Maryland, United States",
+            summary: "Supports a national network of Catholic and community legal immigration programs that serve immigrants and their families.",
+            focus: [.refugees], regions: [.unitedStates],
+            engagement: [.give, .volunteer], website: url("https://www.cliniclegal.org")
+        ),
+        CatholicOrganization(
+            id: "org.cha", name: "Catholic Health Association of the United States", area: .charity,
+            founded: "1915", basedIn: "St. Louis, United States",
+            summary: "The national association of Catholic hospitals, health systems, and long-term care facilities — the largest group of nonprofit health care providers in the country.",
+            focus: [.health, .elderly], regions: [.unitedStates],
+            engagement: [.pray, .volunteer], website: url("https://www.chausa.org")
+        ),
+        CatholicOrganization(
+            id: "org.catholicrurallife", name: "Catholic Rural Life", area: .charity,
+            founded: "1923", basedIn: "St. Paul, Minnesota, United States",
+            summary: "Serves the Church in rural America — farm families, rural parishes, and care for the land — drawing on Catholic social teaching.",
+            focus: [.hunger, .parishSupport], regions: [.unitedStates],
+            engagement: [.give, .pray, .volunteer], website: url("https://catholicrurallife.org")
+        ),
+        CatholicOrganization(
+            id: "org.cda", name: "Catholic Daughters of the Americas", area: .charity,
+            founded: "1903", basedIn: "New York, United States",
+            summary: "One of the oldest and largest organizations of Catholic women in the Americas, organized in local courts that serve their parishes and communities.",
+            focus: [.parishSupport, .life, .hunger], regions: [.americas],
+            engagement: [.volunteer, .give, .pray], website: url("https://www.catholicdaughters.org")
+        ),
+        CatholicOrganization(
+            id: "org.cfr", name: "Franciscan Friars of the Renewal", area: .charity,
+            founded: "1987", basedIn: "Bronx, New York, United States",
+            summary: "A Franciscan community living in poor neighborhoods, running shelters, food programs, and outreach to the homeless alongside preaching and prayer.",
+            focus: [.hunger, .homeVisits, .evangelization], regions: [.americas, .europe],
+            engagement: [.give, .pray, .volunteer], website: url("https://franciscanfriars.com")
+        ),
+        CatholicOrganization(
+            id: "org.nph", name: "Nuestros Pequeños Hermanos (NPH)", area: .charity,
+            founded: "1954", basedIn: "Cuernavaca, Mexico",
+            summary: "Founded by Fr. William Wasson, a family of homes caring for orphaned and vulnerable children in Latin America and the Caribbean, with schools and clinics.",
+            focus: [.education, .health], regions: [.americas],
+            engagement: [.give, .volunteer, .serveAbroad], website: url("https://nph.org")
+        ),
+        CatholicOrganization(
+            id: "org.aic", name: "AIC — International Association of Charities", area: .charity,
+            founded: "1617", basedIn: "Founded in Châtillon-les-Dombes, France",
+            summary: "The first lay association founded by St. Vincent de Paul, known in many places as the Ladies of Charity: women serving people in poverty in more than fifty countries.",
+            focus: [.homeVisits, .hunger, .elderly], regions: [.worldwide],
+            engagement: [.volunteer, .give, .pray], website: url("https://www.aic-international.org")
+        ),
+        CatholicOrganization(
+            id: "org.kolping", name: "Kolping International", area: .charity,
+            founded: "1850", basedIn: "Cologne, Germany",
+            summary: "A Catholic social association begun by Bl. Adolph Kolping for young workers, now active in some sixty countries with job training, family support, and development projects.",
+            focus: [.education, .parishSupport], regions: [.worldwide],
+            engagement: [.volunteer, .give], website: url("https://www.kolping.net")
+        ),
+        CatholicOrganization(
+            id: "org.caritaseuropa", name: "Caritas Europa", area: .charity,
+            founded: "1971", basedIn: "Brussels, Belgium",
+            summary: "The European network of Caritas organizations, working against poverty and social exclusion and for migrants across the continent.",
+            focus: [.refugees, .hunger, .relief], regions: [.europe],
+            engagement: [.give, .pray], website: url("https://www.caritas.eu")
+        ),
+        CatholicOrganization(
+            id: "org.secourscatholique", name: "Secours Catholique — Caritas France", area: .charity,
+            founded: "1946", basedIn: "Paris, France",
+            summary: "Founded by Mgr Jean Rodhain after the Second World War, the Catholic Church’s main charity in France, with volunteers in nearly every town.",
+            focus: [.hunger, .refugees, .homeVisits], regions: [.europe, .africa],
+            engagement: [.volunteer, .give, .pray], website: url("https://www.secours-catholique.org")
+        ),
+        CatholicOrganization(
+            id: "org.caritasgermany", name: "Caritas Germany (Deutscher Caritasverband)", area: .charity,
+            founded: "1897", basedIn: "Freiburg, Germany",
+            summary: "The social welfare organization of the Catholic Church in Germany, one of the largest in Europe, running hospitals, care homes, counseling, and international disaster aid.",
+            focus: [.health, .elderly, .relief, .refugees], regions: [.europe, .worldwide],
+            engagement: [.volunteer, .give], website: url("https://www.caritas.de")
+        ),
+        CatholicOrganization(
+            id: "org.sciaf", name: "SCIAF", area: .charity,
+            founded: "1965", basedIn: "Glasgow, United Kingdom",
+            summary: "The Scottish Catholic International Aid Fund, the official aid agency of the Catholic Church in Scotland and a member of Caritas Internationalis.",
+            focus: [.relief, .hunger], regions: [.africa, .americas, .asia],
+            engagement: [.give, .pray], website: url("https://www.sciaf.org.uk")
         )
     ]
 }

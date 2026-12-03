@@ -72,12 +72,9 @@ final class ParishContextStore {
     /// Caches a parish record for offline display.
     func cache(_ reference: ParishReference) throws(ParishContextError) {
         if let existing = try storedParish(reference.id) {
-            existing.name = reference.name
-            existing.dioceseName = reference.dioceseName
-            existing.city = reference.city
-            existing.region = reference.region
-            existing.verificationRaw = reference.verification.rawValue
-            existing.updatedAt = reference.updatedAt
+            // Refreshes every field, including the address, phone, website, and
+            // coordinates added for worldwide search.
+            existing.apply(reference)
         } else {
             context.insert(StoredParish(reference: reference))
         }

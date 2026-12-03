@@ -9,8 +9,8 @@
 //  brass cross at the apex. An arch has an unmistakable silhouette, which is what
 //  survives being shrunk to a 40-point home-screen tile or an App Store thumbnail.
 //
-//  Drawn as vectors so it renders at any size, and exported to the asset catalog
-//  by `Tools/ExportAppIcon.swift`.
+//  Drawn as vectors so it renders at any size. The home-screen PNGs in the asset
+//  catalog were exported from this view.
 //
 
 import SwiftUI
@@ -25,6 +25,9 @@ nonisolated enum ViaIconVariant: String, CaseIterable, Sendable {
     case monochrome
     /// Mark only, no field — for in-app lockups over an existing background.
     case bare
+    /// In-app only: the field takes the day's liturgical color. The home-screen
+    /// icon stays `standard`, because changing it would raise a system alert.
+    case seasonal
 }
 
 /// The Via mark.
@@ -82,6 +85,15 @@ nonisolated struct ViaIcon: View {
             Color.black
         case .bare:
             Color.clear
+        case .seasonal:
+            LinearGradient(
+                colors: [
+                    ViaColors.emphasisSurface,
+                    ViaColors.emphasisSurface.mix(with: .black, by: 0.4)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 
@@ -196,21 +208,23 @@ nonisolated struct ViaLockup: View {
 
     var body: some View {
         HStack(spacing: size * 0.34) {
-            ViaIcon(variant: .standard)
+            ViaIcon(variant: .seasonal)
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
 
             VStack(alignment: .leading, spacing: 0) {
+                // `.primary` rather than the fixed brand ink, which disappears
+                // against a dark background.
                 Text("VIA")
                     .font(.system(size: size * 0.52, weight: .regular, design: .serif))
                     .tracking(size * 0.09)
-                    .foregroundStyle(ViaColors.ink)
+                    .foregroundStyle(.primary)
 
                 Text("Catholic life and parish")
                     .font(.system(size: size * 0.20, weight: .semibold))
                     .tracking(size * 0.02)
-                    .textCase(.uppercase)
-                    .foregroundStyle(ViaColors.mutedInk)
+                    .textCase(nil)
+                    .foregroundStyle(ViaColors.mutedText)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -238,6 +252,16 @@ nonisolated struct ViaLockup: View {
         }
 
         ViaLockup(size: 52)
+
+        // The in-app mark through the year.
+        HStack(spacing: 12) {
+            ForEach(LiturgicalColor.allCases, id: \.self) { color in
+                ViaIcon(variant: .seasonal)
+                    .frame(width: 36, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .liturgicalEnvironment(nil, colorOverride: color)
+            }
+        }
     }
     .padding(32)
     .background(ViaColors.background)

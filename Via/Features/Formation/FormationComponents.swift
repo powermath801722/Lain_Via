@@ -26,23 +26,23 @@ enum FormationTheme: Int, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .prayer: "Prayer"
-        case .scripture: "Scripture"
-        case .virtue: "Virtue"
-        case .sacramentalLife: "Sacramental life"
-        case .charity: "Charity"
-        case .mission: "Mission"
+        case .prayer: String(localized: "Prayer")
+        case .scripture: String(localized: "Scripture")
+        case .virtue: String(localized: "Virtue")
+        case .sacramentalLife: String(localized: "Sacramental life")
+        case .charity: String(localized: "Charity")
+        case .mission: String(localized: "Mission")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .prayer: "Learning to attend"
-        case .scripture: "Encountering the Word"
-        case .virtue: "Forming habits of the good"
-        case .sacramentalLife: "Understanding the Church’s sacraments"
-        case .charity: "Responding to the needs of others"
-        case .mission: "Living the faith in the world"
+        case .prayer: String(localized: "Learning to attend")
+        case .scripture: String(localized: "Encountering the Word")
+        case .virtue: String(localized: "Forming habits of the good")
+        case .sacramentalLife: String(localized: "Understanding the Church’s sacraments")
+        case .charity: String(localized: "Responding to the needs of others")
+        case .mission: String(localized: "Living the faith in the world")
         }
     }
 
@@ -131,12 +131,23 @@ enum FormationTheme: Int, CaseIterable, Identifiable, Hashable {
 // MARK: - Page scaffold
 
 /// The scrolling page every Formation screen sits on.
+extension EnvironmentValues {
+    /// The theme of Learn a page belongs to, so it wears that theme's color
+    /// over the season's background.
+    @Entry var formationTopic: FormationTheme? = nil
+}
+
 struct FormationPage<Content: View>: View {
     let title: String
+    /// A celebration the page is about — a saint's feast — honored with the
+    /// feast halo instead of today's.
+    var honoring: Celebration? = nil
     @ViewBuilder var content: Content
 
+    @Environment(\.formationTopic) private var topic
+
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: ViaSpacing.xLarge) {
                 content
             }
@@ -144,7 +155,9 @@ struct FormationPage<Content: View>: View {
             .padding(.vertical, ViaSpacing.standard)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        // Up and down only: nothing on a study page may nudge it sideways.
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .viaScreenBackground(honoring: honoring, accent: topic?.tint)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -152,7 +165,9 @@ struct FormationPage<Content: View>: View {
 
 // MARK: - Hero
 
-/// The deep, colored masthead at the top of each theme.
+/// The colored banner at the top of each theme: one compact band — symbol,
+/// title, and a line of tagline — so the page's content starts in the first
+/// screenful instead of below a tall card.
 struct FormationHero: View {
     let theme: FormationTheme
     var title: String?
@@ -160,63 +175,34 @@ struct FormationHero: View {
     var eyebrow: String?
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(
-                colors: theme.heroColors,
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+        HStack(alignment: .center, spacing: ViaSpacing.standard) {
+            Image(systemName: theme.symbol)
+                .font(.title2)
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
 
-            // Architectural ornament: an arched window and the theme's symbol,
-            // drawn faintly so they never compete with the text.
-            GeometryReader { proxy in
-                ArchedOpening()
-                    .strokeBorder(.white.opacity(0.14), lineWidth: 1.5)
-                    .frame(width: 112, height: 168)
-                    .position(x: proxy.size.width - 70, y: proxy.size.height * 0.46)
-
-                ArchedOpening()
-                    .fill(.white.opacity(0.05))
-                    .frame(width: 84, height: 132)
-                    .position(x: proxy.size.width - 70, y: proxy.size.height * 0.5)
-
-                Image(systemName: theme.symbol)
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .position(x: proxy.size.width - 70, y: proxy.size.height * 0.5)
-            }
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                HStack(spacing: ViaSpacing.small) {
-                    Text(theme.number)
-                        .font(.caption.weight(.bold))
-                        .monospacedDigit()
-                        .padding(.horizontal, ViaSpacing.small)
-                        .padding(.vertical, 2)
-                        .background(.white.opacity(0.18), in: Capsule())
-                    Text(eyebrow ?? theme.latinName)
-                        .font(.caption.weight(.semibold))
-                        .tracking(1.4)
-                        .textCase(.uppercase)
-                        .opacity(0.85)
-                }
-
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title ?? theme.title)
-                    .font(.system(.largeTitle, design: .serif))
+                    .font(.system(.title2, design: .serif).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-
                 Text(tagline ?? theme.subtitle)
                     .font(.subheadline)
                     .opacity(0.9)
+                    // Wraps in full: a tagline cut short at large sizes
+                    // loses the very words that explain the theme.
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.trailing, 110)
             }
-            .foregroundStyle(.white)
-            .padding(ViaSpacing.large)
+            Spacer(minLength: 0)
         }
-        .frame(minHeight: 210)
-        .clipShape(RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
+        .foregroundStyle(.white)
+        .padding(ViaSpacing.standard)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: theme.heroColors, startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: ViaRadius.large, style: .continuous)
+        )
         .accessibilityElement(children: .combine)
     }
 }
@@ -245,19 +231,18 @@ struct FormationDetailHeader: View {
                     .foregroundStyle(.white)
                     .offset(y: 6)
             }
-            .frame(width: 56, height: 76)
+            .frame(width: 40, height: 54)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                Text(eyebrow).viaEyebrow()
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(.title, design: .serif))
+                    .font(.system(.title2, design: .serif).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                 }
             }
         }
@@ -267,31 +252,15 @@ struct FormationDetailHeader: View {
 
 // MARK: - Review status
 
-/// The status line shown on every study screen (Charter, Principle 4).
+/// The status line shown on every study screen (Charter, Principle 4): one
+/// quiet line, still honest about the review, never a warning box.
 struct StudyStatusNote: View {
     var body: some View {
-        HStack(alignment: .top, spacing: ViaSpacing.medium) {
-            Image(systemName: StudyNotes.mayBePresentedAsTeaching ? "checkmark.seal" : "clock.badge.questionmark")
-                .font(.title3)
-                .foregroundStyle(ViaColors.warning)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                Text(StudyNotes.statusTitle)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(ViaColors.warning)
-                Text(StudyNotes.disclosure)
-                    .viaDisclosure()
-            }
-        }
-        .padding(ViaSpacing.standard)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ViaColors.warning.opacity(0.07), in: RoundedRectangle(cornerRadius: ViaRadius.medium))
-        .overlay {
-            RoundedRectangle(cornerRadius: ViaRadius.medium)
-                .strokeBorder(ViaColors.warning.opacity(0.25), lineWidth: 1)
-        }
-        .accessibilityElement(children: .combine)
+        Label(StudyNotes.disclosure, systemImage: "info.circle")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("\(StudyNotes.statusTitle). \(StudyNotes.disclosure)")
     }
 }
 
@@ -299,8 +268,8 @@ struct StudyStatusNote: View {
 
 /// A titled block of study content with a short tinted rule.
 struct StudyBlock<Content: View>: View {
-    var eyebrow: String?
-    let title: String
+    var eyebrow: LocalizedStringResource?
+    let title: LocalizedStringResource
     var tint: Color = ViaColors.accent
     @ViewBuilder var content: Content
 
@@ -329,11 +298,30 @@ struct StudyBlock<Content: View>: View {
 struct StudyParagraphs: View {
     let paragraphs: [String]
     var citation: String?
+    /// Study text opens with its first paragraph and a Read more, so a page
+    /// is never a wall of text; a saint's story passes false to stay open.
+    var collapses = true
+
+    @State private var isExpanded = false
+
+    private var visible: [String] {
+        collapses && !isExpanded ? Array(paragraphs.prefix(1)) : paragraphs
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+            ForEach(Array(visible.enumerated()), id: \.offset) { _, paragraph in
                 Text(paragraph).viaBody()
+            }
+            if collapses, paragraphs.count > 1 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+                } label: {
+                    Label(isExpanded ? "Show less" : "Read more", systemImage: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(ViaColors.accent)
             }
             if let citation {
                 CitationLabel(text: citation)
@@ -346,15 +334,94 @@ struct StudyParagraphs: View {
 struct CitationLabel: View {
     let text: String
 
+    /// Each reference in the citation that can be opened, e.g. "CCC 2447"
+    /// or "Matthew 6:3–4".
+    private var references: [(title: String, url: URL)] {
+        text.components(separatedBy: " · ").compactMap { part in
+            let part = part.trimmingCharacters(in: .whitespaces)
+            guard let url = Self.url(for: part) else { return nil }
+            return (part, url)
+        }
+    }
+
     var body: some View {
-        Label(text, systemImage: "book.closed")
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(ViaColors.mutedInk)
-            .padding(.horizontal, ViaSpacing.medium)
-            .padding(.vertical, ViaSpacing.xSmall + 2)
-            .background(ViaColors.hairline.opacity(0.45), in: Capsule())
-            .fixedSize(horizontal: false, vertical: true)
+        let references = references
+        if references.isEmpty {
+            chip(showsMenuHint: false)
+        } else {
+            // A real control: tapping opens the source in Via's browser.
+            Menu {
+                ForEach(references, id: \.title) { reference in
+                    Link(destination: reference.url) {
+                        Label(Self.menuTitle(for: reference.title), systemImage: Self.symbol(for: reference.title))
+                    }
+                }
+            } label: {
+                chip(showsMenuHint: true)
+            }
             .accessibilityLabel("Source: \(text)")
+            .accessibilityHint("Opens the text")
+        }
+    }
+
+    private func chip(showsMenuHint: Bool) -> some View {
+        HStack(spacing: ViaSpacing.xSmall) {
+            Label(text, systemImage: "book.closed")
+            if showsMenuHint {
+                Image(systemName: "arrow.up.right")
+                    .font(.caption2.weight(.bold))
+                    .accessibilityHidden(true)
+            }
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(showsMenuHint ? ViaColors.accent : ViaColors.mutedText)
+        .padding(.horizontal, ViaSpacing.medium)
+        .padding(.vertical, ViaSpacing.xSmall + 2)
+        // Rounded rather than a capsule, so it stays a chip when it wraps.
+        .background(ViaColors.hairline.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel("Source: \(text)")
+    }
+
+    private static func isCatechism(_ part: String) -> Bool { part.hasPrefix("CCC") }
+    private static func isCanonLaw(_ part: String) -> Bool { part.hasPrefix("CIC") }
+
+    /// Scripture: a book name, then chapter and verse, e.g. "1 John 4:8".
+    private static func isScripture(_ part: String) -> Bool {
+        part.range(of: #"^(?:[1-3] )?[A-Z][a-z]+(?: [a-z]+ [A-Z][a-z]+)? \d+(?::[\d–,:\- ]+)?$"#, options: .regularExpression) != nil
+    }
+
+    static func url(for part: String) -> URL? {
+        if isCatechism(part) {
+            return URL(string: "https://www.vatican.va/archive/ENG0015/_INDEX.HTM")
+        }
+        if isCanonLaw(part) {
+            return URL(string: "https://www.vatican.va/archive/cod-iuris-canonici/cic_index_en.html")
+        }
+        if part.hasPrefix("ST ") {
+            // St. Thomas Aquinas, Summa Theologiae.
+            return URL(string: "https://www.newadvent.org/summa/")
+        }
+        if isScripture(part) {
+            var components = URLComponents(string: "https://www.biblegateway.com/passage/")
+            components?.queryItems = [
+                URLQueryItem(name: "search", value: part.replacingOccurrences(of: "–", with: "-")),
+                URLQueryItem(name: "version", value: "DRA")
+            ]
+            return components?.url
+        }
+        return nil
+    }
+
+    private static func menuTitle(for part: String) -> String {
+        if isCatechism(part) { return String(localized: "Catechism \(part.dropFirst(4))") }
+        if isCanonLaw(part) { return String(localized: "Code of Canon Law \(part.dropFirst(4))") }
+        if part.hasPrefix("ST ") { return String(localized: "Summa Theologiae \(part.dropFirst(3))") }
+        return String(localized: "Read \(part)")
+    }
+
+    private static func symbol(for part: String) -> String {
+        isScripture(part) ? "text.book.closed" : "books.vertical"
     }
 }
 
@@ -387,7 +454,7 @@ struct ExpandableStudySection: View {
     var index: Int?
     @State var isExpanded: Bool = false
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.viaReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -434,13 +501,14 @@ struct ExpandableStudySection: View {
                 .transition(.opacity)
             }
         }
-        .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
+        .background(ViaColors.surface)
         .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: ViaRadius.medium, bottomLeadingRadius: ViaRadius.medium)
+            Rectangle()
                 .fill(tint)
                 .frame(width: 4)
                 .accessibilityHidden(true)
         }
+        .clipShape(RoundedRectangle(cornerRadius: ViaRadius.medium))
         .overlay {
             RoundedRectangle(cornerRadius: ViaRadius.medium)
                 .strokeBorder(ViaColors.hairline, lineWidth: 1)
@@ -498,8 +566,8 @@ struct NumberedSteps: View {
 
 /// A large figure with a label, for the at-a-glance strips.
 struct StatTile: View {
-    let value: String
-    let label: String
+    let value: LocalizedStringResource
+    let label: LocalizedStringResource
     var tint: Color = ViaColors.accent
 
     var body: some View {
@@ -540,11 +608,68 @@ struct FormationOrnament: View {
     }
 }
 
+// MARK: - Shelves
+
+/// Cards side by side in a grid that wraps down the page.
+///
+/// It used to be a sideways-scrolling carousel. Readers found the rows
+/// sliding under their thumb while they scrolled down, and the cards hidden
+/// off the right edge were easy to miss, so every card now sits in view and
+/// the page only ever scrolls one way.
+struct HorizontalShelf<Content: View>: View {
+    var spacing: CGFloat = ViaSpacing.medium
+    @ViewBuilder var content: Content
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // One column at accessibility sizes, so long words never hyphenate
+        // across a half-width card.
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(), spacing: spacing, alignment: .top),
+                count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
+            ),
+            alignment: .leading,
+            spacing: spacing
+        ) {
+            content
+        }
+    }
+}
+
+/// A card for shelves. It fills its grid column; `width` is kept so existing
+/// call sites read the same, but no longer fixes the size.
+struct ShelfCard<Content: View>: View {
+    var width: CGFloat = 220
+    var tint: Color = ViaColors.accent
+    var filled: Bool = false
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.small) {
+            content
+            Spacer(minLength: 0)
+        }
+        .padding(ViaSpacing.standard)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(minHeight: 150, alignment: .topLeading)
+        .background(filled ? AnyShapeStyle(tint.opacity(0.08)) : AnyShapeStyle(ViaColors.surface), in: RoundedRectangle(cornerRadius: ViaRadius.medium))
+        .overlay {
+            RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(filled ? Color.clear : ViaColors.hairline, lineWidth: 1)
+        }
+        .overlay(alignment: .top) {
+            Capsule().fill(tint).frame(height: 3).padding(.horizontal, ViaSpacing.standard)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Chips
 
 /// A rounded tag.
 struct FormationChip: View {
-    let text: String
+    let text: LocalizedStringResource
     var symbol: String?
     var tint: Color = ViaColors.accent
     var isSelected: Bool = false
@@ -566,6 +691,32 @@ struct FormationChip: View {
     }
 }
 
+/// A choice of one, as chips that wrap onto a second line instead of
+/// squeezing labels until they are cut off, as a segmented control does
+/// with four long words on an iPhone.
+struct ViaChoiceChips<Value: Hashable, Item: Identifiable>: View {
+    let items: [Item]
+    @Binding var selection: Value
+    let value: (Item) -> Value
+    let title: (Item) -> String
+    var tint: Color = ViaColors.accent
+
+    var body: some View {
+        FlowLayout(spacing: ViaSpacing.small) {
+            ForEach(items) { item in
+                let isSelected = value(item) == selection
+                Button {
+                    selection = value(item)
+                } label: {
+                    FormationChip(text: .verbatim(title(item)), tint: tint, isSelected: isSelected)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+}
+
 /// Lays out children left to right, wrapping onto new lines.
 struct FlowLayout: Layout {
     var spacing: CGFloat = ViaSpacing.small
@@ -582,12 +733,20 @@ struct FlowLayout: Layout {
         for row in arrange(proposal: proposal, subviews: subviews) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = Self.size(of: subviews[index], maxWidth: bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
             y += row.height + spacing
         }
+    }
+
+    /// A child's natural size, but never wider than the row: a long chip
+    /// wraps its words instead of running off the edge and being cut off.
+    private static func size(of subview: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let natural = subview.sizeThatFits(.unspecified)
+        guard maxWidth.isFinite, natural.width > maxWidth else { return natural }
+        return subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
     }
 
     private struct Row {
@@ -600,7 +759,7 @@ struct FlowLayout: Layout {
         let maxWidth = proposal.width ?? .infinity
         var rows: [Row] = [Row()]
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = Self.size(of: subviews[index], maxWidth: maxWidth)
             let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
             if needed > maxWidth, !rows[rows.count - 1].indices.isEmpty {
                 rows.append(Row())
@@ -617,26 +776,18 @@ struct FlowLayout: Layout {
 
 // MARK: - Self-review cards
 
-/// A horizontal deck of question-and-answer cards. Nothing is scored or saved.
+/// Question-and-answer cards, one under another. Nothing is scored or saved.
 struct StudyCardDeck: View {
     let cards: [StudyCard]
     var tint: Color = ViaColors.accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: ViaSpacing.medium) {
-                    ForEach(Array(cards.enumerated()), id: \.element.id) { offset, card in
-                        FlipStudyCard(card: card, position: offset + 1, total: cards.count, tint: tint)
-                            .containerRelativeFrame(.horizontal) { width, _ in width * 0.82 }
-                    }
-                }
-                .scrollTargetLayout()
+            ForEach(Array(cards.enumerated()), id: \.element.id) { offset, card in
+                FlipStudyCard(card: card, position: offset + 1, total: cards.count, tint: tint)
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollClipDisabled()
 
-            Text("Tap a card to reveal its answer. Nothing is scored or saved.")
+            Text("Tap a card to see the answer.")
                 .viaSupporting()
         }
     }
@@ -649,27 +800,15 @@ private struct FlipStudyCard: View {
     let tint: Color
 
     @State private var isRevealed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var angle: Double = 0
+    @Environment(\.viaReduceMotion) private var reduceMotion
 
     var body: some View {
         Button {
-            if reduceMotion {
-                isRevealed.toggle()
-            } else {
-                withAnimation(.spring(duration: 0.45)) { isRevealed.toggle() }
-            }
+            flip()
         } label: {
-            ZStack {
-                face(isAnswer: false)
-                    .opacity(isRevealed ? 0 : 1)
-                face(isAnswer: true)
-                    .opacity(isRevealed ? 1 : 0)
-                    .rotation3DEffect(.degrees(reduceMotion ? 0 : 180), axis: (x: 0, y: 1, z: 0))
-            }
-            .rotation3DEffect(
-                .degrees(isRevealed && !reduceMotion ? 180 : 0),
-                axis: (x: 0, y: 1, z: 0)
-            )
+            face(isAnswer: isRevealed)
+                .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -677,19 +816,34 @@ private struct FlipStudyCard: View {
         .accessibilityHint(isRevealed ? "Shows the question again" : "Reveals the answer")
     }
 
+    /// Turns the card edge-on, swaps the face, then turns it back, so a
+    /// mirrored face is never visible mid-flip.
+    private func flip() {
+        guard !reduceMotion else {
+            isRevealed.toggle()
+            return
+        }
+        withAnimation(.easeIn(duration: 0.16)) {
+            angle = 90
+        } completion: {
+            isRevealed.toggle()
+            angle = -90
+            withAnimation(.easeOut(duration: 0.2)) { angle = 0 }
+        }
+    }
+
     private func face(isAnswer: Bool) -> some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
             HStack {
                 Text(isAnswer ? "Answer" : "Question")
                     .font(.caption.weight(.semibold))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
+                    .textCase(nil)
                 Spacer()
                 Text("\(position) / \(total)")
                     .font(.caption.weight(.medium))
                     .monospacedDigit()
             }
-            .foregroundStyle(isAnswer ? Color.white.opacity(0.85) : ViaColors.mutedInk)
+            .foregroundStyle(isAnswer ? Color.white.opacity(0.85) : ViaColors.mutedText)
 
             Text(isAnswer ? card.answer : card.question)
                 .font(.system(.title3, design: .serif))
@@ -768,7 +922,7 @@ struct StudySourcesList: View {
             }
             Spacer(minLength: 0)
             if isLink {
-                Image(systemName: "arrow.up.right")
+                Image(systemName: "doc.text")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
@@ -779,32 +933,38 @@ struct StudySourcesList: View {
     }
 }
 
-/// Scripture passages with a short orientation for each.
+/// Scripture passages with a short orientation for each, side by side. Each
+/// card opens Lectio Divina, so a passage can be prayed and not only read.
 struct ScripturePassageList: View {
     let passages: [ScripturePassage]
     var tint: Color = ViaColors.accent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+        HorizontalShelf {
             ForEach(passages) { passage in
-                HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                    Rectangle()
-                        .fill(tint)
-                        .frame(width: 2)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
+                NavigationLink {
+                    GuidedPrayerView(guide: .lectio, theme: .scripture)
+                } label: {
+                    ShelfCard(width: 220, tint: tint) {
                         Text(passage.reference)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(tint)
                         Text(passage.title)
-                            .font(.body.weight(.semibold))
+                            .font(.system(.headline, design: .serif))
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
                         Text(passage.note)
-                            .font(.subheadline)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
+                        Label("Pray with it", systemImage: "text.book.closed")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(tint)
                     }
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens Lectio Divina")
             }
         }
     }
@@ -902,48 +1062,36 @@ struct SuggestedPracticeList: View {
 
 /// A tappable row with a tinted symbol, used for links within a theme.
 struct FormationLinkRow: View {
-    let title: String
-    var detail: String?
+    let title: LocalizedStringResource
+    var detail: LocalizedStringResource?
     let symbol: String
     var tint: Color = ViaColors.accent
-    var trailing: String?
+    var trailing: LocalizedStringResource?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: ViaSpacing.medium) {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(tint)
-                .frame(width: 40, height: 40)
-                .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: ViaRadius.small - 2))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail {
-                    Text(detail)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // The icon, badge, and chevron on a line of their own, so the
+                // title has the full width and never breaks mid-word.
+                VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                    HStack(spacing: ViaSpacing.medium) {
+                        icon
+                        Spacer(minLength: 0)
+                        accessories
+                    }
+                    labels
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: ViaSpacing.medium) {
+                    icon
+                    labels
+                    Spacer(minLength: 0)
+                    accessories
                 }
             }
-
-            Spacer(minLength: 0)
-
-            if let trailing {
-                Text(trailing)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(tint)
-            }
-
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
         .padding(ViaSpacing.medium)
         .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
@@ -953,5 +1101,46 @@ struct FormationLinkRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var icon: some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.medium))
+            .foregroundStyle(tint)
+            .frame(width: 40, height: 40)
+            .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: ViaRadius.small - 2))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityHidden(true)
+    }
+
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var accessories: some View {
+        if let trailing {
+            Text(trailing)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+                .fixedSize()
+        }
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
     }
 }

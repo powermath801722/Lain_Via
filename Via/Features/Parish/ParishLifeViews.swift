@@ -18,7 +18,7 @@ struct ParishEventRow: View {
             VStack(spacing: 0) {
                 Text(event.startsAt.formatted(.dateTime.month(.abbreviated)))
                     .font(.caption2.weight(.bold))
-                    .textCase(.uppercase)
+                    .textCase(nil)
                 Text(event.startsAt.formatted(.dateTime.day()))
                     .font(.system(.title3, design: .serif).weight(.semibold))
             }
@@ -78,20 +78,17 @@ struct ParishEventDetailView: View {
             }
 
             Section {
-                VerificationBadge(level: event.verification, showsExplanation: true)
-            }
-
-            Section {
                 ShareLink(
                     item: "\(event.title)\n\(event.startsAt.formatted(date: .complete, time: .shortened))\n\(event.location)",
                     subject: Text(event.title)
                 ) {
-                    Label("Share this event", systemImage: "square.and.arrow.up")
+                    Label("Share with a friend", systemImage: "square.and.arrow.up")
                 }
             } footer: {
-                Text("Illustrative event for the prototype. Confirm details with the parish.")
+                VerificationBadge(level: event.verification)
             }
         }
+        .viaListBackground()
         .navigationTitle("Event")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -192,45 +189,117 @@ struct ParishSearchView: View {
 
     @State private var place = ""
     @State private var scope: ParishSearchScope = .city
+    @State private var continent: ParishContinent = .northAmerica
+    /// Nil searches the whole continent.
+    @State private var country: ParishCountry?
     @State private var results: [ParishSearchResult] = []
     @State private var isSearching = false
     @State private var message: String?
+    @State private var searchTask: Task<Void, Never>?
+    @State private var mapPosition: MapCameraPosition = .automatic
     @FocusState private var isEditing: Bool
+
+    private var canSearch: Bool {
+        scope.isChosenFromMenus || !place.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Pins for every result that has a location.
+    private var mappedResults: [(result: ParishSearchResult, coordinate: CLLocationCoordinate2D)] {
+        results.compactMap { result in
+            guard let latitude = result.reference.latitude, let longitude = result.reference.longitude else { return nil }
+            return (result, CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+        }
+    }
 
     var body: some View {
         List {
+            // An Apple Map that fills with a pin for every church found.
             Section {
-                Picker("Search within", selection: $scope) {
+                Map(position: $mapPosition) {
+                    ForEach(mappedResults, id: \.result.id) { entry in
+                        Marker(entry.result.reference.name, systemImage: "building.columns", coordinate: entry.coordinate)
+                            .tint(entry.result.likelihood == .catholic ? ViaColors.forest : ViaColors.warning)
+                    }
+                }
+                .mapControls {
+                    MapCompass()
+                    MapScaleView()
+                }
+                .frame(height: 240)
+                .overlay {
+                    if isSearching {
+                        ProgressView("Searching Apple Maps…")
+                            .padding(ViaSpacing.medium)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+            }
+
+            Section {
+                // How big a place — a dropdown, so all eight fit without the
+                // row scrolling sideways.
+                Picker(selection: $scope) {
                     ForEach(ParishSearchScope.allCases) { scope in
-                        Text(scope.title).tag(scope)
+                        Label(scope.title, systemImage: scope.symbolName).tag(scope)
                     }
-                }
-                .pickerStyle(.segmented)
-
-                HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(scope.prompt, text: $place)
-                        .focused($isEditing)
-                        .submitLabel(.search)
-                        .onSubmit(search)
-                        .autocorrectionDisabled()
-                }
-
-                Button {
-                    search()
                 } label: {
+                    Label("Search by", systemImage: scope.symbolName)
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("parishSearch.scope")
+
+                if scope.isChosenFromMenus {
+                    Picker(selection: $continent) {
+                        ForEach(ParishContinent.allCases) { continent in
+                            Text(continent.title).tag(continent)
+                        }
+                    } label: {
+                        Label("Continent", systemImage: "globe")
+                    }
+                    .pickerStyle(.menu)
+
+                    Picker(selection: $country) {
+                        Text("All of \(continent.title)").tag(ParishCountry?.none)
+                        ForEach(continent.countries) { country in
+                            Text(country.name).tag(ParishCountry?.some(country))
+                        }
+                    } label: {
+                        Label("Country", systemImage: "flag")
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("parishSearch.country")
+                } else {
                     HStack {
-                        Label("Find Catholic churches", systemImage: "building.columns")
-                        Spacer()
-                        if isSearching { ProgressView() }
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField(scope.prompt, text: $place)
+                            .focused($isEditing)
+                            .submitLabel(.search)
+                            .onSubmit(search)
+                            .autocorrectionDisabled()
+                        if !place.isEmpty {
+                            Button("Clear", systemImage: "xmark.circle.fill") { place = "" }
+                                .labelStyle(.iconOnly)
+                                .foregroundStyle(.secondary)
+                                .buttonStyle(.borderless)
+                        }
                     }
                 }
-                .disabled(place.trimmingCharacters(in: .whitespaces).isEmpty || isSearching)
+
+                Button(action: search) {
+                    Label(isSearching ? "Searching…" : "Find Catholic churches", systemImage: "building.columns")
+                        .font(.body.weight(.semibold))
+                }
+                .disabled(!canSearch)
+                .accessibilityIdentifier("parishSearch.search")
             } header: {
                 Text("Anywhere in the world")
             } footer: {
-                Text("Searches Apple Maps in the local language — iglesia, église, chiesa, Kirche, kościół — within about \(Measurement(value: scope.radiusMeters / 1_000, unit: UnitLength.kilometers).formatted(.measurement(width: .abbreviated, usage: .road))).")
+                Text(scope.isChosenFromMenus
+                     ? "Pick a country to see its churches and cathedrals, or a whole continent for its great cathedrals and basilicas."
+                     : "Searches Apple Maps in the local language, so iglesias, églises, and chiese are found too.")
             }
+            .onChange(of: continent) { country = nil }
 
             if let message {
                 Section {
@@ -243,7 +312,7 @@ struct ParishSearchView: View {
                 Section("\(results.count) places found") {
                     ForEach(results) { result in
                         NavigationLink {
-                            ParishListingDetailView(environment: environment, reference: result.reference, likelihood: result.likelihood)
+                            ParishListingDetailView(environment: environment, reference: result.reference, likelihood: result.likelihood, evidence: result.evidence)
                         } label: {
                             resultRow(result)
                         }
@@ -255,7 +324,7 @@ struct ParishSearchView: View {
                 ForEach(ParishDirectoryLinks.all) { link in
                     Link(destination: link.url) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Label(link.title, systemImage: "arrow.up.right.square")
+                            Label(link.title, systemImage: "globe")
                                 .font(.body.weight(.medium))
                             Text(link.detail)
                                 .font(.footnote)
@@ -281,7 +350,7 @@ struct ParishSearchView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             HStack(spacing: ViaSpacing.small) {
-                likelihoodBadge(result.likelihood)
+                likelihoodBadge(result.likelihood, evidence: result.evidence)
                 if let distance = result.distanceMeters {
                     Text(Measurement(value: distance / 1_000, unit: UnitLength.kilometers)
                         .formatted(.measurement(width: .abbreviated, usage: .road)))
@@ -293,23 +362,40 @@ struct ParishSearchView: View {
     }
 
     private func search() {
+        guard canSearch else { return }
         isEditing = false
-        isSearching = true
+        // A new search always replaces the one in progress, and the old
+        // results go at once so they are never shown under the new place.
+        searchTask?.cancel()
+        results = []
         message = nil
-        let place = place
-        let scope = scope
-        Task {
+        isSearching = true
+
+        let target: ParishSearchTarget = switch (scope.isChosenFromMenus, country) {
+        case (true, let country?): .country(country)
+        case (true, nil): .continent(continent)
+        case (false, _): .place(place, scope)
+        }
+
+        searchTask = Task {
             do {
-                results = try await ParishSearchService.search(place: place, scope: scope)
-                if results.isEmpty {
-                    message = "No churches found there. Try a wider scope, or use an official directory below."
+                let found = try await ParishSearchService.search(target)
+                guard !Task.isCancelled else { return }
+                results = found
+                mapPosition = .automatic
+                if found.isEmpty {
+                    message = "No churches found there. Try a bigger area, or use an official directory below."
                 }
             } catch {
+                let error = error as? ParishSearchError ?? .searchFailed
+                // A replaced search leaves the screen to its replacement.
+                guard error != .cancelled, !Task.isCancelled else { return }
                 results = []
                 message = switch error {
                 case .emptyPlace: "Type a place to search."
-                case .placeNotFound: "Apple Maps could not find that place. Check the spelling or add the country."
+                case .placeNotFound: "Apple Maps couldn’t find that place. Check the spelling or add the country."
                 case .searchFailed: "Search is unavailable right now. Check your connection and try again."
+                case .cancelled: nil
                 }
             }
             isSearching = false
@@ -317,15 +403,22 @@ struct ParishSearchView: View {
     }
 }
 
-func likelihoodBadge(_ likelihood: CatholicListingFilter.Likelihood) -> some View {
+/// "Catholic church" for every confirmed Catholic church, parish, basilica, or
+/// cathedral, with what confirmed it for VoiceOver and on long press.
+func likelihoodBadge(
+    _ likelihood: CatholicListingFilter.Likelihood,
+    evidence: CatholicListingFilter.Evidence? = nil
+) -> some View {
     let (title, symbol, color): (String, String, Color) = switch likelihood {
-    case .namedCatholic: ("Named Catholic", "checkmark.circle", ViaColors.success)
-    case .unconfirmed: ("Not confirmed Catholic", "questionmark.circle", ViaColors.warning)
+    case .catholic: ("Catholic church", "checkmark.seal.fill", ViaColors.success)
+    case .unconfirmed: ("Not yet confirmed Catholic", "questionmark.circle", ViaColors.warning)
     case .excluded: ("Other denomination", "xmark.circle", ViaColors.danger)
     }
     return Label(title, systemImage: symbol)
         .font(.caption.weight(.semibold))
         .foregroundStyle(color)
+        .help(evidence?.note ?? title)
+        .accessibilityLabel(evidence.map { "\(title). \($0.note)" } ?? title)
 }
 
 /// A live listing: map, contact, and the choice to make it home or visit.
@@ -333,6 +426,7 @@ struct ParishListingDetailView: View {
     let environment: AppEnvironment
     let reference: ParishReference
     var likelihood: CatholicListingFilter.Likelihood?
+    var evidence: CatholicListingFilter.Evidence?
 
     @Environment(\.dismiss) private var dismiss
     @State private var didChoose: String?
@@ -357,7 +451,7 @@ struct ParishListingDetailView: View {
                     if let address = reference.address {
                         Text(address).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    if let likelihood { likelihoodBadge(likelihood) }
+                    if let likelihood { likelihoodBadge(likelihood, evidence: evidence) }
                 }
                 .padding(.vertical, ViaSpacing.xSmall)
             }
@@ -368,7 +462,7 @@ struct ParishListingDetailView: View {
                     Link(destination: url) { Label(phone, systemImage: "phone") }
                 }
                 if let website = reference.website {
-                    Link(destination: website) { Label(website.host() ?? "Website", systemImage: "safari") }
+                    Link(destination: website) { Label(website.host() ?? "Website", systemImage: "globe") }
                 }
                 if let latitude = reference.latitude, let longitude = reference.longitude,
                    let url = URL(string: "https://maps.apple.com/?daddr=\(latitude),\(longitude)") {
@@ -399,18 +493,18 @@ struct ParishListingDetailView: View {
                         .foregroundStyle(ViaColors.success)
                 }
             } header: {
-                Text("Use in Via")
+                Text("Choose this parish")
             } footer: {
-                Text("This changes what Via shows you. It is not a record of membership, and the parish is not told.")
+                Text("The parish isn’t notified.")
             }
 
             Section {
-                Text(reference.source.displayLabel).font(.footnote.weight(.semibold))
+                Label(reference.source.displayLabel, systemImage: "map")
+                    .font(.footnote.weight(.semibold))
                 Text(reference.source.explanation).viaDisclosure()
-                VerificationBadge(level: reference.verification, showsExplanation: true)
             }
         }
-        .navigationTitle("Listing")
+        .navigationTitle("Parish")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -418,6 +512,61 @@ struct ParishListingDetailView: View {
         environment.perform {
             try environment.parishStore.cache(reference)
             try action()
+        }
+    }
+}
+
+// MARK: - Volunteer programs
+
+/// Every Catholic organization in the directory that welcomes volunteers,
+/// grouped by how much of a life the service asks.
+struct VolunteerProgramsView: View {
+    static var programs: [CatholicOrganization] {
+        OrganizationDirectory.all.filter { $0.engagement.contains(.volunteer) || $0.engagement.contains(.serveAbroad) }
+    }
+
+    private var nearHome: [CatholicOrganization] {
+        Self.programs.filter { $0.engagement.contains(.volunteer) && !$0.engagement.contains(.serveAbroad) }
+    }
+
+    private var longTerm: [CatholicOrganization] {
+        Self.programs.filter { $0.engagement.contains(.serveAbroad) }
+    }
+
+    var body: some View {
+        FormationPage(title: "Volunteer") {
+            FormationDetailHeader(
+                theme: .charity,
+                eyebrow: "Serve",
+                title: "Catholic volunteer programs",
+                subtitle: "The works of mercy, with others who share the faith.",
+                symbol: "hands.sparkles"
+            )
+
+            StudyBlock(eyebrow: "An hour or a weekend", title: "Serve where you live", tint: FormationTheme.charity.tint) {
+                rows(nearHome)
+            }
+
+            StudyBlock(eyebrow: "A year or more", title: "Give a season of your life", tint: FormationTheme.mission.tint) {
+                rows(longTerm)
+            }
+
+            Text(OrganizationDirectory.disclosure).viaDisclosure()
+        }
+        .environment(\.formationTopic, .charity)
+    }
+
+    private func rows(_ organizations: [CatholicOrganization]) -> some View {
+        VStack(spacing: ViaSpacing.small) {
+            ForEach(organizations) { organization in
+                let theme: FormationTheme = organization.area == .charity ? .charity : .mission
+                NavigationLink {
+                    OrganizationDetailView(organization: organization, theme: theme)
+                } label: {
+                    OrganizationRow(organization: organization, tint: theme.tint)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

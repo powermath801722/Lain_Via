@@ -10,7 +10,7 @@
 
 import Foundation
 import Testing
-@testable import Lain_Via_Catholic_App_Design_2026
+@testable import Via
 
 // MARK: - Charter Principle 1 · Grace is not a score
 

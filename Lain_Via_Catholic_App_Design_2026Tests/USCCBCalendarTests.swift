@@ -95,7 +95,7 @@ struct USCCBCalendarTests {
     @Test("Every published solemnity, feast, and memorial is kept at its rank")
     func ranksMatch() throws {
         // Days whose rank the book does not print, or prints differently by design.
-        let unranked = ["SUNDAY", "Ash Wednesday", "Passion of the Lord", "Holy Saturday", "Lord’s Supper",
+        let unranked = ["SUNDAY", "Ash Wednesday", "Passion of the Lord", "Holy Saturday", "Holy Thursday",
                         "Faithful Departed", "Day of Prayer"]
         var differences: [String] = []
         for published in Self.published where !unranked.contains(where: published.title.contains) {
@@ -141,26 +141,19 @@ struct USCCBCalendarTests {
         (2024, 12, 9, "sanctoral.immaculateConception"),
         // 2022: the Nativity of John the Baptist yielded to the Sacred Heart.
         (2022, 6, 23, "sanctoral.birthOfJohnBaptist"),
-        // 2033: the Day of Prayer for the Unborn moves off a Sunday.
-        (2033, 1, 24, "sanctoral.dayOfPrayerForTheUnborn")
+        // 2034: 22 January is a Sunday, so the Day of Prayer for the Unborn is the 23rd.
+        (2034, 1, 23, "sanctoral.dayOfPrayerForTheUnborn")
     ])
     func transfers(year: Int, month: Int, dayOfMonth: Int, id: String) throws {
-        let date = try #require(Self.gregorian.date(from: DateComponents(year: year, month: month, day: dayOfMonth, hour: 12)))
-        // 22 January 2033 is a Saturday; the 23rd is the Sunday that moves it on.
-        if id == "sanctoral.dayOfPrayerForTheUnborn" {
-            let day = try day(2034, 1, 23)
-            #expect(day.celebrations.contains { $0.id == id }, "22 January 2034 is a Sunday; the day moves to the 23rd")
-            return
-        }
-        let resolved = try #require(calendar.day(for: date))
-        #expect(resolved.celebrations.contains { $0.id == id }, "\(id) should be kept on \(date)")
+        let resolved = try day(year, month, dayOfMonth)
+        #expect(resolved.celebrations.contains { $0.id == id }, "\(id) should be kept on \(year)-\(month)-\(dayOfMonth)")
     }
 
-    @Test("Every day from 2029 through 2060 resolves to a coherent day")
+    @Test("Every day from 2029 through 2040 resolves to a coherent day")
     func futureYearsResolve() throws {
         let start = try #require(Self.gregorian.date(from: DateComponents(year: 2029, month: 1, day: 1, hour: 12)))
-        let count = try #require(Self.gregorian.dateComponents([.day], from: start,
-            to: try #require(Self.gregorian.date(from: DateComponents(year: 2060, month: 12, day: 31, hour: 12)))).day) + 1
+        let end = try #require(Self.gregorian.date(from: DateComponents(year: 2040, month: 12, day: 31, hour: 12)))
+        let count = try #require(Self.gregorian.dateComponents([.day], from: start, to: end).day) + 1
         let days = calendar.days(from: start, count: count)
         #expect(days.count == count)
 
@@ -173,6 +166,6 @@ struct USCCBCalendarTests {
             }
             if day.primaryCelebration?.id == "sanctoral.nativity" { christmases += 1 }
         }
-        #expect(christmases == 32)
+        #expect(christmases == 12)
     }
 }

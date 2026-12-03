@@ -10,114 +10,38 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var environment: AppEnvironment
-    let onEnterMassMode: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
+    /// Pushed from the More tab, which owns the navigation stack.
     var body: some View {
-        NavigationStack {
-            List {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Section {
-                        statusCard
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                    }
-                    ForEach(SettingsSection.allCases) { section in
+        List {
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                ForEach(SettingsSection.allCases) { section in
+                    if !section.panes.isEmpty {
                         Section(section.title) {
                             ForEach(section.panes) { pane in
                                 paneLink(pane)
                             }
                         }
                     }
+                }
+            } else {
+                let results = SettingsPane.search(query)
+                if results.isEmpty {
+                    ContentUnavailableView.search(text: query)
                 } else {
-                    let results = SettingsPane.search(query)
-                    if results.isEmpty {
-                        ContentUnavailableView.search(text: query)
-                    } else {
-                        ForEach(results) { pane in
-                            paneLink(pane)
-                        }
+                    ForEach(results) { pane in
+                        paneLink(pane)
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Search settings")
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
         }
-        .environment(environment)
-    }
-
-    // MARK: - Status
-
-    private var statusCard: some View {
-        let profile = (try? environment.accountStore.profile()) ?? nil
-        let isQuiet = (try? environment.parishStore.isQuietModeEnabled()) ?? false
-        let preferences = (try? environment.parishStore.reflectionPreferences()) ?? .default
-        let parish = (try? environment.parishStore.activeParish(at: Date())) ?? nil
-        let day = environment.liturgicalCalendar.day(for: Date())
-
-        return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            NavigationLink {
-                AccountSettingsView(environment: environment)
-            } label: {
-                HStack(spacing: ViaSpacing.medium) {
-                    if let profile {
-                        ProfileAvatar(profile: profile, size: 52)
-                    } else {
-                        ViaIcon(variant: .standard)
-                            .frame(width: 52, height: 52)
-                            .clipShape(Circle())
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(profile.map { "Peace be with you, \($0.displayName.split(separator: " ").first.map(String.init) ?? $0.displayName)" } ?? "Peace be with you")
-                            .font(.system(.title3, design: .serif))
-                            .foregroundStyle(ViaColors.onEmphasisSurface)
-                        Text(day.map { "\($0.season.title) · \($0.color.title)" } ?? "Via")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(ViaColors.onEmphasisSurface.opacity(0.8))
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(ViaColors.onEmphasisSurface.opacity(0.6))
-                }
-            }
-            .buttonStyle(.plain)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: ViaSpacing.small) {
-                    statusChip(isQuiet ? "Quiet Mode on" : "Quiet Mode off", symbol: "speaker.slash")
-                    statusChip(preferences.recordsVirtuePoints ? "Virtue Points on" : "Virtue Points off", symbol: "leaf")
-                    statusChip(parish?.name ?? "No home parish", symbol: "building.2")
-                    statusChip(environment.transfersSolemnitiesToSunday ? "Sunday transfers" : "Universal calendar", symbol: "calendar")
-                }
-            }
-        }
-        .padding(ViaSpacing.large)
-        .background(ViaColors.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            LatinCross(thickness: 0.3, transomPosition: 0.33)
-                .fill(ViaColors.brass.opacity(0.5))
-                .frame(width: 12, height: 18)
-                .padding(ViaSpacing.medium)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func statusChip(_ text: String, symbol: String) -> some View {
-        Label(text, systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(ViaColors.onEmphasisSurface)
-            .padding(.horizontal, ViaSpacing.medium)
-            .padding(.vertical, ViaSpacing.xSmall + 2)
-            .background(ViaColors.onEmphasisSurface.opacity(0.14), in: Capsule())
+        // At the top, so the floating tab bar never covers the field.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search settings")
+        .viaListBackground()
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Panes
@@ -126,27 +50,23 @@ struct SettingsView: View {
         NavigationLink {
             destination(for: pane)
         } label: {
-            HStack(spacing: ViaSpacing.medium) {
-                Image(systemName: pane.symbolName)
-                    .foregroundStyle(ViaColors.onAccent)
-                    .frame(width: 30, height: 30)
-                    .background(tint(for: pane), in: RoundedRectangle(cornerRadius: 7))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pane.title)
-                    Text(pane.subtitle).font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            // A title alone, as in iOS Settings; search still matches the
+            // subtitle and keywords.
+            SettingsRowLabel(title: .verbatim(pane.title), symbol: pane.symbolName, tint: tint(for: pane))
         }
     }
 
     private func tint(for pane: SettingsPane) -> Color {
         switch pane {
         case .account: ViaColors.accent
+        case .language: FormationTheme.mission.tint
+        case .display: ViaColors.brass
         case .practice: FormationTheme.virtue.tint
         case .worship: FormationTheme.prayer.tint
         case .calendar: FormationTheme.scripture.tint
-        case .parish: FormationTheme.mission.tint
         case .privacy: ViaColors.success
+        case .testing: ViaColors.terracotta
+        case .review: ViaColors.brass
         case .about: ViaColors.mutedInk
         }
     }
@@ -155,11 +75,14 @@ struct SettingsView: View {
     private func destination(for pane: SettingsPane) -> some View {
         switch pane {
         case .account: AccountSettingsView(environment: environment)
+        case .language: LanguageSettingsView()
+        case .display: DisplaySettingsView()
         case .practice: PracticeSettingsView(environment: environment)
-        case .worship: WorshipSettingsView(environment: environment, onEnterMassMode: onEnterMassMode)
+        case .worship: WorshipSettingsView(environment: environment)
         case .calendar: CalendarSettingsView(environment: environment)
-        case .parish: ParishSettingsView(environment: environment)
         case .privacy: PrivacySettingsView(environment: environment)
+        case .testing: PrototypeTestingView(environment: environment)
+        case .review: ContentReviewView()
         case .about: AboutSettingsView()
         }
     }
@@ -177,7 +100,7 @@ struct PracticeSettingsView: View {
     var body: some View {
         List {
             Section {
-                Toggle("Record Virtue Points", isOn: binding(\.recordsVirtuePoints))
+                Toggle("Count Virtue Points", isOn: binding(\.recordsVirtuePoints))
                     .tint(ViaColors.accent)
                 if preferences.recordsVirtuePoints {
                     Toggle("Show streaks", isOn: binding(\.showsStreaks))
@@ -186,36 +109,13 @@ struct PracticeSettingsView: View {
             } header: {
                 Text("Reflection")
             } footer: {
-                Text("""
-                    Off by default. With them on, chosen practices and completed prayer \
-                    or study each record one point — never more for one than another, \
-                    and never for sacraments, Mass, or giving. \(VirtuePointPolicy.disclosure)
-                    """)
+                // A footer, not a row of its own, so it never looks tappable.
+                Text("One point for each practice, prayer, or study you finish. Never for the sacraments, Mass, or giving. Miss a day? Simply begin again.")
             }
 
-            Section("See your practice") {
-                NavigationLink {
-                    ImpactView(environment: environment)
-                } label: {
-                    Label("Your Impact", systemImage: "chart.bar.doc.horizontal")
-                }
-                NavigationLink {
-                    PracticeSuggestionsView()
-                } label: {
-                    Label("Suggestions from Learn", systemImage: "lightbulb")
-                }
-                NavigationLink {
-                    JournalView(environment: environment)
-                } label: {
-                    Label("Journal", systemImage: "book.closed")
-                }
-            }
-
-            Section {
-                Text("A missed day costs nothing. Via never sends catch-up prompts, and never treats a streak as a measure of faith.")
-                    .viaDisclosure()
-            }
+            PrayerRemindersSection()
         }
+        .viaListBackground()
         .navigationTitle("Practice and reflection")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -234,150 +134,165 @@ struct PracticeSettingsView: View {
 
 // MARK: - Worship
 
+/// Quiet Mode and Mass Mode, as list sections. The More tab shows them
+/// directly; `WorshipSettingsView` wraps the same sections for Settings search.
+struct QuietAndMassModeSections: View {
+    @Bindable var environment: AppEnvironment
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $environment.isQuietModeEnabled) {
+                SettingsRowLabel(title: "Quiet Mode", symbol: "speaker.slash", tint: FormationTheme.prayer.tint)
+            }
+            .tint(ViaColors.accent)
+
+            Button {
+                environment.isMassModePresented = true
+            } label: {
+                SettingsRowLabel(title: "Mass Mode", symbol: "moon.stars", tint: ViaColors.ink)
+            }
+        } header: {
+            Text("Quiet Mode & Mass Mode")
+        } footer: {
+            Text("Quiet Mode hides appeals and offers. Mass Mode keeps the screen still during Mass.")
+        }
+    }
+}
+
 struct WorshipSettingsView: View {
     let environment: AppEnvironment
-    let onEnterMassMode: () -> Void
-
-    private var isQuiet: Bool {
-        (try? environment.parishStore.isQuietModeEnabled()) ?? false
-    }
 
     var body: some View {
         List {
-            Section {
-                Button {
-                    onEnterMassMode()
-                } label: {
-                    Label("Enter Mass Mode", systemImage: "moon.stars")
-                }
-            } footer: {
-                Text("A minimal screen for the duration of Mass: no prompts, no points, no promotions. Via never turns it on by itself.")
-            }
-
-            Section {
-                Toggle(isOn: Binding(
-                    get: { isQuiet },
-                    set: { enabled in
-                        environment.perform { try environment.parishStore.setQuietModeEnabled(enabled) }
-                    }
-                )) {
-                    Label("Quiet Mode", systemImage: "speaker.slash")
-                }
-                .tint(ViaColors.accent)
-            } header: {
-                Text("A quieter Via")
-            } footer: {
-                Text("""
-                    Removes promotional content and funding appeals from Home and \
-                    hides premium formation. Use it for prayer, retreat, or any time \
-                    you want less from the app.
-                    """)
-            }
-
-            Section {
-                Text("""
-                    Via never turns Quiet Mode or Mass Mode on by itself, and never \
-                    uses your location to guess whether you are at Mass.
-                    """)
-                .viaDisclosure()
-            }
+            QuietAndMassModeSections(environment: environment)
         }
-        .navigationTitle("Mass Mode and Quiet Mode")
+        .viaListBackground()
+        .navigationTitle("Quiet Mode & Mass Mode")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 // MARK: - Calendar
 
-struct CalendarSettingsView: View {
+/// Following another country's calendar for a while: a trip, a holy day
+/// kept abroad.
+struct CalendarVisitSection: View {
     @Bindable var environment: AppEnvironment
+
+    private var visitBinding: Binding<String> {
+        Binding(
+            get: { environment.visitingCalendarID ?? environment.nationalCalendarID },
+            set: { id in
+                environment.visitingCalendarID = id == environment.nationalCalendarID ? nil : id
+                if environment.visitingUntil == nil {
+                    environment.visitingUntil = Calendar.current.date(byAdding: .day, value: 7, to: Date())
+                }
+            }
+        )
+    }
+
+    private var untilBinding: Binding<Date> {
+        Binding(
+            get: { environment.visitingUntil ?? Date() },
+            set: { environment.visitingUntil = $0 }
+        )
+    }
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                NationalCalendarPicker(title: "Visiting", selection: visitBinding)
+            } label: {
+                LabeledContent("Visiting", value: environment.activeVisitCalendar?.name ?? String(localized: "Not traveling"))
+            }
+            .accessibilityIdentifier("settings.visiting")
+            if environment.activeVisitCalendar != nil {
+                DatePicker("Until", selection: untilBinding, in: Date()..., displayedComponents: .date)
+                Button("End the visit", role: .destructive) { environment.endCalendarVisit() }
+            }
+        } header: {
+            Text("Traveling")
+        } footer: {
+            Text("While you’re away, Via follows the calendar where you’ll go to Mass, and switches back to yours when the visit ends.")
+        }
+    }
+}
+
+struct CalendarSettingsView: View {
+    /// Where a calendar's days come from, in one line.
+    static func sourceLine(for calendar: NationalCalendar) -> String {
+        switch calendar.id {
+        case NationalCalendar.unitedStates.id:
+            String(localized: "Checked day by day against the USCCB’s calendar.")
+        case "CA":
+            String(localized: "Checked against the Canadian Missal. From GCatholic.org.")
+        case NationalCalendar.general.id:
+            String(localized: "The calendar of the whole Church.")
+        default:
+            String(localized: "From GCatholic.org, awaiting a check against the bishops’ own calendar. Not sure? Ask your parish.")
+        }
+    }
+
+    @Bindable var environment: AppEnvironment
+    @AppStorage(SeasonalArtwork.settingKey) private var showsSeasonalArtwork = true
 
     var body: some View {
         List {
             Section {
-                Toggle(isOn: $environment.transfersSolemnitiesToSunday) {
+                NavigationLink {
+                    NationalCalendarPicker(title: "Your country", selection: $environment.nationalCalendarID)
+                } label: {
+                    LabeledContent("Country", value: environment.homeCalendar.name)
+                }
+                .accessibilityIdentifier("settings.country")
+                if environment.homeCalendar.id == NationalCalendar.unitedStates.id {
+                    Toggle(isOn: $environment.transfersSolemnitiesToSunday) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Move solemnities to Sunday")
+                            Text("Epiphany, Ascension, and Corpus Christi")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(ViaColors.accent)
+                }
+            } header: {
+                Text("Your bishops’ conference")
+            } footer: {
+                Text(CalendarSettingsView.sourceLine(for: environment.homeCalendar))
+            }
+
+            CalendarVisitSection(environment: environment)
+
+            Section {
+                Toggle(isOn: $environment.matchesAppIconToDay) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Move solemnities to Sunday")
-                        Text("Epiphany, Ascension, and Corpus Christi")
+                        Text("Match the Home Screen icon to the day")
+                        Text("Changes with the season")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .tint(ViaColors.accent)
+                Toggle(isOn: $showsSeasonalArtwork) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Seasonal drawings")
+                        Text("A faint drawing for each season")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(ViaColors.accent)
             } header: {
-                Text("Your bishops’ conference")
+                Text("Appearance")
             } footer: {
-                Text("As in most of the United States. Via never guesses this from your device’s region — check your diocese.")
-            }
-
-            Section("Explore") {
-                NavigationLink {
-                    LiturgicalCalendarView(environment: environment)
-                } label: {
-                    Label("Liturgical calendar", systemImage: "calendar")
-                }
-                NavigationLink {
-                    CloudOfWitnessesView()
-                } label: {
-                    Label("Cloud of Witnesses", systemImage: "person.3.sequence")
-                }
+                Text("iOS shows a short notice when the icon changes.")
             }
         }
+        .viaListBackground()
         .navigationTitle("Liturgical calendar")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// MARK: - Parish
-
-struct ParishSettingsView: View {
-    let environment: AppEnvironment
-
-    @State private var isChoosingContext = false
-
-    private var context: ActiveParishContext {
-        (try? environment.parishStore.activeContext(at: Date())) ?? .none
-    }
-
-    private var parish: ParishReference? {
-        (try? environment.parishStore.activeParish(at: Date())) ?? nil
-    }
-
-    var body: some View {
-        List {
-            Section {
-                LabeledContent("Showing", value: parish?.name ?? "No parish chosen")
-                switch context {
-                case .visiting(_, let visit):
-                    LabeledContent("Visit ends", value: visit.endsAt.formatted(date: .abbreviated, time: .shortened))
-                    Button("Return to my home parish") {
-                        environment.perform { try environment.parishStore.endVisit() }
-                    }
-                case .home:
-                    LabeledContent("Context", value: "Home parish")
-                case .none:
-                    EmptyView()
-                }
-                Button("Change parish context") { isChoosingContext = true }
-            } header: {
-                Text("Current context")
-            } footer: {
-                Text("This changes what Via shows you. It is not a record of membership, and no parish is told.")
-            }
-
-            Section("Find") {
-                NavigationLink {
-                    ParishSearchView(environment: environment)
-                } label: {
-                    Label("Search for a parish worldwide", systemImage: "globe.europe.africa")
-                }
-            }
-        }
-        .navigationTitle("Parish")
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $isChoosingContext) {
-            ParishContextSheet(environment: environment)
-        }
     }
 }
 
@@ -391,16 +306,21 @@ struct PrivacySettingsView: View {
 
     var body: some View {
         List {
-            Section("What stays on this device") {
+            Section {
                 ForEach([
                     ("checkmark.circle", "Your rule of life and practice records"),
                     ("book.closed", "Your journal and saint reflections"),
                     ("hands.and.sparkles", "Your prayer intentions"),
                     ("gift", "Gifts, service, and works of mercy you record"),
-                    ("person.crop.circle", "Your profile, if you made one")
+                    ("person.crop.circle", "Your profile, if you made one"),
+                    ("star", "Your patron saint, saved prayers, and reading plans")
                 ], id: \.1) { item in
                     Label(item.1, systemImage: item.0)
                 }
+            } header: {
+                Text("What stays on this device")
+            } footer: {
+                Text("Your prayers, journal, and giving stay yours. They’re never shared.")
             }
 
             Section {
@@ -408,12 +328,12 @@ struct PrivacySettingsView: View {
                     ShareLink(item: exportText, subject: Text("My Via data"), preview: SharePreview("My Via data")) {
                         Label("Share export", systemImage: "square.and.arrow.up")
                     }
-                    Text("\(exportText.count.formatted()) characters of JSON, ready to save or share.")
+                    Text("Ready to save or share.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     Button("Export my data", systemImage: "doc.text") {
-                        environment.perform { exportText = try environment.accountStore.exportJSON() }
+                        environment.perform { exportText = try environment.accountStore.exportJSON(additional: environment.memberStore.exportDictionary) }
                     }
                 }
                 Button("Delete all my data", systemImage: "trash", role: .destructive) {
@@ -422,20 +342,10 @@ struct PrivacySettingsView: View {
             } header: {
                 Text("Your data")
             } footer: {
-                Text("Export and deletion are never behind a subscription. Nothing is uploaded.")
-            }
-
-            Section {
-                Text("""
-                    Via does not share your prayer notes, reflections, intentions, or \
-                    giving with your parish, does not include them in analytics, and \
-                    does not send them to an AI service.
-                    """)
-                .viaDisclosure()
-            } header: {
-                Text("Privacy")
+                Text("Nothing is uploaded.")
             }
         }
+        .viaListBackground()
         .navigationTitle("Privacy and your data")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
@@ -498,7 +408,289 @@ struct AboutSettingsView: View {
                 }
             }
         }
+        .viaListBackground()
         .navigationTitle("About Via")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Prayer reminders
+
+/// Settings › Practice: a link to the reader's prayer reminders.
+struct PrayerRemindersSection: View {
+    var body: some View {
+        Section {
+            NavigationLink {
+                PrayerTimesView()
+            } label: {
+                Label("Prayer reminders", systemImage: "list.bullet.circle")
+            }
+        } footer: {
+            Text("Gentle reminders, at the times and on the days you choose.")
+        }
+    }
+}
+
+/// The reader's reminders to pray, set like reminders rather than alarms:
+/// what to pray, when, and how often — quietly, never with a sound.
+struct PrayerTimesView: View {
+    @State private var times: [PrayerTime] = PrayerReminders.times()
+    @State private var editing: PrayerTime?
+    @State private var isAdding = false
+    @State private var isDenied = false
+
+    var body: some View {
+        List {
+            if times.isEmpty {
+                ContentUnavailableView {
+                    Label("No reminders yet", systemImage: "list.bullet.circle")
+                } description: {
+                    Text("A quiet nudge to pray at the times that fit your day — before a shift, on the way home, or with a prayer of your own for someone you love.")
+                } actions: {
+                    Button("New reminder") { isAdding = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(ViaColors.accent)
+                }
+                .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach($times) { $time in
+                        row($time)
+                    }
+                    .onDelete { times.remove(atOffsets: $0) }
+
+                    Button {
+                        isAdding = true
+                    } label: {
+                        Label("New reminder", systemImage: "plus.circle.fill")
+                            .font(.body.weight(.semibold))
+                    }
+                    .accessibilityIdentifier("prayerTimes.add")
+                } footer: {
+                    Text("Reminders arrive quietly in Notification Center. Swipe one to delete it.")
+                }
+            }
+
+            if isDenied {
+                Label("Notifications are off for Via. Turn them on in the Settings app.", systemImage: "bell.slash")
+                    .font(.footnote)
+                    .foregroundStyle(ViaColors.warning)
+            }
+        }
+        .viaListBackground()
+        .navigationTitle("Prayer reminders")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $isAdding) {
+            PrayerTimeEditor(time: nil) { times.append($0) }
+        }
+        .sheet(item: $editing) { time in
+            PrayerTimeEditor(time: time) { updated in
+                if let index = times.firstIndex(where: { $0.id == updated.id }) { times[index] = updated }
+            } onDelete: {
+                times.removeAll { $0.id == time.id }
+            }
+        }
+        .onChange(of: times) { _, new in
+            PrayerReminders.save(new)
+            Task { isDenied = !(await PrayerReminders.reschedule()) }
+        }
+    }
+
+    /// Like a row in Reminders: a soft icon, what to pray, and when.
+    private func row(_ time: Binding<PrayerTime>) -> some View {
+        let value = time.wrappedValue
+        return HStack(spacing: ViaSpacing.medium) {
+            Button {
+                editing = value
+            } label: {
+                HStack(spacing: ViaSpacing.medium) {
+                    Image(systemName: value.prayer.symbolName)
+                        .font(.body)
+                        .foregroundStyle(value.isOn ? ViaColors.accent : .secondary)
+                        .frame(width: 34, height: 34)
+                        .background((value.isOn ? ViaColors.accent : Color.secondary).opacity(0.12), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(value.title)
+                            .foregroundStyle(value.isOn ? Color.primary : Color.secondary)
+                            .multilineTextAlignment(.leading)
+                        Text("\(value.repeatDescription) · \(Self.clock(value))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Edits this reminder")
+
+            Toggle("Remind me", isOn: time.isOn)
+                .labelsHidden()
+                .tint(ViaColors.accent)
+        }
+    }
+
+    static func clock(_ time: PrayerTime) -> String {
+        let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// Add or edit one reminder: what to pray, when, and how often.
+private struct PrayerTimeEditor: View {
+    enum Repeat: String, CaseIterable, Identifiable {
+        case everyDay, weekdays, weekends, chosenDays
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .everyDay: String(localized: "Every day")
+            case .weekdays: String(localized: "Weekdays")
+            case .weekends: String(localized: "Weekends")
+            case .chosenDays: String(localized: "Choose days")
+            }
+        }
+
+        init(_ days: Set<Int>) {
+            switch days {
+            case Set(1...7): self = .everyDay
+            case Set(2...6): self = .weekdays
+            case [1, 7]: self = .weekends
+            default: self = .chosenDays
+            }
+        }
+    }
+
+    let original: PrayerTime?
+    let onSave: (PrayerTime) -> Void
+    var onDelete: (() -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var prayer: PrayerReminder
+    @State private var note: String
+    @State private var date: Date
+    @State private var repeats: Repeat
+    @State private var weekdays: Set<Int>
+
+    init(time: PrayerTime?, onSave: @escaping (PrayerTime) -> Void, onDelete: (() -> Void)? = nil) {
+        original = time
+        self.onSave = onSave
+        self.onDelete = onDelete
+        _prayer = State(initialValue: time?.prayer ?? .angelus)
+        _note = State(initialValue: time?.note ?? "")
+        // A new reminder starts at the next whole hour, as in Reminders —
+        // never at a prayer's "usual" hour, since every reader's day differs.
+        let start: Date
+        if let time {
+            start = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+        } else {
+            let calendar = Calendar.current
+            let thisHour = calendar.date(from: calendar.dateComponents([.year, .month, .day, .hour], from: Date())) ?? Date()
+            start = calendar.date(byAdding: .hour, value: 1, to: thisHour) ?? Date()
+        }
+        _date = State(initialValue: start)
+        _weekdays = State(initialValue: time?.weekdays ?? Set(1...7))
+        _repeats = State(initialValue: Repeat(time?.weekdays ?? Set(1...7)))
+    }
+
+    private var days: Set<Int> {
+        switch repeats {
+        case .everyDay: Set(1...7)
+        case .weekdays: Set(2...6)
+        case .weekends: [1, 7]
+        case .chosenDays: weekdays
+        }
+    }
+
+    private var canSave: Bool {
+        !days.isEmpty && (prayer != .ownPrayer || !note.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: $prayer) {
+                        ForEach(PrayerReminder.allCases) { option in
+                            Label(option.title, systemImage: option.symbolName).tag(option)
+                        }
+                    } label: {
+                        // Text only: the chosen value already shows its icon.
+                        Text("Pray")
+                    }
+                    .pickerStyle(.menu)
+
+                    if prayer == .ownPrayer {
+                        TextField("What would you like to pray for?", text: $note, axis: .vertical)
+                            .lineLimit(1...3)
+                    }
+                }
+
+                Section {
+                    DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
+
+                    Picker("Repeat", selection: $repeats) {
+                        ForEach(Repeat.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+
+                    if repeats == .chosenDays {
+                        HStack(spacing: ViaSpacing.xSmall) {
+                            ForEach(1...7, id: \.self) { weekday in
+                                let isOn = weekdays.contains(weekday)
+                                Button {
+                                    if isOn { weekdays.remove(weekday) } else { weekdays.insert(weekday) }
+                                } label: {
+                                    Text(Calendar.current.veryShortWeekdaySymbols[weekday - 1])
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(width: 36, height: 36)
+                                        .foregroundStyle(isOn ? ViaColors.onAccent : ViaColors.accent)
+                                        .background(isOn ? ViaColors.accent : ViaColors.accent.opacity(0.1), in: Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Calendar.current.weekdaySymbols[weekday - 1])
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } header: {
+                    Text("When")
+                }
+
+                if let onDelete {
+                    Section {
+                        Button("Delete reminder", role: .destructive) {
+                            onDelete()
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle(original == nil ? "New reminder" : "Reminder")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(original == nil ? "Add" : "Done") {
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                        var time = original ?? PrayerTime(prayer: prayer, minutes: 0)
+                        time.prayer = prayer
+                        time.note = prayer == .ownPrayer ? note : ""
+                        time.minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+                        time.weekdays = days
+                        time.isOn = true
+                        onSave(time)
+                        dismiss()
+                    }
+                    .disabled(!canSave)
+                    .accessibilityIdentifier("prayerTimes.save")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

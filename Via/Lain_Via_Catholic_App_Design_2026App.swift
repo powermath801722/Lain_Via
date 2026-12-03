@@ -1,46 +1,71 @@
 //
-//  Lain_Via_Catholic_App_Design_2026App.swift
-//  Lain_Via_Catholic_App_Design_2026
+//  ViaApp.swift
+//  Via
 //
 //  Created by Jacob Ignatius Lain on 10/14/26.
 //
 
-import SwiftUI
+import AppIntents
 import SwiftData
+import SwiftUI
 
 @main
-struct Lain_Via_Catholic_App_Design_2026App: App {
-    private let modelContainer: ModelContainer
-    @State private var environment: AppEnvironment
+struct ViaApp: App {
+    @State private var launcher: ViaLauncher
+
+    /// Set by the UI tests. Animations are switched off so XCTest never waits
+    /// on — or loses count of — the tab bar's spring and Liquid Glass morphs,
+    /// which otherwise logs "animationDidStop without a matching
+    /// animationDidStart" and can stall or flake a run.
+    private let isUITesting = CommandLine.arguments.contains("-ViaUITesting")
+
+    /// Set when Via is only the host for the unit tests. The tests build
+    /// their own stores, so the app shows nothing and does no launch work —
+    /// no StoreKit requests, no Home Screen icon change and its system alert,
+    /// no onboarding — which keeps the run fast and free of interruptions.
+    private let isHostingUnitTests =
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        && !CommandLine.arguments.contains("-ViaUITesting")
 
     init() {
-        let schema = Schema(ViaSchema.models)
-        let configuration = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: false
-        )
-
-        do {
-            let container = try ModelContainer(
-                for: schema,
-                configurations: [configuration]
-            )
-            self.modelContainer = container
-            self._environment = State(
-                initialValue: AppEnvironment(context: container.mainContext)
-            )
-        } catch {
-            // A store that cannot open is unrecoverable at launch. Before release
-            // this must become a recovery path — offer to reset the local store —
-            // rather than a crash in front of the user.
-            fatalError("Could not create ModelContainer: \(error)")
+        if isUITesting {
+            UIView.setAnimationsEnabled(false)
         }
+        // UI tests that create accounts or walk through onboarding start
+        // from an empty store each run, so no earlier run can change the result.
+        // The unit-test host never touches the reader's store either.
+        let hostsUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            && !CommandLine.arguments.contains("-ViaUITesting")
+        let launcher = ViaLauncher(
+            usesInMemoryStore: hostsUnitTests || CommandLine.arguments.contains("-ViaUITestingFreshStore")
+        )
+        _launcher = State(initialValue: launcher)
+
+        // App Intents reach the store through the launcher, which may still
+        // be showing the recovery screen.
+        AppDependencyManager.shared.add(dependency: launcher)
+        ViaShortcuts.updateAppShortcutParameters()
     }
 
     var body: some Scene {
         WindowGroup {
-            ViaRootView(environment: environment)
+            if isHostingUnitTests {
+                Color.clear
+            } else {
+                switch launcher.state {
+                case .ready(let container, let environment):
+                    ViaRootView(environment: environment)
+                        .modelContainer(container)
+                        .transaction { transaction in
+                            if isUITesting {
+                                transaction.disablesAnimations = true
+                                transaction.animation = nil
+                            }
+                        }
+                case .failed(let message):
+                    StoreRecoveryView(message: message, launcher: launcher)
+                }
+            }
         }
-        .modelContainer(modelContainer)
     }
 }

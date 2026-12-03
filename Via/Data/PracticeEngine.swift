@@ -214,11 +214,243 @@ final class PracticeEngine {
         try save()
     }
 
+    /// Every reflection, newest first.
+    func reflections() throws(PracticeEngineError) -> [Reflection] {
+        var descriptor = FetchDescriptor<StoredReflection>(
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+        descriptor.includePendingChanges = true
+        return try fetch(descriptor).map {
+            Reflection(id: $0.reflectionID, dayKey: $0.dayKey, createdAt: $0.createdAt, body: $0.body)
+        }
+    }
+
+    func deleteReflection(_ reflectionID: UUID) throws(PracticeEngineError) {
+        var descriptor = FetchDescriptor<StoredReflection>(
+            predicate: #Predicate { $0.reflectionID == reflectionID }
+        )
+        descriptor.includePendingChanges = true
+        for row in try fetch(descriptor) { context.delete(row) }
+        try save()
+    }
+
+    // MARK: - Intentions
+
+    /// Open intentions first, newest first within each group.
+    func intentions() throws(PracticeEngineError) -> [PrayerIntention] {
+        var descriptor = FetchDescriptor<StoredIntention>(
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+        descriptor.includePendingChanges = true
+        let all = try fetch(descriptor).map {
+            PrayerIntention(id: $0.intentionID, text: $0.text, createdAt: $0.createdAt, answeredAt: $0.answeredAt)
+        }
+        return all.filter { !$0.isAnswered } + all.filter(\.isAnswered)
+    }
+
+    func addIntention(_ text: String, at date: Date = Date()) throws(PracticeEngineError) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        context.insert(StoredIntention(text: trimmed, createdAt: date))
+        try save()
+    }
+
+    /// Marks an intention answered, or reopens it.
+    func toggleAnswered(_ intentionID: UUID, at date: Date = Date()) throws(PracticeEngineError) {
+        guard let row = try storedIntention(intentionID) else { return }
+        row.answeredAt = row.answeredAt == nil ? date : nil
+        try save()
+    }
+
+    func deleteIntention(_ intentionID: UUID) throws(PracticeEngineError) {
+        guard let row = try storedIntention(intentionID) else { return }
+        context.delete(row)
+        try save()
+    }
+
+    // MARK: - Formation sessions
+
+    /// Notes that a prayer or study session was completed. At most one per kind
+    /// and title per day, so revisiting a page does not inflate anything.
+    func recordFormationSession(
+        _ kind: FormationSessionKind,
+        title: String,
+        at date: Date = Date()
+    ) throws(PracticeEngineError) {
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? date
+        let kindRaw = kind.rawValue
+        var descriptor = FetchDescriptor<StoredFormationSession>(
+            predicate: #Predicate {
+                $0.kindRaw == kindRaw && $0.title == title && $0.completedAt >= start && $0.completedAt < end
+            }
+        )
+        descriptor.fetchLimit = 1
+        descriptor.includePendingChanges = true
+        guard try fetch(descriptor).isEmpty else { return }
+        context.insert(StoredFormationSession(kind: kind, title: title, completedAt: date))
+        try save()
+    }
+
+    func formationSessions(in interval: DateInterval) throws(PracticeEngineError) -> [FormationSession] {
+        let start = interval.start
+        let end = interval.end
+        var descriptor = FetchDescriptor<StoredFormationSession>(
+            predicate: #Predicate { $0.completedAt >= start && $0.completedAt < end },
+            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+        )
+        descriptor.includePendingChanges = true
+        return try fetch(descriptor).map(\.asSession)
+    }
+
+    // MARK: - Contributions
+
+    func addContribution(
+        _ kind: ContributionKind,
+        quantity: Int,
+        currencyCode: String? = nil,
+        note: String,
+        on date: Date = Date()
+    ) throws(PracticeEngineError) {
+        guard quantity > 0 else { return }
+        context.insert(
+            StoredContribution(
+                kind: kind,
+                quantity: quantity,
+                currencyCode: kind == .gift ? (currencyCode ?? "USD") : nil,
+                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                date: date
+            )
+        )
+        try save()
+    }
+
+    func contributions(in interval: DateInterval) throws(PracticeEngineError) -> [Contribution] {
+        let start = interval.start
+        let end = interval.end
+        var descriptor = FetchDescriptor<StoredContribution>(
+            predicate: #Predicate { $0.date >= start && $0.date < end },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        descriptor.includePendingChanges = true
+        return try fetch(descriptor).map(\.asContribution)
+    }
+
+    func deleteContribution(_ contributionID: UUID) throws(PracticeEngineError) {
+        var descriptor = FetchDescriptor<StoredContribution>(
+            predicate: #Predicate { $0.contributionID == contributionID }
+        )
+        descriptor.includePendingChanges = true
+        for row in try fetch(descriptor) { context.delete(row) }
+        try save()
+    }
+
+    // MARK: - Impact
+
+    /// What the reader chose to practice and support over a period.
+    ///
+    /// Virtue Points are computed only by `VirtuePointPolicy`, and only when the
+    /// reader has asked for them: chosen practices and completed formation are
+    /// eligible; gifts and service never are (Charter, Principles 1 and 3).
+    func impact(
+        for period: ImpactPeriod,
+        at date: Date,
+        includesVirtuePoints: Bool,
+        liturgical: LiturgicalCalendar = LiturgicalCalendar()
+    ) throws(PracticeEngineError) -> ImpactSummary {
+        let interval = period.interval(endingAt: date, calendar: calendar, liturgical: liturgical)
+        let startKey = PracticeDay.key(for: interval.start, in: calendar)
+        let endKey = PracticeDay.key(for: interval.end, in: calendar)
+
+        var recordDescriptor = FetchDescriptor<StoredPracticeEntry>(
+            predicate: #Predicate { $0.dayKey >= startKey && $0.dayKey < endKey }
+        )
+        recordDescriptor.includePendingChanges = true
+        let records = try fetch(recordDescriptor)
+
+        let byCategory = Dictionary(grouping: records, by: \.category).mapValues(\.count)
+        let sessions = try formationSessions(in: interval)
+
+        let reflectionsWritten = try reflections().count(where: { interval.contains($0.createdAt) })
+        let allIntentions = try intentions()
+
+        let points: Int? = includesVirtuePoints
+            ? VirtuePointPolicy.points(
+                for: records.map { PracticeEventKind.chosenPractice($0.category) }
+                    + sessions.map { _ in PracticeEventKind.formationLesson }
+            )
+            : nil
+
+        return ImpactSummary(
+            period: period,
+            interval: interval,
+            practicesRecorded: records.count,
+            activeDays: Set(records.map(\.dayKey)).count,
+            byCategory: byCategory,
+            formationSessions: sessions,
+            reflectionsWritten: reflectionsWritten,
+            intentionsAdded: allIntentions.count(where: { interval.contains($0.createdAt) }),
+            intentionsAnswered: allIntentions.count(where: { $0.answeredAt.map(interval.contains) ?? false }),
+            openIntentions: allIntentions.count(where: { !$0.isAnswered }),
+            contributions: try contributions(in: interval),
+            virtuePoints: points
+        )
+    }
+
+    // MARK: - History
+
+    /// One summary per day for the `days` ending on `date`, oldest first.
+    ///
+    /// Measured against today's rule of life: the history is a mirror for the
+    /// reader, not an audit, so it does not reconstruct past rules.
+    func history(days: Int, endingOn date: Date) throws(PracticeEngineError) -> [PracticeDaySummary] {
+        guard days > 0 else { return [] }
+        let practiceCount = try habits().count
+        let today = calendar.startOfDay(for: date)
+        var summaries: [PracticeDaySummary] = []
+        for offset in (0..<days).reversed() {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+            let count = try records(forDayKey: PracticeDay.key(for: day, in: calendar)).count
+            summaries.append(PracticeDaySummary(date: day, recordedCount: count, practiceCount: practiceCount))
+        }
+        return summaries
+    }
+
+    /// Consecutive days, ending today or yesterday, with at least one record.
+    ///
+    /// Today not yet recorded does not break a streak — the day is not over.
+    /// Shown only when the reader has asked for streaks (Charter, Principle 1).
+    func currentStreak(endingOn date: Date) throws(PracticeEngineError) -> Int {
+        var day = calendar.startOfDay(for: date)
+        if try records(forDayKey: PracticeDay.key(for: day, in: calendar)).isEmpty {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
+            day = yesterday
+        }
+        var streak = 0
+        // Bounded, so a corrupted store cannot loop forever.
+        while streak < 3_650,
+              try !records(forDayKey: PracticeDay.key(for: day, in: calendar)).isEmpty {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return streak
+    }
+
     // MARK: - Private
 
     private func storedHabit(_ habitID: UUID) throws(PracticeEngineError) -> StoredHabit? {
         var descriptor = FetchDescriptor<StoredHabit>(
             predicate: #Predicate { $0.habitID == habitID }
+        )
+        descriptor.fetchLimit = 1
+        descriptor.includePendingChanges = true
+        return try fetch(descriptor).first
+    }
+
+    private func storedIntention(_ intentionID: UUID) throws(PracticeEngineError) -> StoredIntention? {
+        var descriptor = FetchDescriptor<StoredIntention>(
+            predicate: #Predicate { $0.intentionID == intentionID }
         )
         descriptor.fetchLimit = 1
         descriptor.includePendingChanges = true

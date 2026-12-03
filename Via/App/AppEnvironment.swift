@@ -6,6 +6,7 @@
 //  something the interface can show. A failed save is never swallowed.
 //
 
+import AuthenticationServices
 import Foundation
 import SwiftData
 import SwiftUI
@@ -14,6 +15,11 @@ import SwiftUI
 final class AppEnvironment {
     let practiceEngine: PracticeEngine
     let parishStore: ParishContextStore
+    let accountStore: AccountStore
+    let membershipStore: MembershipStore
+    let feedbackStore: PrototypeFeedbackStore
+    /// A signed-in reader's patron and saved prayers, and reading plans.
+    let memberStore: MemberStore
 
     /// Set when an operation fails. Views present it and clear it.
     var errorMessage: String?
@@ -22,12 +28,191 @@ final class AppEnvironment {
     /// user is told rather than silently moved back to their home parish.
     var visitExpiredNotice: Bool = false
 
+    /// Whether Mass Mode is on screen. Any view may set it — Home's shortcut,
+    /// the More tab — and the root presents it, so there is one Mass Mode.
+    var isMassModePresented: Bool = false
+
+    /// A prayer to open over whatever is on screen — set by "Pray the Angelus"
+    /// in Siri or Shortcuts. The root presents it and clears it.
+    var requestedPrayer: Prayer?
+    /// A tab another screen asks to show — a prototype task's starting
+    /// place, for one. The root view switches to it and clears it.
+    var requestedTab: ViaTab?
+
+    /// Quiet Mode, read and written in one place for every control that shows it.
+    ///
+    /// Reads fall back to off rather than recording an error: they happen while
+    /// a view body is evaluated (see `perform`). Writes report failures.
+    var isQuietModeEnabled: Bool {
+        get { (try? parishStore.isQuietModeEnabled()) ?? false }
+        set { perform { try parishStore.setQuietModeEnabled(newValue) } }
+    }
+
+    /// Whether Ascension, Epiphany, and Corpus Christi move to Sunday.
+    ///
+    /// The reader sets this to match their bishops' conference; Via never
+    /// guesses it from the device locale.
+    var transfersSolemnitiesToSunday: Bool {
+        didSet {
+            UserDefaults.standard.set(transfersSolemnitiesToSunday, forKey: Self.transfersKey)
+        }
+    }
+
+    /// The bishops' conference whose calendar Via follows: "US", "MX", …, or
+    /// "general" for the General Roman Calendar.
+    var nationalCalendarID: String {
+        didSet {
+            UserDefaults.standard.set(nationalCalendarID, forKey: Self.nationKey)
+            // Each conference decides which solemnities move to Sunday.
+            transfersSolemnitiesToSunday = homeCalendar.options.epiphanyTransferredToSunday
+        }
+    }
+
+    /// The calendar of the country the reader is visiting, so a traveler sees
+    /// the feasts — and the holy days — kept where they will go to Mass. It
+    /// ends on its own after `visitingUntil`, like a parish visit.
+    var visitingCalendarID: String? {
+        didSet { UserDefaults.standard.set(visitingCalendarID, forKey: Self.visitKey) }
+    }
+
+    var visitingUntil: Date? {
+        didSet { UserDefaults.standard.set(visitingUntil, forKey: Self.visitUntilKey) }
+    }
+
+    /// The visit, while it lasts; nil once its last day has passed.
+    var activeVisitCalendar: NationalCalendar? {
+        guard let id = visitingCalendarID, id != nationalCalendarID else { return nil }
+        if let until = visitingUntil, calendar.startOfDay(for: Date()) > calendar.startOfDay(for: until) {
+            return nil
+        }
+        return NationalCalendar.calendar(id: id)
+    }
+
+    func endCalendarVisit() {
+        visitingCalendarID = nil
+        visitingUntil = nil
+    }
+
+    /// The reader's home calendar.
+    var homeCalendar: NationalCalendar { NationalCalendar.calendar(id: nationalCalendarID) }
+
+    /// The calendar Via follows today: the visit's, or home's.
+    var nationalCalendar: NationalCalendar { activeVisitCalendar ?? homeCalendar }
+
+    var calendarOptions: LiturgicalCalendarOptions {
+        // In the United States the choice is the reader's, since a few
+        // provinces keep Ascension on Thursday. Elsewhere the conference's
+        // own choice applies.
+        if nationalCalendar.id == NationalCalendar.unitedStates.id {
+            return transfersSolemnitiesToSunday ? .unitedStatesTypical : .universal
+        }
+        return nationalCalendar.options
+    }
+
+    var liturgicalCalendar: LiturgicalCalendar {
+        LiturgicalCalendar(options: calendarOptions, national: nationalCalendar)
+    }
+
+    /// Whether the Home Screen icon follows today's liturgical color. On by
+    /// default; iOS confirms each change, so a reader may prefer it off.
+    var matchesAppIconToDay: Bool {
+        didSet {
+            UserDefaults.standard.set(matchesAppIconToDay, forKey: Self.appIconKey)
+        }
+    }
+
+    /// Themes the app as on this occasion instead of today — a season such as
+    /// Easter Time, or a day such as Good Friday — for Xcode previews and for
+    /// usability sessions (DesignProcess.md §2.4).
+    ///
+    /// Set in Settings › Prototype testing › Preview, or in Debug builds at
+    /// launch with `-ViaPreviewOccasion <occasion>`, e.g. `-ViaPreviewOccasion
+    /// goodFriday`. It is never saved, and never changes the Home Screen icon,
+    /// which always follows the real date.
+    var seasonPreview: LiturgicalOccasion?
+
+    /// Whether the welcome, bishops' conference, and sign-in steps have been
+    /// seen. Deleting all data shows them again, as on a fresh install.
+    var hasCompletedOnboarding: Bool {
+        didSet {
+            UserDefaults.standard.set(hasCompletedOnboarding, forKey: Self.onboardingKey)
+        }
+    }
+
+    private static let transfersKey = "calendar.transfersSolemnitiesToSunday"
+    private static let nationKey = "calendar.nation"
+    private static let visitKey = "calendar.visitingNation"
+    private static let visitUntilKey = "calendar.visitingUntil"
+    private static let appIconKey = "appearance.matchesAppIconToDay"
+    private static let onboardingKey = "onboarding.completed"
+
     private let calendar: Calendar
 
-    init(context: ModelContext, calendar: Calendar = .current) {
+    init(
+        context: ModelContext,
+        calendar: Calendar = .current,
+        vault: CredentialVault = KeychainCredentialVault()
+    ) {
         self.calendar = calendar
         self.practiceEngine = PracticeEngine(context: context, calendar: calendar)
         self.parishStore = ParishContextStore(context: context, calendar: calendar)
+        self.accountStore = AccountStore(context: context, vault: vault)
+        self.membershipStore = MembershipStore()
+        self.feedbackStore = PrototypeFeedbackStore()
+        self.memberStore = MemberStore()
+        // On unless the reader turns it off: most of the United States keeps
+        // Epiphany, Ascension, and Corpus Christi on Sunday.
+        self.transfersSolemnitiesToSunday = UserDefaults.standard.object(forKey: Self.transfersKey) as? Bool ?? true
+        // The United States until the reader chooses; Via never guesses the
+        // conference from the device's region.
+        self.nationalCalendarID = UserDefaults.standard.string(forKey: Self.nationKey) ?? NationalCalendar.unitedStates.id
+        self.visitingCalendarID = UserDefaults.standard.string(forKey: Self.visitKey)
+        self.visitingUntil = UserDefaults.standard.object(forKey: Self.visitUntilKey) as? Date
+        // Absent means never set, which is on.
+        self.matchesAppIconToDay = UserDefaults.standard.object(forKey: Self.appIconKey) as? Bool ?? true
+        // UI tests start in the app itself, past the welcome — except the
+        // onboarding test, which always starts at the welcome.
+        let arguments = CommandLine.arguments
+        if arguments.contains("-ViaUITestingOnboarding") {
+            self.hasCompletedOnboarding = false
+        } else {
+            self.hasCompletedOnboarding = UserDefaults.standard.bool(forKey: Self.onboardingKey)
+                || arguments.contains("-ViaUITesting")
+        }
+        #if DEBUG
+        // Launch arguments of the form `-Key value` arrive in the argument domain.
+        if let raw = UserDefaults.standard.string(forKey: "ViaPreviewOccasion") {
+            self.seasonPreview = LiturgicalOccasion(rawValue: raw)
+        }
+        #endif
+    }
+
+    /// Deletes everything and starts fresh, as on first launch.
+    ///
+    /// Prototype feedback is kept: observers reset the app between testers
+    /// (DesignProcess.md §3.2) and must not lose the round's responses.
+    func deleteAllDataAndReset() {
+        perform {
+            try accountStore.deleteAllData()
+        }
+        memberStore.clearAll()
+        hasCompletedOnboarding = false
+        bootstrap()
+    }
+
+    /// Signs out a Sign in with Apple account whose credential was revoked —
+    /// in Settings › Apple Account › Sign in with Apple, for instance — or
+    /// no longer exists. Called at launch and on return to the foreground.
+    func verifyAppleCredential() async {
+        guard let userID = (try? accountStore.signedInAppleUserID()) ?? nil else { return }
+        let state = try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: userID)
+        switch state {
+        case .revoked, .notFound:
+            perform { try accountStore.signOut() }
+        default:
+            // Authorized, transferred, or unknown (offline): leave it alone.
+            break
+        }
     }
 
     /// Prepares the store for use. Safe to call on every launch.
@@ -78,7 +263,9 @@ final class AppEnvironment {
         }
     }
 
-    private static func message(for error: any Error) -> String {
+    /// Words for a failure, for views that show errors themselves — a sheet
+    /// over the root, for instance, where the root's alert cannot appear.
+    static func message(for error: any Error) -> String {
         switch error {
         case PracticeEngineError.unknownHabit, ParishContextError.unknownParish:
             "That item could no longer be found. Pull to refresh and try again."
@@ -88,6 +275,34 @@ final class AppEnvironment {
             "A visit has to end after it begins. Choose a later end date."
         case ParishContextError.invalidVisit(.visitingHomeParish):
             "This is already your home parish, so there is nothing to visit."
+        case AccountStoreError.invalid(.nameRequired):
+            "Please enter a name."
+        case AccountStoreError.invalid(.nameTooLong):
+            "That name is longer than \(AccountValidation.maximumNameLength) characters."
+        case AccountStoreError.invalid(.invalidEmail):
+            "That email address doesn’t look complete. Check it and try again."
+        case AccountStoreError.invalid(.passwordTooShort):
+            "Use at least \(AccountValidation.minimumPasswordLength) characters for your password."
+        case AccountStoreError.invalid(.passwordTooLong):
+            "That password is longer than \(AccountValidation.maximumPasswordLength) characters."
+        case AccountStoreError.invalid(.passwordNeedsLetterAndNumber):
+            "Use at least one letter and one number in your password."
+        case AccountStoreError.alreadySignedIn:
+            "Someone is already signed in on this device. Sign out in Account first."
+        case AccountStoreError.accountExists:
+            "There’s already an account with that email on this device. Sign in instead."
+        case AccountStoreError.incorrectCredentials:
+            "That email and password don’t match an account on this device."
+        case AccountStoreError.credentialStoreFailed:
+            "Your password could not be saved securely. Please try again."
+        case AccountStoreError.saveFailed:
+            "Your change could not be saved. Please try again."
+        case PrototypeFeedbackError.easeOutOfRange:
+            "Choose an ease from 1 to 5."
+        case PrototypeFeedbackError.noteTooLong:
+            "That note is longer than \(PrototypeResponse.maximumNoteLength) characters."
+        case PrototypeFeedbackError.saveFailed:
+            "The response could not be saved. Please try again."
         default:
             "Something went wrong. Please try again."
         }

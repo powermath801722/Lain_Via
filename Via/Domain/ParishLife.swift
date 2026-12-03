@@ -20,10 +20,10 @@ nonisolated struct ParishEvent: Identifiable, Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .liturgy: "Liturgy"
-            case .formation: "Formation"
-            case .social: "Community"
-            case .service: "Service"
+            case .liturgy: String(localized: "Liturgy")
+            case .formation: String(localized: "Formation")
+            case .social: String(localized: "Community")
+            case .service: String(localized: "Service")
             }
         }
 

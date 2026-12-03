@@ -83,7 +83,7 @@ nonisolated enum PrayerStudy {
             prayerID: "prayer.morning-offering", guide: nil
         ),
         PrayerRhythm(
-            time: "At noon",
+            time: "Midway through your day",
             title: "The Angelus",
             detail: "Pause in the middle of work to recall the Incarnation.",
             symbolName: "sun.max",
@@ -99,7 +99,7 @@ nonisolated enum PrayerStudy {
             prayerID: "prayer.grace-before-meals", guide: nil
         ),
         PrayerRhythm(
-            time: "Afternoon",
+            time: "Later in the day",
             title: "Lectio Divina",
             detail: "Fifteen minutes with a short passage of Scripture.",
             symbolName: "text.book.closed",
@@ -107,7 +107,7 @@ nonisolated enum PrayerStudy {
             prayerID: nil, guide: .lectio
         ),
         PrayerRhythm(
-            time: "Evening",
+            time: "As your day winds down",
             title: "The Daily Examen",
             detail: "Review the day with gratitude and honesty.",
             symbolName: "moon.stars",

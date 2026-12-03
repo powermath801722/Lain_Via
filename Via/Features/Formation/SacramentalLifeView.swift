@@ -31,7 +31,7 @@ struct SacramentalLifeView: View {
             definitionCard
 
             ForEach(SacramentGroup.allCases) { group in
-                StudyBlock(eyebrow: group.citation, title: group.title, tint: theme.tint) {
+                StudyBlock(eyebrow: .verbatim(group.citation), title: .verbatim(group.title), tint: theme.tint) {
                     Text(group.summary).viaBody()
                     VStack(spacing: ViaSpacing.small) {
                         ForEach(Sacrament.sacraments(in: group)) { sacrament in
@@ -76,8 +76,7 @@ struct SacramentalLifeView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
             Text("What is a sacrament?")
                 .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .textCase(.uppercase)
+                .textCase(nil)
                 .opacity(0.85)
             Text(Sacrament.definition)
                 .font(.system(.title3, design: .serif))
@@ -169,8 +168,8 @@ struct SacramentDetailView: View {
             signCard
 
             VStack(spacing: ViaSpacing.small) {
-                roleCard(title: "Minister", symbol: "person.badge.shield.checkmark", text: study.minister)
-                roleCard(title: "Who receives it", symbol: "person.crop.circle.badge.checkmark", text: study.recipient)
+                roleCard(title: "Minister", symbol: "person.badge.shield.checkmark", text: .verbatim(study.minister))
+                roleCard(title: "Who receives it", symbol: "person.crop.circle.badge.checkmark", text: .verbatim(study.recipient))
             }
 
             StudyBlock(eyebrow: "Grace", title: "Its effects", tint: theme.tint) {
@@ -206,7 +205,7 @@ struct SacramentDetailView: View {
             StudyBlock(eyebrow: "Scripture", title: "Where to read", tint: theme.tint) {
                 FlowLayout(spacing: ViaSpacing.small) {
                     ForEach(study.scripture, id: \.self) { reference in
-                        FormationChip(text: reference, symbol: "book", tint: theme.tint)
+                        FormationChip(text: .verbatim(reference), symbol: "book", tint: theme.tint)
                     }
                 }
             }
@@ -216,12 +215,19 @@ struct SacramentDetailView: View {
             }
 
             StudyBlock(eyebrow: "Find", title: "At your parish", tint: theme.tint) {
-                FormationLinkRow(
-                    title: "Parish schedules and contact",
-                    detail: "Published by the parish. See the Parish tab.",
-                    symbol: "mappin.and.ellipse",
-                    tint: theme.tint
-                )
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Parish schedules and contact").font(.body.weight(.semibold))
+                        Text("Published by the parish. See the Parish tab.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "mappin.and.ellipse").foregroundStyle(theme.tint)
+                }
+                .padding(ViaSpacing.medium)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.tint.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.medium))
             }
 
             StudyBlock(eyebrow: "Drafted from", title: "References", tint: theme.tint) {
@@ -245,8 +251,7 @@ struct SacramentDetailView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
             Label("The sign", systemImage: study.symbolName)
                 .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .textCase(.uppercase)
+                .textCase(nil)
                 .opacity(0.85)
             Text(study.sign)
                 .font(.system(.title3, design: .serif))
@@ -263,7 +268,7 @@ struct SacramentDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func roleCard(title: String, symbol: String, text: String) -> some View {
+    private func roleCard(title: LocalizedStringResource, symbol: String, text: LocalizedStringResource) -> some View {
         HStack(alignment: .top, spacing: ViaSpacing.medium) {
             Image(systemName: symbol)
                 .font(.title3)
@@ -298,7 +303,7 @@ struct ConfessionGuideView: View {
         FormationPage(title: "Confession guide") {
             FormationDetailHeader(
                 theme: theme,
-                eyebrow: "04 · Sacramental life",
+                eyebrow: "Sacramental life",
                 title: "Going to confession",
                 subtitle: "The sacrament of conversion, confession, and forgiveness.",
                 symbol: "arrow.uturn.backward.circle"
@@ -321,7 +326,7 @@ struct ConfessionGuideView: View {
                     PrayerDetailView(prayer: contrition)
                 } label: {
                     FormationLinkRow(
-                        title: contrition.title,
+                        title: .verbatim(contrition.title),
                         detail: "A traditional prayer of sorrow to pray before absolution",
                         symbol: "heart.text.square",
                         tint: theme.tint

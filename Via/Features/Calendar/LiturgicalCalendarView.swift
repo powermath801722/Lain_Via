@@ -2,34 +2,63 @@
 //  LiturgicalCalendarView.swift
 //  Lain_Via_Catholic_App_Design_2026
 //
-//  The Church's year: today in its color, the week ahead, coming feasts, the
-//  principal dates of this liturgical year, and what the seasons and colors mean.
+//  The Church's year as a month calendar, in the manner of Apple's Calendar:
+//  a grid for any month, past or future, each day in its season's color, with
+//  a gold-ringed secondary background on the days of saints and feasts. Below
+//  the grid, the chosen day; the month's saints and feasts; the principal
+//  dates of its liturgical year; and what the seasons and colors mean.
+//
+//  Every day is computed from the Church's norms, so the calendar has no last
+//  page. Months inside `PublishedCalendars.usccb` have been checked day by day
+//  against the USCCB's published calendar, and the screen says so.
 //
 
+import SwiftData
 import SwiftUI
 
 struct LiturgicalCalendarView: View {
     @Bindable var environment: AppEnvironment
 
-    @State private var selectedOffset = 0
+    /// The first day of the month on screen.
+    @State private var displayedMonth = Calendar.liturgical.startOfMonth(for: Date())
+    @State private var selectedDate = Calendar.liturgical.startOfDay(for: Date())
+    @State private var isChoosingMonth = false
+    @State private var editingFeast: RememberedFeast?
+
+    private var rememberedFeasts: RememberedFeasts { .shared }
+
+    @Environment(\.viaReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var calendar: LiturgicalCalendar { environment.liturgicalCalendar }
-    private var week: [LiturgicalDay] { calendar.days(from: Date(), count: 14) }
-    private var selectedDay: LiturgicalDay? {
-        week.indices.contains(selectedOffset) ? week[selectedOffset] : week.first
-    }
+    private var gregorian: Calendar { .liturgical }
 
     var body: some View {
+        let month = MonthGrid(month: displayedMonth, calendar: calendar, gregorian: gregorian)
+        let selectedDay = calendar.day(for: selectedDate)
+
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.xLarge) {
-                if let today = week.first {
-                    LiturgicalDayHero(day: today)
+                if let visit = environment.activeVisitCalendar {
+                    visitBanner(visit)
                 }
-                weekStrip
-                if let selectedDay {
-                    dayDetail(selectedDay)
+                VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+                    monthHeader
+                    weekdayHeader
+                    monthGrid(month)
+                    // The tapped day opens right under the grid, where the
+                    // reader is looking, not below the legend and notes.
+                    if let selectedDay {
+                        // Swapped in place: a fade would stack the old
+                        // and new cards for a moment.
+                        dayDetail(selectedDay)
+                    }
+                    legend(month)
+                    coverageNote
                 }
-                upcomingBlock
+
+                monthCelebrations(month)
+                rememberedBlock
                 keyDatesBlock
                 seasonsBlock
                 colorsBlock
@@ -38,109 +67,313 @@ struct LiturgicalCalendarView: View {
             .padding(ViaSpacing.large)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        // The page takes on the chosen day: its vestment color and, on a
+        // feast, the feast's halo.
+        .viaScreenBackground(
+            honoring: selectedDay?.honoredCelebration,
+            accent: selectedDay.map { LiturgicalTheme.resolve($0.color).accent }
+        )
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: selectedDate)
         .navigationTitle("Liturgical calendar")
         .navigationBarTitleDisplayMode(.inline)
+        // A month chosen from the picker opens on its first day (or today),
+        // never on a day left over from another month.
+        .onChange(of: displayedMonth) { _, month in
+            guard !gregorian.isDate(selectedDate, equalTo: month, toGranularity: .month) else { return }
+            selectedDate = gregorian.isDate(Date(), equalTo: month, toGranularity: .month)
+                ? gregorian.startOfDay(for: Date())
+                : gregorian.startOfDay(for: month)
+        }
+        .sheet(isPresented: $isChoosingMonth) {
+            MonthPicker(month: $displayedMonth)
+                .presentationDetents([.medium])
+        }
+        .sheet(item: $editingFeast) { feast in
+            RememberFeastSheet(feast: feast)
+        }
     }
 
-    // MARK: - Week
+    // MARK: - Month header
 
-    private var weekStrip: some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            Text("The next two weeks").font(.title3.weight(.semibold))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: ViaSpacing.small) {
-                    ForEach(Array(week.enumerated()), id: \.offset) { offset, day in
-                        Button {
-                            selectedOffset = offset
-                        } label: {
-                            dayChip(day, isSelected: offset == selectedOffset)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide).month().day())), \(day.title)")
-                        .accessibilityAddTraits(offset == selectedOffset ? .isSelected : [])
+    private var monthHeader: some View {
+        // At accessibility sizes the month has a line to itself and the
+        // buttons go beneath it, so "December" is never cut to "De…".
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: ViaSpacing.small))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: ViaSpacing.small))
+        return layout {
+            monthTitle
+            HStack(spacing: ViaSpacing.small) {
+                Spacer(minLength: 0)
+                monthControls
+            }
+        }
+        // A steady height, so showing Today never pushes the grid down —
+        // a minimum, so large text grows the row instead of being clipped.
+        .frame(minHeight: 44)
+    }
+
+    private var monthTitle: some View {
+        Button {
+            isChoosingMonth = true
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: ViaSpacing.small) {
+                // Always one line: a long month shrinks a little rather
+                // than breaking as "No-vember" when Today appears.
+                Text(displayedMonth.formatted(.dateTime.month(.wide)))
+                    .font(.system(.title, design: .serif).weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(displayedMonth.formatted(.dateTime.year()))
+                    .font(.system(.title3, design: .serif))
+                    .foregroundStyle(ViaColors.accent)
+                    .lineLimit(1)
+                    .fixedSize()
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(displayedMonth.formatted(.dateTime.month(.wide).year())). Choose a month")
+    }
+
+    @ViewBuilder
+    private var monthControls: some View {
+        if !gregorian.isDate(displayedMonth, equalTo: Date(), toGranularity: .month)
+            || !gregorian.isDateInToday(selectedDate) {
+            Button("Today") { show(Date(), selecting: true) }
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+        }
+        Button {
+            step(by: -1)
+        } label: {
+            Image(systemName: "chevron.left")
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .controlSize(.regular)
+        .accessibilityLabel("Previous month")
+        Button {
+            step(by: 1)
+        } label: {
+            Image(systemName: "chevron.right")
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .controlSize(.regular)
+        .accessibilityLabel("Next month")
+    }
+
+    private var weekdayHeader: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(MonthGrid.weekdaySymbols(gregorian).enumerated()), id: \.offset) { _, symbol in
+                Text(symbol)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    // MARK: - Grid
+
+    private func monthGrid(_ month: MonthGrid) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
+            ForEach(month.cells) { cell in
+                if let day = cell.day {
+                    Button {
+                        selectedDate = day.date
+                    } label: {
+                        CalendarDayCell(
+                            day: day,
+                            isToday: gregorian.isDateInToday(day.date),
+                            isSelected: gregorian.isDate(day.date, inSameDayAs: selectedDate)
+                        )
                     }
+                    .buttonStyle(.plain)
+                } else {
+                    Color.clear.frame(height: CalendarDayCell.height)
+                        .accessibilityHidden(true)
                 }
             }
-            .scrollClipDisabled()
+        }
+        // Swipe sideways between months, as in Calendar.
+        .gesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height),
+                          abs(value.translation.width) > 50 else { return }
+                    step(by: value.translation.width < 0 ? 1 : -1)
+                }
+        )
+        .id(displayedMonth)
+        .transition(.opacity)
+    }
+
+    /// The seasons and signs that appear in this month, so the colors never
+    /// stand alone.
+    private func legend(_ month: MonthGrid) -> some View {
+        FlowLayout(spacing: ViaSpacing.small) {
+            ForEach(month.themeColors, id: \.self) { color in
+                legendChip(.verbatim(color.title), color: color)
+            }
+            if month.hasCelebrations {
+                HStack(spacing: ViaSpacing.xSmall + 2) {
+                    Circle()
+                        .fill(Color.secondary)
+                        .frame(width: 7, height: 7)
+                    Text("Dot — a saint or feast · Star — a solemnity · Ring — optional")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            }
         }
     }
 
-    private func dayChip(_ day: LiturgicalDay, isSelected: Bool) -> some View {
-        let theme = LiturgicalTheme.resolve(day.color)
-        return VStack(spacing: ViaSpacing.xSmall) {
-            Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-            Text(day.date.formatted(.dateTime.day()))
-                .font(.system(.title3, design: .serif).weight(.semibold))
-                .monospacedDigit()
-            Circle()
-                .fill(theme.accent)
-                .frame(width: 8, height: 8)
-                .overlay { Circle().strokeBorder(ViaColors.hairline, lineWidth: day.color == .white ? 1 : 0) }
-            if day.rank >= .memorial, day.rank != .sunday {
-                Image(systemName: day.rank >= .feast ? "star.fill" : "star")
-                    .font(.system(size: 8))
-            } else {
-                Color.clear.frame(height: 8)
-            }
+    private func legendChip(_ title: LocalizedStringResource, color: LiturgicalColor) -> some View {
+        let theme = LiturgicalTheme.resolve(color)
+        return HStack(spacing: ViaSpacing.xSmall + 2) {
+            // The true vestment color, so the swatches can be told apart.
+            RoundedRectangle(cornerRadius: 3)
+                .fill(theme.vestment)
+                .frame(width: 14, height: 14)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 3)
+                        .strokeBorder(theme.vestmentNeedsOutline ? LiturgicalTheme.haloGold : ViaColors.hairline,
+                                      lineWidth: theme.vestmentNeedsOutline ? 1 : 0.5)
+                }
+            Text(title)
         }
-        .foregroundStyle(isSelected ? theme.onEmphasisSurface : .primary)
-        .frame(width: 54, height: 92)
-        .background(
-            isSelected ? AnyShapeStyle(theme.emphasisSurface) : AnyShapeStyle(ViaColors.surface),
-            in: RoundedRectangle(cornerRadius: ViaRadius.medium)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: ViaRadius.medium)
-                .strokeBorder(isSelected ? Color.clear : ViaColors.hairline, lineWidth: 1)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+    }
+
+    /// While traveling: whose calendar this is, and the way home.
+    private func visitBanner(_ visit: NationalCalendar) -> some View {
+        HStack(spacing: ViaSpacing.medium) {
+            Image(systemName: "airplane")
+                .foregroundStyle(ViaColors.accent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Visiting \(visit.name)").font(.subheadline.weight(.semibold))
+                if let until = environment.visitingUntil {
+                    Text("Until \(until.formatted(.dateTime.month(.abbreviated).day()))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button("Back to \(environment.homeCalendar.name)") { environment.endCalendarVisit() }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.bordered)
+        }
+        .padding(ViaSpacing.medium)
+        .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var coverageNote: some View {
+        let coverage = PublishedCalendars.usccb
+        if environment.nationalCalendar.id != NationalCalendar.unitedStates.id {
+            Label(CalendarSettingsView.sourceLine(for: environment.nationalCalendar), systemImage: "globe")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if coverage.contains(displayedMonth) {
+            Label("Checked day by day against the \(coverage.publisher) \(coverage.title).", systemImage: "checkmark.seal")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            Label("Worked out from the Church’s rules. The \(coverage.publisher) has published through \(String(coverage.lastYear)) so far.", systemImage: "function")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
+
+    private func step(by months: Int) {
+        guard let next = gregorian.date(byAdding: .month, value: months, to: displayedMonth) else { return }
+        show(next, selecting: false)
+    }
+
+    /// Moves to a month; selects the date itself, or the first of the month.
+    private func show(_ date: Date, selecting: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            displayedMonth = gregorian.startOfMonth(for: date)
+            selectedDate = gregorian.startOfDay(for: selecting ? date : displayedMonth)
+        }
+    }
+
+    // MARK: - Selected day
 
     private func dayDetail(_ day: LiturgicalDay) -> some View {
         let theme = LiturgicalTheme.resolve(day.color)
-        return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            Text(day.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                .viaEyebrow()
-            Text(day.title)
-                .font(.system(.title2, design: .serif))
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: ViaSpacing.small) {
-                FormationChip(text: day.rank.title, tint: theme.accent)
-                FormationChip(text: day.color.title, symbol: "circle.fill", tint: theme.accent)
-                FormationChip(text: day.season.title, tint: theme.accent)
+        // When the day is a saint's day, the saint's own row below already
+        // names it, so the heading doesn't repeat the name.
+        let titleIsACelebration = day.celebrations.contains { $0.title == day.title }
+        return VStack(alignment: .leading, spacing: ViaSpacing.small) {
+            HStack(alignment: .firstTextBaseline) {
+                // Wraps at large sizes rather than shrinking or truncating.
+                Text(day.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: ViaSpacing.small)
+                Circle()
+                    .fill(theme.vestment)
+                    .frame(width: 14, height: 14)
+                    .overlay {
+                        if theme.vestmentNeedsOutline {
+                            Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: 1)
+                        }
+                    }
+                    .accessibilityLabel(day.color.vestmentPhrase)
             }
+            if !titleIsACelebration {
+                Text(day.title)
+                    .font(.system(.title3, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("\(day.plainRankTitle) · \(day.color.vestmentPhrase) · \(day.seasonLine)")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             ForEach(day.celebrations) { celebration in
                 celebrationLink(celebration, date: day.date)
             }
 
             if !day.optionalMemorials.isEmpty {
-                Text("Optional memorials").viaEyebrow()
+                Text("Also remembered").viaEyebrow()
                 ForEach(day.optionalMemorials) { celebration in
                     celebrationLink(celebration, date: day.date)
                 }
             }
 
-            if let observance = day.universalPenitentialObservance.title,
-               let explanation = day.universalPenitentialObservance.explanation {
-                VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                    Label(observance, systemImage: "circle.lefthalf.filled")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.accent)
-                    Text(explanation).viaSupporting()
-                    Text(FastingGuidance.disclosure).viaDisclosure()
+            let parts = gregorian.dateComponents([.month, .day], from: day.date)
+            ForEach(rememberedFeasts.feasts(month: parts.month ?? 0, day: parts.day ?? 0)) { feast in
+                Button {
+                    editingFeast = feast
+                } label: {
+                    RememberedFeastRow(feast: feast)
                 }
-                .padding(ViaSpacing.medium)
-                .background(theme.wash, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                .buttonStyle(.plain)
             }
+
+            PenitentialObservanceNote(day: day)
+
+            AroundTheWorldList(day: day, nation: environment.nationalCalendar)
         }
         .padding(ViaSpacing.standard)
-        .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.large))
-        .overlay {
-            RoundedRectangle(cornerRadius: ViaRadius.large).strokeBorder(ViaColors.hairline, lineWidth: 1)
-        }
+        .background(theme.wash, in: RoundedRectangle(cornerRadius: ViaRadius.large, style: .continuous))
+        .accessibilityElement(children: .contain)
     }
 
     private func celebrationLink(_ celebration: Celebration, date: Date) -> some View {
@@ -152,22 +385,25 @@ struct LiturgicalCalendarView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Upcoming
+    // MARK: - The month's saints and feasts
 
-    private var upcomingBlock: some View {
-        let upcoming = SanctoralCalendar.upcoming(
-            from: Date(),
-            days: 40,
-            minimumRank: .memorial,
-            options: environment.calendarOptions
-        )
+    private func monthCelebrations(_ month: MonthGrid) -> some View {
+        let entries = month.days.flatMap { day in
+            (day.celebrations + day.optionalMemorials)
+                .filter { $0.rank != .sunday }
+                .map { (day: day, celebration: $0) }
+        }
 
-        return StudyBlock(eyebrow: "Forty days", title: "Coming celebrations", tint: ViaColors.brass) {
-            if upcoming.isEmpty {
-                Text("No memorials, feasts, or solemnities in the coming weeks.").viaSupporting()
+        return StudyBlock(
+            eyebrow: .verbatim(displayedMonth.formatted(.dateTime.month(.wide).year())),
+            title: "Saints and feasts this month",
+            tint: ViaColors.brass
+        ) {
+            if entries.isEmpty {
+                Text("No memorials, feasts, or solemnities this month.").viaSupporting()
             } else {
-                VStack(spacing: ViaSpacing.small) {
-                    ForEach(upcoming, id: \.celebration.id) { entry in
+                LazyVStack(spacing: ViaSpacing.small) {
+                    ForEach(entries, id: \.celebration.id) { entry in
                         NavigationLink {
                             CelebrationDetailView(celebration: entry.celebration, date: entry.day.date)
                         } label: {
@@ -180,18 +416,63 @@ struct LiturgicalCalendarView: View {
         }
     }
 
+    // MARK: - Remembered feast days
+
+    /// The feast days of the people the reader remembers, through the year.
+    @ViewBuilder
+    private var rememberedBlock: some View {
+        let feasts = rememberedFeasts.byDate
+        if !feasts.isEmpty {
+            StudyBlock(eyebrow: "People you love", title: "Feast days you remember", tint: ViaColors.brass) {
+                VStack(spacing: ViaSpacing.small) {
+                    ForEach(feasts) { feast in
+                        Button {
+                            editingFeast = feast
+                        } label: {
+                            RememberedFeastRow(feast: feast, showsDate: true)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Show in calendar", systemImage: "calendar") { show(feast) }
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                rememberedFeasts.delete(feast.id)
+                            }
+                        }
+                    }
+                }
+                if rememberedFeasts.isDenied {
+                    Label("Notifications are off for Via. Turn them on in the Settings app.", systemImage: "bell.slash")
+                        .font(.footnote)
+                        .foregroundStyle(ViaColors.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Kept only on this iPhone. Add one from any saint’s or feast’s page.")
+                    .viaDisclosure()
+            }
+        }
+    }
+
+    /// Shows a remembered feast's next date in the grid.
+    private func show(_ feast: RememberedFeast) {
+        let today = gregorian.startOfDay(for: Date())
+        let next = gregorian.nextDate(after: gregorian.date(byAdding: .day, value: -1, to: today) ?? today,
+                                      matching: DateComponents(month: feast.month, day: feast.day),
+                                      matchingPolicy: .strict)
+        if let next { show(next, selecting: true) }
+    }
+
     // MARK: - Year
 
     private var keyDatesBlock: some View {
-        let today = Calendar.current.startOfDay(for: Date())
+        let today = gregorian.startOfDay(for: Date())
 
         return StudyBlock(eyebrow: "This liturgical year", title: "Principal dates", tint: ViaColors.brass) {
-            if let year = calendar.year(containing: Date()) {
-                let previousAdvent = LiturgicalYear(civilYear: year.civilYear - 1, options: environment.calendarOptions)?.adventStart
+            if let year = calendar.year(containing: displayedMonth) {
+                let previous = LiturgicalYear(civilYear: year.civilYear - 1, options: environment.calendarOptions)
                 let dates: [(String, Date?, LiturgicalColor)] = [
-                    ("First Sunday of Advent", previousAdvent, .violet),
-                    ("Gaudete Sunday", LiturgicalYear(civilYear: year.civilYear - 1, options: environment.calendarOptions)?.gaudeteSunday, .rose),
-                    ("Christmas", LiturgicalYear(civilYear: year.civilYear - 1, options: environment.calendarOptions)?.christmas, .white),
+                    ("First Sunday of Advent", previous?.adventStart, .violet),
+                    ("Gaudete Sunday", previous?.gaudeteSunday, .rose),
+                    ("Christmas", previous?.christmas, .white),
                     ("Epiphany", year.epiphany, .white),
                     ("Baptism of the Lord", year.baptismOfTheLord, .white),
                     ("Ash Wednesday", year.ashWednesday, .violet),
@@ -214,22 +495,32 @@ struct LiturgicalCalendarView: View {
                     ForEach(Array(dates.enumerated()), id: \.offset) { offset, entry in
                         if let date = entry.1 {
                             let isPast = date < today
-                            HStack(spacing: ViaSpacing.medium) {
-                                Circle()
-                                    .fill(LiturgicalTheme.resolve(entry.2).accent)
-                                    .frame(width: 10, height: 10)
-                                Text(entry.0)
-                                    .font(.subheadline.weight(isPast ? .regular : .semibold))
-                                Spacer()
-                                Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
-                                    .font(.subheadline)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
+                            Button {
+                                show(date, selecting: true)
+                            } label: {
+                                HStack(spacing: ViaSpacing.medium) {
+                                    let dotTheme = LiturgicalTheme.resolve(entry.2)
+                                    Circle()
+                                        .fill(dotTheme.vestment)
+                                        .overlay { Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: dotTheme.vestmentNeedsOutline ? 1 : 0) }
+                                        .frame(width: 10, height: 10)
+                                    Text(entry.0)
+                                        .font(.subheadline.weight(isPast ? .regular : .semibold))
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Text(date.formatted(.dateTime.month(.abbreviated).day().year()))
+                                        .font(.subheadline)
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                }
+                                .opacity(isPast ? 0.5 : 1)
+                                .padding(.vertical, ViaSpacing.small)
+                                .contentShape(Rectangle())
                             }
-                            .opacity(isPast ? 0.5 : 1)
-                            .padding(.vertical, ViaSpacing.small)
+                            .buttonStyle(.plain)
                             .accessibilityElement(children: .combine)
                             .accessibilityValue(isPast ? "Past" : "Upcoming")
+                            .accessibilityHint("Shows this day in the calendar")
                             if offset < dates.count - 1 { Divider() }
                         }
                     }
@@ -247,31 +538,44 @@ struct LiturgicalCalendarView: View {
     }
 
     private var seasonsBlock: some View {
-        StudyBlock(eyebrow: "The shape of the year", title: "The seasons", tint: ViaColors.brass) {
-            VStack(spacing: ViaSpacing.small) {
+        let currentSeason = calendar.day(for: Date())?.season
+
+        return StudyBlock(eyebrow: "The shape of the year", title: "The seasons", tint: ViaColors.brass) {
+            HorizontalShelf(spacing: ViaSpacing.small) {
                 ForEach(LiturgicalSeason.allCases, id: \.self) { season in
                     let theme = LiturgicalTheme.resolve(season.defaultColor)
-                    let isCurrent = week.first?.season == season
-                    HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(theme.accent)
-                            .frame(width: 6)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(season.title).font(.subheadline.weight(.semibold))
-                                if isCurrent {
-                                    FormationChip(text: "Now", tint: theme.accent, isSelected: true)
-                                }
+                    let isCurrent = currentSeason == season
+                    VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                        HStack {
+                            Circle()
+                                .fill(theme.vestment)
+                                .overlay { Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: theme.vestmentNeedsOutline ? 1 : 0) }
+                                .frame(width: 12, height: 12)
+                            Spacer()
+                            if isCurrent {
+                                FormationChip(text: "Now", tint: theme.accent, isSelected: true)
                             }
-                            Text(season.character)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        Text(season.title)
+                            .font(.system(.headline, design: .serif))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(season.character)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
+                        // The Triduum is white but for Good Friday, which is red.
+                        Text(season == .paschalTriduum ? String(localized: "White · red on Good Friday") : season.defaultColor.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.accent)
                     }
                     .padding(ViaSpacing.medium)
-                    .background(isCurrent ? theme.wash : ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                    .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: ViaRadius.medium)
+                            .strokeBorder(isCurrent ? theme.accent.opacity(0.5) : ViaColors.hairline, lineWidth: 1)
+                    }
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -280,50 +584,299 @@ struct LiturgicalCalendarView: View {
 
     private var colorsBlock: some View {
         StudyBlock(eyebrow: "Vestments", title: "What the colors mean", tint: ViaColors.brass) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: ViaSpacing.small), GridItem(.flexible(), spacing: ViaSpacing.small)], spacing: ViaSpacing.small) {
-                ForEach(LiturgicalColor.allCases, id: \.self) { color in
+            // The Missal's six colors. Gold and silver are festive vestments,
+            // not a seventh color (`LiturgicalColorGuide.festiveVestments`).
+            HorizontalShelf(spacing: ViaSpacing.small) {
+                ForEach(LiturgicalColorGuide.colors) { note in
+                    let color = note.color
                     let theme = LiturgicalTheme.resolve(color)
-                    VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                        HStack(spacing: ViaSpacing.small) {
-                            Circle()
-                                .fill(theme.accent)
-                                .frame(width: 16, height: 16)
-                                .overlay { Circle().strokeBorder(ViaColors.hairline, lineWidth: 1) }
-                            Text(color.title).font(.subheadline.weight(.semibold))
-                        }
-                        Text(color.meaning)
+                    VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(theme.vestment)
+                            .frame(height: 36)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .strokeBorder(LiturgicalTheme.haloGold, lineWidth: theme.vestmentNeedsOutline ? 1 : 0)
+                            }
+                            .accessibilityHidden(true)
+                        Text(note.name)
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(note.signifies)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .padding(ViaSpacing.medium)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(theme.wash, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                    .padding(ViaSpacing.small)
+                    .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+                    .background(theme.wash, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
                     .accessibilityElement(children: .combine)
                 }
             }
+            NavigationLink {
+                LiturgicalColorsView()
+            } label: {
+                FormationLinkRow(
+                    title: "Why each day has its color",
+                    detail: "When each color is worn",
+                    symbol: "paintpalette",
+                    tint: ViaColors.brass
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// Which of Epiphany, Ascension, and Corpus Christi move to Sunday.
+    static func sundayLine(_ options: LiturgicalCalendarOptions) -> String {
+        let moved = [
+            options.epiphanyTransferredToSunday ? String(localized: "Epiphany") : nil,
+            options.ascensionTransferredToSunday ? String(localized: "Ascension") : nil,
+            options.corpusChristiTransferredToSunday ? String(localized: "Corpus Christi") : nil
+        ].compactMap { $0 }
+        switch moved.count {
+        case 0: return String(localized: "Epiphany, Ascension, and Corpus Christi are kept on their own days.")
+        case 3: return String(localized: "Epiphany, Ascension, and Corpus Christi are kept on Sunday.")
+        default: return String(localized: "Kept on Sunday: \(moved.formatted(.list(type: .and))). The rest on their own days.")
         }
     }
 
     private var optionsBlock: some View {
-        StudyBlock(eyebrow: "Your bishops’ conference", title: "Calendar settings", tint: ViaColors.brass) {
-            Toggle(isOn: $environment.transfersSolemnitiesToSunday) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Move Epiphany, Ascension, and Corpus Christi to Sunday")
-                        .font(.subheadline.weight(.semibold))
-                    Text("As in most of the United States. Check your diocese.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .tint(ViaColors.accent)
-            .padding(ViaSpacing.medium)
-            .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
-
-            Text("This calendar holds the universal solemnities, feasts, and better-known memorials. It does not include diocesan or national propers, and every entry is awaiting review.")
+        StudyBlock(eyebrow: "Your bishops’ conference", title: "About this calendar", tint: ViaColors.brass) {
+            let national = environment.nationalCalendar
+            let options = environment.calendarOptions
+            Text("The calendar of \(national.name).").font(.headline)
+            Text(Self.sundayLine(options))
+                .viaSupporting()
+            Text("\(CalendarSettingsView.sourceLine(for: national)) Change this in More › Settings › Liturgical calendar.")
                 .viaDisclosure()
         }
+    }
+}
+
+// MARK: - Month grid
+
+/// One month laid out in weeks, with the leading blanks before the first day.
+struct MonthGrid {
+    struct Cell: Identifiable {
+        let id: Int
+        let day: LiturgicalDay?
+    }
+
+    let cells: [Cell]
+    let days: [LiturgicalDay]
+
+    init(month: Date, calendar: LiturgicalCalendar, gregorian: Calendar) {
+        let start = gregorian.startOfMonth(for: month)
+        let count = gregorian.range(of: .day, in: .month, for: start)?.count ?? 30
+        days = calendar.days(from: start, count: count)
+
+        let weekday = gregorian.component(.weekday, from: start)
+        let leading = (weekday - gregorian.firstWeekday + 7) % 7
+        cells = (0..<leading).map { Cell(id: -1 - $0, day: nil) }
+            + days.enumerated().map { Cell(id: $0.offset, day: $0.element) }
+    }
+
+    /// The theme colors the month's days wear, in order of first appearance.
+    var themeColors: [LiturgicalColor] {
+        var seen: [LiturgicalColor] = []
+        for color in days.map(\.calendarColor) where !seen.contains(color) {
+            seen.append(color)
+        }
+        return seen
+    }
+
+    var hasCelebrations: Bool { days.contains { $0.honoredCelebration != nil } }
+
+    /// Single-letter weekday headings, starting on the calendar's first weekday.
+    static func weekdaySymbols(_ calendar: Calendar) -> [String] {
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let first = calendar.firstWeekday - 1
+        return Array(symbols[first...] + symbols[..<first])
+    }
+}
+
+extension LiturgicalDay {
+    /// The color a day's calendar cell is tinted with: its season's, or a
+    /// principal day's own. A saint's memorial keeps the season; its own
+    /// color appears in the cell's gold-ringed secondary background.
+    /// The color worn at that day's Mass — red for a martyr, white for most
+    /// saints and feasts, the season's color otherwise — so the grid shows
+    /// what a parishioner would see in church that day.
+    nonisolated var calendarColor: LiturgicalColor { color }
+}
+
+/// One day in the month grid.
+struct CalendarDayCell: View {
+    static let height: CGFloat = 54
+
+    let day: LiturgicalDay
+    let isToday: Bool
+    let isSelected: Bool
+
+    var body: some View {
+        let season = LiturgicalTheme.resolve(day.calendarColor)
+        let honored = day.honoredCelebration
+        let number = Calendar.liturgical.component(.day, from: day.date)
+
+        ZStack {
+            // The season's color, as a soft wash. A feast is marked by one
+            // dot in its vestment color below the date, as in Calendar —
+            // not by a second box and ring in every saint's cell.
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(season.calendarFill)
+                .overlay {
+                    if season.vestmentNeedsOutline {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(LiturgicalTheme.haloGold.opacity(0.45), lineWidth: 1)
+                    }
+                }
+
+            VStack(spacing: 2) {
+                Text("\(number)")
+                    .font(.system(.callout, design: .rounded).weight(isToday ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(isToday ? todayText(season) : dayText(season))
+                    // Two digits always show: at the largest sizes they
+                    // shrink to fit rather than collapsing to "…".
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(width: 28, height: 28)
+                    .background {
+                        if isToday { Circle().fill(todayFill(season)) }
+                    }
+                marker(honored: honored)
+            }
+        }
+        .frame(height: Self.height)
+        // Capped like the system Calendar's month grid: a seventh of the
+        // width can't hold accessibility-size digits. VoiceOver and the
+        // day detail below still read at full size.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.8), lineWidth: 2)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Today's circle. On a white day it is the gold that trims white
+    /// vestments, not the pewter accent, which read as a gray smudge on the
+    /// ivory cell; every other color keeps its own accent.
+    private func todayFill(_ season: LiturgicalTheme) -> Color {
+        season.color == .white ? LiturgicalTheme.haloGold : season.accent
+    }
+
+    /// Ink on the gold, which is too light for white text in either mode.
+    private func todayText(_ season: LiturgicalTheme) -> Color {
+        season.color == .white ? Self.inkOnIvory : season.onAccent
+    }
+
+    /// The day's number. A white day's cell is ivory in Dark Mode too, so
+    /// its number stays ink rather than turning light with the page.
+    private func dayText(_ season: LiturgicalTheme) -> Color {
+        season.color == .white ? Self.inkOnIvory : Color.primary
+    }
+
+    private static let inkOnIvory = Color(red: 30 / 255, green: 29 / 255, blue: 26 / 255)
+
+    /// A star for a solemnity, a dot in the celebration's color for any other
+    /// feast or memorial, a hollow gold dot for an optional memorial.
+    @ViewBuilder
+    private func marker(honored: Celebration?) -> some View {
+        if let honored, honored.rank == .solemnity {
+            Image(systemName: "star.fill")
+                .font(.system(size: 7))
+                .foregroundStyle(LiturgicalTheme.haloGold)
+        } else if let honored {
+            let feast = LiturgicalTheme.resolve(honored.color)
+            Circle()
+                .fill(feast.vestment)
+                .frame(width: 7, height: 7)
+                .overlay {
+                    if feast.vestmentNeedsOutline {
+                        Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: 1)
+                    }
+                }
+        } else if !day.optionalMemorials.isEmpty {
+            Circle()
+                .strokeBorder(LiturgicalTheme.haloGold, lineWidth: 1)
+                .frame(width: 5, height: 5)
+        } else {
+            Color.clear.frame(width: 5, height: 5)
+        }
+    }
+
+    private var accessibilityText: String {
+        var parts = [day.date.formatted(.dateTime.weekday(.wide).month(.wide).day()), day.title, day.color.title]
+        if isToday { parts.insert("Today", at: 0) }
+        if !day.optionalMemorials.isEmpty {
+            parts.append("Optional memorial of \(day.optionalMemorials.map(\.displayTitle).formatted(.list(type: .or)))")
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Jumps to any month of any year.
+struct MonthPicker: View {
+    @Binding var month: Date
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var monthNumber = 1
+    @State private var year = 2026
+
+    private let gregorian = Calendar.liturgical
+    /// The Gregorian calendar, on which Easter's computation rests, began in 1583.
+    private let years = Array(1583...4099)
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                Picker("Month", selection: $monthNumber) {
+                    ForEach(1...12, id: \.self) { number in
+                        Text(gregorian.monthSymbols[number - 1]).tag(number)
+                    }
+                }
+                Picker("Year", selection: $year) {
+                    ForEach(years, id: \.self) { year in
+                        Text(String(year)).tag(year)
+                    }
+                }
+            }
+            .pickerStyle(.wheel)
+            .navigationTitle("Go to month")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Go") {
+                        if let date = gregorian.date(from: DateComponents(year: year, month: monthNumber, day: 1)) {
+                            month = date
+                        }
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .onAppear {
+            monthNumber = gregorian.component(.month, from: month)
+            year = gregorian.component(.year, from: month)
+        }
+    }
+}
+
+extension Calendar {
+    /// Midnight at the start of the month containing a date.
+    func startOfMonth(for date: Date) -> Date {
+        self.date(from: dateComponents([.year, .month], from: date)) ?? startOfDay(for: date)
     }
 }
 
@@ -338,10 +891,9 @@ struct LiturgicalDayHero: View {
 
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
             HStack {
-                Text(seasonLine)
+                Text(day.seasonLine)
                     .font(.caption.weight(.semibold))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
+                    .textCase(nil)
                     .opacity(0.85)
                 Spacer()
                 LatinCross(thickness: 0.3, transomPosition: 0.33)
@@ -353,14 +905,26 @@ struct LiturgicalDayHero: View {
                 .font(.system(.title, design: .serif))
                 .fixedSize(horizontal: false, vertical: true)
             if day.rank >= .memorial, day.rank != .sunday {
-                Text(day.rank.title)
+                Text(day.plainRankTitle)
                     .font(.subheadline.weight(.semibold))
                     .opacity(0.9)
             }
-            Text("\(day.color.title) — \(day.color.meaning)")
-                .font(.footnote)
-                .opacity(0.85)
-                .fixedSize(horizontal: false, vertical: true)
+            // The dot wears the vestment color itself — white with a gold
+            // ring on a white day — rather than the card's text color, which
+            // drew "Priests wear white" beside a black dot.
+            Label {
+                Text(day.color.vestmentPhrase)
+            } icon: {
+                let vestment = LiturgicalTheme.resolve(day.color)
+                Circle()
+                    .fill(vestment.vestment)
+                    .overlay {
+                        Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: vestment.vestmentNeedsOutline ? 1 : 0)
+                    }
+                    .frame(width: 10, height: 10)
+            }
+            .font(.footnote)
+            .opacity(0.85)
             Text(day.season.character)
                 .font(.system(.subheadline, design: .serif).italic())
                 .opacity(0.9)
@@ -369,23 +933,22 @@ struct LiturgicalDayHero: View {
         .foregroundStyle(theme.onEmphasisSurface)
         .padding(ViaSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
-        .overlay(alignment: .bottomTrailing) {
-            ArchedOpening()
-                .strokeBorder(theme.onEmphasisSurface.opacity(0.12), lineWidth: 1.5)
-                .frame(width: 70, height: 104)
-                .padding(ViaSpacing.medium)
-                .accessibilityHidden(true)
+        // The arch is drawn behind the words, so at large sizes the text
+        // runs over a faint outline rather than under a line drawn across it.
+        .background(alignment: .bottomTrailing) {
+            ZStack(alignment: .bottomTrailing) {
+                RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
+                    .fill(theme.emphasisSurface)
+                ArchedOpening()
+                    .strokeBorder(theme.onEmphasisSurface.opacity(0.12), lineWidth: 1.5)
+                    .frame(width: 70, height: 104)
+                    .padding(ViaSpacing.medium)
+            }
+            .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private var seasonLine: String {
-        if let week = day.weekOfSeason {
-            return "\(day.season.title) · Week \(week)"
-        }
-        return day.season.title
-    }
 }
 
 /// One celebration, with its rank and color.
@@ -393,52 +956,30 @@ struct CelebrationRow: View {
     let celebration: Celebration
     let date: Date?
 
-    var body: some View {
-        let theme = LiturgicalTheme.resolve(celebration.color)
-        let hasSaint = !SaintLibrary.profiles(forCelebrationID: celebration.id).isEmpty
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-        HStack(alignment: .top, spacing: ViaSpacing.medium) {
-            if let date {
-                VStack(spacing: 0) {
-                    Text(date.formatted(.dateTime.month(.abbreviated)))
-                        .font(.caption2.weight(.bold))
-                        .textCase(.uppercase)
-                    Text(date.formatted(.dateTime.day()))
-                        .font(.system(.title3, design: .serif).weight(.semibold))
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // The date and symbols on a line of their own, so a saint's
+                // name has the full width and never breaks mid-word.
+                VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                    HStack(alignment: .top, spacing: ViaSpacing.medium) {
+                        marker
+                        Spacer(minLength: 0)
+                        accessories
+                    }
+                    labels
                 }
-                .foregroundStyle(theme.onEmphasisSurface)
-                .frame(width: 46, height: 50)
-                .background(theme.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.small - 2))
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Circle()
-                    .fill(theme.accent)
-                    .frame(width: 12, height: 12)
-                    .padding(.top, 4)
+                HStack(alignment: .top, spacing: ViaSpacing.medium) {
+                    marker
+                    labels
+                    Spacer(minLength: 0)
+                    accessories
+                }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(celebration.displayTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                Text(celebration.rank.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.accent)
-                Text(celebration.summary)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 0)
-            if hasSaint {
-                Image(systemName: "person.crop.circle")
-                    .foregroundStyle(ViaColors.brass)
-                    .accessibilityLabel("Has a saint story")
-            }
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
         .padding(ViaSpacing.medium)
         .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
@@ -447,6 +988,70 @@ struct CelebrationRow: View {
         }
         .contentShape(Rectangle())
     }
+
+    private var theme: LiturgicalTheme { LiturgicalTheme.resolve(celebration.color) }
+
+    @ViewBuilder
+    private var marker: some View {
+        if let date {
+            VStack(spacing: 0) {
+                Text(date.formatted(.dateTime.month(.abbreviated)))
+                    .font(.caption2.weight(.bold))
+                    .textCase(nil)
+                Text(date.formatted(.dateTime.day()))
+                    .font(.system(.title3, design: .serif).weight(.semibold))
+            }
+            .foregroundStyle(theme.onEmphasisSurface)
+            // A minimum, so large text grows the badge instead of
+            // clipping the day number.
+            .padding(.vertical, ViaSpacing.xSmall)
+            .frame(minWidth: 46, minHeight: 50)
+            .background(theme.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.small - 2))
+            .overlay {
+                RoundedRectangle(cornerRadius: ViaRadius.small - 2)
+                    .strokeBorder(LiturgicalTheme.haloGold, lineWidth: theme.vestmentNeedsOutline ? 1 : 0)
+            }
+        } else {
+            Circle()
+                .fill(theme.vestment)
+                .overlay { Circle().strokeBorder(LiturgicalTheme.haloGold, lineWidth: theme.vestmentNeedsOutline ? 1 : 0) }
+                .frame(width: 12, height: 12)
+                .padding(.top, 4)
+        }
+    }
+
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(celebration.displayTitle)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+            Text(celebration.plainRankTitle)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.accent)
+            Text(celebration.summary)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                // Always in full: each summary is one sentence, and two
+                // lines cut most of them off mid-phrase.
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+        }
+    }
+
+    @ViewBuilder
+    private var accessories: some View {
+        let hasSaint = !SaintLibrary.profiles(forCelebrationID: celebration.id).isEmpty
+        if hasSaint {
+            Image(systemName: "person.crop.circle")
+                .foregroundStyle(ViaColors.brass)
+                .accessibilityLabel("Has a saint story")
+        }
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
 }
 
 /// A single celebration, linked to the saints it remembers.
@@ -454,22 +1059,24 @@ struct CelebrationDetailView: View {
     let celebration: Celebration
     let date: Date
 
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
+
     var body: some View {
         let theme = LiturgicalTheme.resolve(celebration.color)
         let saints = SaintLibrary.profiles(forCelebrationID: celebration.id)
+        let nation = appEnvironment?.nationalCalendar ?? .unitedStates
 
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.large) {
                 VStack(alignment: .leading, spacing: ViaSpacing.small) {
                     Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                         .font(.caption.weight(.semibold))
-                        .tracking(1.2)
-                        .textCase(.uppercase)
+                        .textCase(nil)
                         .opacity(0.85)
                     Text(celebration.title)
                         .font(.system(.title, design: .serif))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(celebration.rank.title) · \(celebration.color.title)")
+                    Text("\(celebration.plainRankTitle) · \(celebration.color.vestmentPhrase)")
                         .font(.subheadline.weight(.semibold))
                         .opacity(0.9)
                 }
@@ -490,7 +1097,7 @@ struct CelebrationDetailView: View {
                     StudyBlock(eyebrow: "Invoked for", title: "Patronage", tint: theme.accent) {
                         FlowLayout(spacing: ViaSpacing.small) {
                             ForEach(celebration.patronage, id: \.self) { item in
-                                FormationChip(text: item, tint: theme.accent)
+                                FormationChip(text: .verbatim(item), tint: theme.accent)
                             }
                         }
                     }
@@ -507,6 +1114,29 @@ struct CelebrationDetailView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                } else if let witness = NationalWitness.witness(forCelebrationID: celebration.id) {
+                    StudyBlock(eyebrow: "Cloud of Witnesses", title: "Where it is kept", tint: theme.accent) {
+                        NavigationLink {
+                            NationalWitnessView(witness: witness)
+                        } label: {
+                            FormationLinkRow(
+                                title: .verbatim(witness.name),
+                                detail: "Kept in \(witness.kept.map(\.calendarName).formatted(.list(type: .and)))",
+                                symbol: "globe",
+                                tint: theme.accent
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if let fixed = MonthDay.fixedDate(forCelebrationID: celebration.id, in: nation) {
+                    RememberFeastButton(
+                        feastTitle: saints.first?.name ?? celebration.displayTitle,
+                        celebrationID: celebration.id,
+                        dates: [fixed],
+                        tint: theme.accent
+                    )
                 }
 
                 Text(celebration.color.meaning).viaDisclosure()
@@ -514,8 +1144,28 @@ struct CelebrationDetailView: View {
             .padding(ViaSpacing.large)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        .viaScreenBackground(honoring: celebration.rank >= .memorial ? celebration : nil)
         .navigationTitle(celebration.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Calendar") {
+    @Previewable @State var environment: AppEnvironment? = {
+        let container = try? ModelContainer(
+            for: Schema(ViaSchema.models),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        return container.map { AppEnvironment(context: $0.mainContext) }
+    }()
+
+    if let environment {
+        NavigationStack {
+            LiturgicalCalendarView(environment: environment)
+        }
+        .environment(environment)
+        .liturgicalEnvironment(environment.liturgicalCalendar.day(for: Date()))
     }
 }

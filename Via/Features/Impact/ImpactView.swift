@@ -51,7 +51,7 @@ struct ImpactView: View {
             .padding(ViaSpacing.large)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        .viaScreenBackground()
         .navigationTitle("Your Impact")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $recordingKind) { kind in
@@ -91,24 +91,19 @@ struct ImpactView: View {
             .frame(height: 210)
             .clipShape(RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: ViaSpacing.small) {
-                    legend("Church windows", "practices", "window.vertical.closed")
-                    legend("Hall", "service", "clock")
-                    legend("Formation house", "prayer and study", "book")
-                    legend("Baskets", "gifts", "basket")
-                    legend("Courtyard", "works of mercy", "figure.stand")
-                    legend("Candles", "intentions", "flame")
-                }
+            FlowLayout(spacing: ViaSpacing.small) {
+                legend("Windows", "practices", "window.vertical.closed")
+                legend("Hall", "service", "clock")
+                legend("House", "prayer and study", "book")
+                legend("Baskets", "gifts", "basket")
+                legend("Courtyard", "mercy", "figure.stand")
+                legend("Candles", "intentions", "flame")
             }
-            .scrollClipDisabled()
 
-            Text("A different way to see your period — not a building you level up. The Parish tab always shows what the community is actually doing.")
-                .viaSupporting()
         }
     }
 
-    private func legend(_ title: String, _ detail: String, _ symbol: String) -> some View {
+    private func legend(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ symbol: String) -> some View {
         HStack(spacing: ViaSpacing.xSmall) {
             Image(systemName: symbol).font(.caption)
             Text("\(title) · \(detail)").font(.caption.weight(.medium))
@@ -123,7 +118,7 @@ struct ImpactView: View {
     private func statsShelf(_ summary: ImpactSummary) -> some View {
         var tiles: [(String, String, String, Color)] = [
             ("\(summary.practicesRecorded)", "practices recorded", "checkmark.circle", ViaColors.accent),
-            ("\(summary.activeDays)", "days with a practice", "calendar", ViaColors.accent),
+            ("\(summary.activeDays)", summary.activeDays == 1 ? "day with a practice" : "days with a practice", "calendar", ViaColors.accent),
             ("\(summary.formationSessions.count)", "prayer and study sessions", "book", FormationTheme.scripture.tint),
             ("\(summary.worksOfMercy)", "works of mercy", "heart", FormationTheme.charity.tint),
             (hoursText(summary.serviceMinutes), "given in service", "clock", FormationTheme.virtue.tint),
@@ -136,16 +131,16 @@ struct ImpactView: View {
         }
 
         return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            Text(period.title.uppercased()).viaEyebrow()
+            Text(period.title).viaEyebrow()
             HorizontalShelf {
                 ForEach(tiles, id: \.1) { tile in
-                    ImpactTile(value: tile.0, label: tile.1, symbol: tile.2, tint: tile.3)
+                    ImpactTile(value: .verbatim(tile.0), label: .verbatim(tile.1), symbol: tile.2, tint: tile.3)
                 }
             }
             if summary.virtuePoints != nil {
                 Text(VirtuePointPolicy.disclosure).viaDisclosure()
             } else {
-                Text("Virtue Points are off. Turn them on in Settings if you would like them counted here.")
+                Text("Virtue Points are off. You can turn them on in More.")
                     .viaSupporting()
             }
         }
@@ -286,18 +281,17 @@ struct ImpactView: View {
                         Spacer(minLength: 0)
                         Text(session.completedAt.formatted(.dateTime.month(.abbreviated).day()))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(ViaColors.mutedInk)
+                            .foregroundStyle(ViaColors.mutedText)
                     }
                     .padding(ViaSpacing.medium)
-                    .frame(width: 150, height: 130, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
                     .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
                     .overlay {
                         RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
                     }
                 }
             }
-            Text("Noted when you finish a Rosary or guided prayer, read a day of a plan, or save a saint reflection.")
-                .viaSupporting()
+
         }
     }
 
@@ -305,8 +299,7 @@ struct ImpactView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
             Text(ImpactSummary.scripture.reference)
                 .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .textCase(.uppercase)
+                .textCase(nil)
                 .opacity(0.85)
             Text(ImpactSummary.scripture.note)
                 .font(.system(.title3, design: .serif).italic())
@@ -321,8 +314,8 @@ struct ImpactView: View {
 
 /// One figure on the Impact shelf.
 struct ImpactTile: View {
-    let value: String
-    let label: String
+    let value: LocalizedStringResource
+    let label: LocalizedStringResource
     let symbol: String
     let tint: Color
 
@@ -344,7 +337,7 @@ struct ImpactTile: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(ViaSpacing.medium)
-        .frame(width: 128, height: 128, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
         .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.medium))
         .overlay {
             RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
@@ -385,7 +378,7 @@ struct ImpactSnapshotCard: View {
                         snapshotFigure("\(points)", "points")
                     }
                 }
-                Text("Not a score — a picture of what you chose.")
+                Text("What you chose to live this month.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -399,7 +392,7 @@ struct ImpactSnapshotCard: View {
         .buttonStyle(.plain)
     }
 
-    private func snapshotFigure(_ value: String, _ label: String) -> some View {
+    private func snapshotFigure(_ value: LocalizedStringResource, _ label: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
                 .font(.system(.title2, design: .serif).weight(.semibold))
@@ -454,7 +447,7 @@ private struct RecordContributionSheet: View {
                     TextField(kind == .workOfMercy ? "A word to remember it by (optional)" : "Where or for whom (optional)", text: $note)
                     DatePicker("When", selection: $date, in: ...Date(), displayedComponents: .date)
                 } footer: {
-                    Text("Private to you. Via does not verify, share, or reward this — it only helps you see your own giving.")
+                    Text("Only you can see this.")
                 }
             }
             .navigationTitle(kind.title)

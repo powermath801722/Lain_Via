@@ -208,6 +208,139 @@ nonisolated extension OrganizationDirectory {
             summary: "A national membership organization and searchable directory of Catholic faith-based volunteer and lay mission programs, short and long term, in the U.S. and abroad.",
             focus: [.missionService], regions: [.unitedStates, .worldwide],
             engagement: [.serveAbroad, .volunteer], website: url("https://catholicvolunteernetwork.org")
+        ),
+        CatholicOrganization(
+            id: "org.ppoomm", name: "Pontifical Mission Societies (International)", area: .mission,
+            founded: "1822", basedIn: "Vatican City",
+            summary: "The Pope’s own mission network: the Propagation of the Faith, the Holy Childhood, St. Peter the Apostle, and the Missionary Union, supporting the young Churches of every continent. World Mission Sunday collections go here.",
+            focus: [.parishSupport, .evangelization, .education], regions: [.worldwide],
+            engagement: [.give, .pray], website: url("https://www.ppoomm.va")
+        ),
+        CatholicOrganization(
+            id: "org.svd", name: "Society of the Divine Word (SVD)", area: .mission,
+            founded: "1875", basedIn: "Rome, Italy (founded at Steyl, Netherlands)",
+            summary: "Founded by St. Arnold Janssen, one of the largest missionary congregations of priests and brothers, working in some eighty countries in parishes, schools, and communications.",
+            focus: [.evangelization, .education, .parishSupport], regions: [.worldwide],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://www.svdcuria.org")
+        ),
+        CatholicOrganization(
+            id: "org.spiritans", name: "Spiritans (Congregation of the Holy Spirit)", area: .mission,
+            founded: "1703", basedIn: "Founded in Paris, France",
+            summary: "Founded by Claude Poullart des Places, a missionary congregation long rooted in Africa and the Caribbean, serving where the Church is poor or newly planted.",
+            focus: [.evangelization, .education, .parishSupport], regions: [.africa, .americas, .worldwide],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://www.spiritans.org")
+        ),
+        CatholicOrganization(
+            id: "org.mep", name: "Paris Foreign Missions Society (MEP)", area: .mission,
+            founded: "1658", basedIn: "Paris, France",
+            summary: "A society of secular priests sent to Asia, whose members include many of the martyrs of Vietnam, Korea, and China.",
+            focus: [.evangelization, .parishSupport], regions: [.asia],
+            engagement: [.pray, .give], website: url("https://www.missionsetrangeres.com")
+        ),
+        CatholicOrganization(
+            id: "org.pime", name: "PIME Missionaries", area: .mission,
+            founded: "1850", basedIn: "Milan, Italy",
+            summary: "The Pontifical Institute for Foreign Missions, priests and lay missionaries working among people who have not yet heard the Gospel, in Asia, Africa, and the Americas.",
+            focus: [.evangelization, .education, .health], regions: [.asia, .africa, .americas],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://pimeusa.org")
+        ),
+        CatholicOrganization(
+            id: "org.millhill", name: "Mill Hill Missionaries", area: .mission,
+            founded: "1866", basedIn: "London, United Kingdom",
+            summary: "Founded by Cardinal Herbert Vaughan, a society of priests and lay associates serving in Africa, Asia, and South America.",
+            focus: [.evangelization, .parishSupport], regions: [.africa, .asia, .americas],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://www.millhillmissionaries.com")
+        ),
+        CatholicOrganization(
+            id: "org.sma", name: "Society of African Missions (SMA)", area: .mission,
+            founded: "1856", basedIn: "Founded in Lyon, France",
+            summary: "Founded by Bishop Melchior de Marion Brésillac to bring the Gospel to Africa and people of African descent, now with many African-born members.",
+            focus: [.evangelization, .education, .health], regions: [.africa],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://smainternational.info")
+        ),
+        CatholicOrganization(
+            id: "org.consolata", name: "Consolata Missionaries", area: .mission,
+            founded: "1901", basedIn: "Turin, Italy",
+            summary: "Founded by Bl. Giuseppe Allamano, priests, brothers, and sisters serving first in Kenya and now across Africa, the Americas, Asia, and Europe.",
+            focus: [.evangelization, .health, .education], regions: [.africa, .americas, .asia],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://www.consolata.org")
+        ),
+        CatholicOrganization(
+            id: "org.xaverian", name: "Xaverian Missionaries", area: .mission,
+            founded: "1895", basedIn: "Parma, Italy",
+            summary: "Founded by St. Guido Maria Conforti and named for St. Francis Xavier, missionaries dedicated to proclaiming Christ to non-Christian peoples.",
+            focus: [.evangelization], regions: [.asia, .africa, .americas],
+            engagement: [.pray, .give, .serveAbroad], website: url("https://www.xaverianmissionaries.org")
+        ),
+        CatholicOrganization(
+            id: "org.omi", name: "Missionary Oblates of Mary Immaculate", area: .mission,
+            founded: "1816", basedIn: "Founded in Aix-en-Provence, France",
+            summary: "Founded by St. Eugène de Mazenod to preach to the poor, Oblates serve in some seventy countries, including the far north of Canada and Native communities.",
+            focus: [.evangelization, .parishSupport], regions: [.worldwide],
+            engagement: [.pray, .give], website: url("https://www.omiworld.org")
+        ),
+        CatholicOrganization(
+            id: "org.medicalmissionsisters", name: "Medical Mission Sisters", area: .mission,
+            founded: "1925", basedIn: "Founded in Washington, D.C., United States",
+            summary: "Founded by Mother Anna Dengel, a doctor, as one of the first congregations of women religious to practice medicine, serving health needs on several continents.",
+            focus: [.health, .missionService], regions: [.worldwide],
+            engagement: [.pray, .give], website: url("https://www.medicalmissionsisters.org")
+        ),
+        CatholicOrganization(
+            id: "org.missiondoctors", name: "Mission Doctors Association", area: .mission,
+            founded: "1959", basedIn: "Los Angeles, United States",
+            summary: "Sends Catholic doctors and their families to serve in mission hospitals, for short terms or for years.",
+            focus: [.health, .missionService], regions: [.africa, .americas],
+            engagement: [.serveAbroad, .give, .pray], website: url("https://www.missiondoctors.org")
+        ),
+        CatholicOrganization(
+            id: "org.fmc", name: "Family Missions Company", area: .mission,
+            founded: "1973", basedIn: "Louisiana, United States",
+            summary: "A lay Catholic mission community where single people and whole families serve the poor and share the faith in mission countries.",
+            focus: [.missionService, .evangelization], regions: [.americas, .africa, .asia],
+            engagement: [.serveAbroad, .give, .pray], website: url("https://www.familymissionscompany.com")
+        ),
+        CatholicOrganization(
+            id: "org.legionofmary", name: "Legion of Mary", area: .mission,
+            founded: "1921", basedIn: "Dublin, Ireland",
+            summary: "Founded by Frank Duff, a lay apostolate of parish groups that pray together and visit homes, hospitals, and prisons — present in most countries of the world.",
+            focus: [.evangelization, .homeVisits], regions: [.worldwide],
+            engagement: [.volunteer, .pray], website: url("https://www.legionofmary.ie")
+        ),
+        CatholicOrganization(
+            id: "org.spo", name: "St. Paul’s Outreach", area: .mission,
+            founded: "1981", basedIn: "St. Paul, Minnesota, United States",
+            summary: "Campus mission that forms households of college students in prayer and friendship, so they can share their faith with their peers.",
+            focus: [.evangelization], regions: [.unitedStates],
+            engagement: [.serveAbroad, .give, .pray], website: url("https://www.spo.org")
+        ),
+        CatholicOrganization(
+            id: "org.mercyvolunteers", name: "Mercy Volunteer Corps", area: .mission,
+            founded: "1978", basedIn: "Pennsylvania, United States",
+            summary: "Sponsored by the Sisters of Mercy, a year of full-time service in schools, clinics, and social service agencies, living in community with other volunteers.",
+            focus: [.missionService, .education, .health], regions: [.unitedStates, .americas],
+            engagement: [.serveAbroad, .volunteer], website: url("https://mercyvolunteers.org")
+        ),
+        CatholicOrganization(
+            id: "org.fvm", name: "Franciscan Volunteer Ministry", area: .mission,
+            founded: "1989", basedIn: "Philadelphia, United States",
+            summary: "A year of service among people who are poor or on the margins, lived in a Franciscan community of prayer and simplicity.",
+            focus: [.missionService, .hunger, .homeVisits], regions: [.unitedStates],
+            engagement: [.serveAbroad, .volunteer], website: url("https://www.franciscanvolunteerministry.org")
+        ),
+        CatholicOrganization(
+            id: "org.lasallianvolunteers", name: "Lasallian Volunteers", area: .mission,
+            founded: "1989", basedIn: "United States (De La Salle Christian Brothers)",
+            summary: "Young adults who give a year or more teaching and serving in Lasallian schools and ministries for poor children, living in community with the Christian Brothers.",
+            focus: [.missionService, .education], regions: [.unitedStates],
+            engagement: [.serveAbroad, .volunteer], website: url("https://www.lasallianvolunteers.org")
+        ),
+        CatholicOrganization(
+            id: "org.amatehouse", name: "Amate House", area: .mission,
+            founded: "1984", basedIn: "Chicago, United States",
+            summary: "The young adult volunteer program of the Archdiocese of Chicago: a year of full-time service in the city, with community, prayer, and simple living.",
+            focus: [.missionService, .education, .hunger], regions: [.unitedStates],
+            engagement: [.serveAbroad, .volunteer], website: url("https://www.amatehouse.org")
         )
     ]
 }

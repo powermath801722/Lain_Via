@@ -29,7 +29,7 @@ struct LanguageSettingsView: View {
                 Text("Via switches to the language you choose the next time it opens. Saints’ stories, prayers, and study notes are written in English and appear in English until they are translated and reviewed.")
             }
 
-            if chosen != LanguagePreference.inEffect {
+            if chosen != LanguagePreference.chosenAtLaunch {
                 Section {
                     Label("Close and reopen Via to finish changing the language.", systemImage: "arrow.clockwise")
                         .foregroundStyle(ViaColors.accent)
@@ -84,10 +84,8 @@ nonisolated enum LanguagePreference {
     /// The language chosen in Via, or nil to follow the device.
     static var chosen: String? { UserDefaults.standard.string(forKey: chosenKey) }
 
-    /// The language this launch is actually running in.
-    static var inEffect: String? {
-        chosen == nil ? nil : Bundle.main.preferredLocalizations.first
-    }
+    /// The choice this launch read, which iOS applies until Via reopens.
+    static let chosenAtLaunch: String? = UserDefaults.standard.string(forKey: chosenKey)
 
     static func choose(_ code: String?) {
         if let code {

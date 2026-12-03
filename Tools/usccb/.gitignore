@@ -1,0 +1,3 @@
+# The USCCB publications themselves are not committed; see README.md.
+*.pdf
+*.txt

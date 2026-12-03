@@ -24,19 +24,19 @@ nonisolated enum VirtueFamily: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .theological: "Theological virtues"
-        case .cardinal: "Cardinal virtues"
-        case .human: "Human virtues"
-        case .gift: "Gifts of the Holy Spirit"
+        case .theological: String(localized: "Theological virtues")
+        case .cardinal: String(localized: "Cardinal virtues")
+        case .human: String(localized: "Human virtues")
+        case .gift: String(localized: "Gifts of the Holy Spirit")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .theological: "Faith, hope, and charity — given by God, directed to God"
-        case .cardinal: "The four hinges on which the moral life turns"
-        case .human: "Virtues of daily life that group around the cardinal four"
-        case .gift: "Seven dispositions that make us docile to the Spirit"
+        case .theological: String(localized: "Faith, hope, and charity — given by God, directed to God")
+        case .cardinal: String(localized: "The four hinges on which the moral life turns")
+        case .human: String(localized: "Virtues of daily life that group around the cardinal four")
+        case .gift: String(localized: "Seven dispositions that make us docile to the Spirit")
         }
     }
 
@@ -179,6 +179,16 @@ nonisolated enum VirtueCatalog {
             return haystack.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
     }
+
+    /// A virtue to consider today. Deterministic from the calendar day, so the
+    /// same day shows the same virtue across launches and devices.
+    static func virtue(for date: Date, in calendar: Calendar = .current) -> Virtue? {
+        guard !all.isEmpty else { return nil }
+        let dayKey = PracticeDay.key(for: date, in: calendar)
+        return all[abs(dayKey) % all.count]
+    }
+
+    static let sources: [StudySource] = [.catechism, .summa, .bible]
 
     // MARK: - Definitions
 

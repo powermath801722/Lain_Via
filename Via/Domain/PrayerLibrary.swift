@@ -23,11 +23,11 @@ nonisolated enum PrayerCategory: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .essentials: "Essential prayers"
-        case .marian: "Marian prayers"
-        case .daily: "Through the day"
-        case .penitential: "Contrition and mercy"
-        case .forOthers: "For others"
+        case .essentials: String(localized: "Essential prayers")
+        case .marian: String(localized: "Marian prayers")
+        case .daily: String(localized: "Through the day")
+        case .penitential: String(localized: "Contrition and mercy")
+        case .forOthers: String(localized: "For others")
         }
     }
 
@@ -193,15 +193,24 @@ nonisolated enum PrayerLibrary {
             text: """
                 V. The Angel of the Lord declared unto Mary.
                 R. And she conceived of the Holy Spirit.
-                Hail Mary…
+                Hail Mary, full of grace, the Lord is with thee. Blessed art thou \
+                among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, \
+                Mother of God, pray for us sinners, now and at the hour of our \
+                death. Amen.
 
                 V. Behold the handmaid of the Lord.
                 R. Be it done unto me according to thy word.
-                Hail Mary…
+                Hail Mary, full of grace, the Lord is with thee. Blessed art thou \
+                among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, \
+                Mother of God, pray for us sinners, now and at the hour of our \
+                death. Amen.
 
                 V. And the Word was made flesh.
                 R. And dwelt among us.
-                Hail Mary…
+                Hail Mary, full of grace, the Lord is with thee. Blessed art thou \
+                among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, \
+                Mother of God, pray for us sinners, now and at the hour of our \
+                death. Amen.
 
                 V. Pray for us, O holy Mother of God.
                 R. That we may be made worthy of the promises of Christ.
@@ -445,20 +454,20 @@ nonisolated enum RosaryMysterySet: String, CaseIterable, Identifiable, Sendable 
 
     var title: String {
         switch self {
-        case .joyful: "Joyful Mysteries"
-        case .luminous: "Luminous Mysteries"
-        case .sorrowful: "Sorrowful Mysteries"
-        case .glorious: "Glorious Mysteries"
+        case .joyful: String(localized: "Joyful Mysteries")
+        case .luminous: String(localized: "Luminous Mysteries")
+        case .sorrowful: String(localized: "Sorrowful Mysteries")
+        case .glorious: String(localized: "Glorious Mysteries")
         }
     }
 
     /// The days John Paul II proposed in Rosarium Virginis Mariae 38.
     var traditionalDays: String {
         switch self {
-        case .joyful: "Monday and Saturday"
-        case .luminous: "Thursday"
-        case .sorrowful: "Tuesday and Friday"
-        case .glorious: "Wednesday and Sunday"
+        case .joyful: String(localized: "Monday and Saturday")
+        case .luminous: String(localized: "Thursday")
+        case .sorrowful: String(localized: "Tuesday and Friday")
+        case .glorious: String(localized: "Wednesday and Sunday")
         }
     }
 
@@ -603,20 +612,23 @@ nonisolated enum RosaryGuide {
 nonisolated enum GuidedPrayer: String, CaseIterable, Identifiable, Sendable {
     case examen
     case lectio
+    case sacredHeartNovena
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .examen: "The Daily Examen"
-        case .lectio: "Lectio Divina"
+        case .examen: String(localized: "The Daily Examen")
+        case .lectio: String(localized: "Lectio Divina")
+        case .sacredHeartNovena: String(localized: "Novena to the Sacred Heart")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .examen: "Five movements for reviewing the day with God"
-        case .lectio: "Four movements for praying with Scripture"
+        case .examen: String(localized: "Five movements for reviewing the day with God")
+        case .lectio: String(localized: "Four movements for praying with Scripture")
+        case .sacredHeartNovena: String(localized: "Nine days of trusting prayer for one intention")
         }
     }
 
@@ -633,8 +645,14 @@ nonisolated enum GuidedPrayer: String, CaseIterable, Identifiable, Sendable {
             """
             “Ignorance of the Scriptures is ignorance of Christ.” Lectio divina is \
             the Church’s ancient way of reading Scripture prayerfully, so that the \
-            Word read becomes the Word prayed. Choose a short passage — perhaps \
-            today’s Gospel.
+            Word read becomes the Word prayed. Today’s passage is below.
+            """
+        case .sacredHeartNovena:
+            """
+            A novena is a prayer made on nine days in a row, as the Apostles and \
+            Mary prayed for nine days before Pentecost. This one was prayed every \
+            day by St. Padre Pio for everyone who asked his prayers. Bring one \
+            intention to it each day.
             """
         }
     }
@@ -643,6 +661,7 @@ nonisolated enum GuidedPrayer: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .examen: "Spiritual Exercises 43 · CCC 1454"
         case .lectio: "Dei Verbum 25 · CCC 1177, 2708"
+        case .sacredHeartNovena: "Matthew 7:7 · John 16:23 · Matthew 24:35 · CCC 2669"
         }
     }
 
@@ -650,25 +669,85 @@ nonisolated enum GuidedPrayer: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .examen: "moon.stars"
         case .lectio: "text.book.closed"
+        case .sacredHeartNovena: "heart"
         }
+    }
+
+    /// Steps of Lectio Divina where the passage is shown with the step, so
+    /// it can be read and re-read without leaving the prayer.
+    var passageStepIndices: Set<Int> {
+        self == .lectio ? [1, 2] : []
+    }
+
+    /// The full text of a prayer from the library, so every step can be
+    /// prayed aloud without looking anything up.
+    private static func text(_ id: String) -> String {
+        PrayerLibrary.prayer(id: id)?.text ?? ""
+    }
+
+    /// One petition of the novena, with its three prayers written out.
+    private static func novenaPetition(_ number: String, words: String, request: String) -> StudySection {
+        StudySection(title: "\(number) petition", paragraphs: [
+            "O my Jesus, you have said: “\(words)” \(request) (Name your intention.)",
+            "Our Father",
+            text("prayer.our-father"),
+            "Hail Mary",
+            text("prayer.hail-mary"),
+            "Glory Be",
+            text("prayer.glory-be"),
+            "Sacred Heart of Jesus, I place all my trust in you."
+        ])
     }
 
     var steps: [StudySection] {
         switch self {
         case .examen:
             [
-                StudySection(title: "Become aware of God’s presence", paragraphs: ["Pause. Ask the Holy Spirit to help you see the day as God sees it."]),
+                StudySection(title: "Become aware of God’s presence", paragraphs: [
+                    "Pause. Make the Sign of the Cross, and ask the Holy Spirit to help you see the day as God sees it:",
+                    Self.text("prayer.come-holy-spirit")
+                ]),
                 StudySection(title: "Review the day with gratitude", paragraphs: ["Walk through the day hour by hour. Notice the gifts — people, moments, small mercies — and give thanks for them."]),
                 StudySection(title: "Pay attention to your emotions", paragraphs: ["Where did you feel peace, joy, or love? Where did you feel restless, angry, or far from God? What might God be saying through them?"]),
-                StudySection(title: "Choose one moment and pray from it", paragraphs: ["Pick one moment that stands out. Speak to God about it honestly — with thanks, with sorrow, or with a request."]),
-                StudySection(title: "Look toward tomorrow", paragraphs: ["Ask for the grace you will need tomorrow. End with an Our Father."])
+                StudySection(title: "Choose one moment and pray from it", paragraphs: [
+                    "Pick one moment that stands out. Speak to God about it honestly — with thanks, with sorrow, or with a request. If you need to ask forgiveness:",
+                    Self.text("prayer.act-of-contrition")
+                ]),
+                StudySection(title: "Look toward tomorrow", paragraphs: [
+                    "Ask for the grace you will need tomorrow. End with the Our Father:",
+                    Self.text("prayer.our-father")
+                ])
             ]
         case .lectio:
             [
+                StudySection(title: "Prepare", paragraphs: [
+                    "Find a quiet place. Make the Sign of the Cross and ask the Holy Spirit to open your heart to the Word:",
+                    Self.text("prayer.come-holy-spirit")
+                ]),
                 StudySection(title: "Lectio — read", paragraphs: ["Read the passage slowly, perhaps aloud, twice. Notice a word or phrase that catches your attention."]),
-                StudySection(title: "Meditatio — reflect", paragraphs: ["Turn that word over. Why did it stand out? What is it touching in your life today?"]),
+                StudySection(title: "Meditatio — reflect", paragraphs: ["Read it once more. Turn that word over. Why did it stand out? What is it touching in your life today?"]),
                 StudySection(title: "Oratio — respond", paragraphs: ["Speak to God about what you have noticed: thanksgiving, contrition, a request, or simply honesty."]),
-                StudySection(title: "Contemplatio — rest", paragraphs: ["Let words fall away. Rest in God’s presence, as one rests beside a friend."])
+                StudySection(title: "Contemplatio — rest", paragraphs: [
+                    "Let words fall away. Rest in God’s presence, as one rests beside a friend. When you are ready, close with the Glory Be:",
+                    Self.text("prayer.glory-be")
+                ])
+            ]
+        case .sacredHeartNovena:
+            [
+                StudySection(title: "Begin", paragraphs: [
+                    "Make the Sign of the Cross:",
+                    Self.text("prayer.sign-of-the-cross"),
+                    "Hold your intention in your heart. Pray the novena once a day for nine days."
+                ]),
+                Self.novenaPetition("First", words: "Truly I say to you, ask and it will be given you, seek and you will find, knock and it will be opened to you.", request: "Behold, I knock, I seek, and I ask for the grace of…"),
+                Self.novenaPetition("Second", words: "Truly I say to you, if you ask anything of the Father in my name, he will give it to you.", request: "Behold, in your name, I ask the Father for the grace of…"),
+                Self.novenaPetition("Third", words: "Truly I say to you, heaven and earth will pass away, but my words will not pass away.", request: "Encouraged by your infallible words, I now ask for the grace of…"),
+                StudySection(title: "Closing prayer", paragraphs: [
+                    "O Sacred Heart of Jesus, for whom it is impossible not to have compassion on the afflicted, have pity on us miserable sinners, and grant us the grace which we ask of you, through the Sorrowful and Immaculate Heart of Mary, your tender Mother and ours.",
+                    "Hail, Holy Queen",
+                    Self.text("prayer.hail-holy-queen"),
+                    "St. Joseph, foster father of Jesus, pray for us."
+                ])
             ]
         }
     }

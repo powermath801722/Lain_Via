@@ -64,8 +64,9 @@ enum SeasonalAppIconUpdater {
         var names = Set<String>()
         for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
             let icons = Bundle.main.object(forInfoDictionaryKey: key) as? [String: Any]
-            let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
-            names.formUnion(alternates?.keys ?? [:].keys)
+            if let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any] {
+                names.formUnion(alternates.keys)
+            }
         }
         return names
     }

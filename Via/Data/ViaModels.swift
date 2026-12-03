@@ -260,7 +260,8 @@ final class StoredIntention {
 /// The signed-in profile, if any. A single row.
 ///
 /// Holds no password and no token: Sign in with Apple keeps its credential with
-/// the system, and an email profile is local until a server exists.
+/// the system, and an email account's password hash is in the Keychain
+/// (`CredentialVault`) until a server exists.
 @Model
 final class StoredAccount {
     #Unique<StoredAccount>([\.isSingleton])
@@ -272,6 +273,9 @@ final class StoredAccount {
     /// The stable Sign in with Apple user identifier, used to check credential state.
     var appleUserID: String?
     var createdAt: Date = Date()
+    /// False after signing out. The row stays so signing back in restores the
+    /// same profile; deleting the account removes it.
+    var isSignedIn: Bool = true
 
     init(displayName: String, email: String?, method: SignInMethod, appleUserID: String?, createdAt: Date) {
         self.displayName = displayName
@@ -345,6 +349,64 @@ final class StoredUserSettings {
     }
 }
 
+/// Something done for others that the reader chose to note: time, a gift, or a
+/// work of mercy. Private, unverified, and never compared (see `Impact.swift`).
+@Model
+final class StoredContribution {
+    #Unique<StoredContribution>([\.contributionID])
+
+    var contributionID: UUID = UUID()
+    var kindRaw: String = ContributionKind.workOfMercy.rawValue
+    var quantity: Int = 1
+    var currencyCode: String?
+    var note: String = ""
+    var date: Date = Date()
+
+    init(kind: ContributionKind, quantity: Int, currencyCode: String?, note: String, date: Date) {
+        self.kindRaw = kind.rawValue
+        self.quantity = quantity
+        self.currencyCode = currencyCode
+        self.note = note
+        self.date = date
+    }
+
+    var asContribution: Contribution {
+        Contribution(
+            id: contributionID,
+            kind: ContributionKind(rawValue: kindRaw) ?? .workOfMercy,
+            quantity: quantity,
+            currencyCode: currencyCode,
+            note: note,
+            date: date
+        )
+    }
+}
+
+/// A completed prayer or study session the app recognized: a Rosary prayed to
+/// the end, a guided prayer finished, a chapter read, a saint reflection saved.
+@Model
+final class StoredFormationSession {
+    var sessionID: UUID = UUID()
+    var kindRaw: String = FormationSessionKind.guidedPrayer.rawValue
+    var title: String = ""
+    var completedAt: Date = Date()
+
+    init(kind: FormationSessionKind, title: String, completedAt: Date) {
+        self.kindRaw = kind.rawValue
+        self.title = title
+        self.completedAt = completedAt
+    }
+
+    var asSession: FormationSession {
+        FormationSession(
+            id: sessionID,
+            kind: FormationSessionKind(rawValue: kindRaw) ?? .guidedPrayer,
+            title: title,
+            completedAt: completedAt
+        )
+    }
+}
+
 /// Every model the app persists, in one place, so the container and the tests
 /// cannot drift apart.
 nonisolated enum ViaSchema {
@@ -355,6 +417,8 @@ nonisolated enum ViaSchema {
         StoredParish.self,
         StoredUserSettings.self,
         StoredIntention.self,
-        StoredAccount.self
+        StoredAccount.self,
+        StoredContribution.self,
+        StoredFormationSession.self
     ]
 }

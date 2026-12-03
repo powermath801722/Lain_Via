@@ -27,7 +27,8 @@ nonisolated enum ViaColors {
 
     // MARK: - Semantic tokens
 
-    /// The page behind everything.
+    /// The neutral page, used only where no liturgical day applies. Screens use
+    /// `seasonalBackground` through `viaScreenBackground()`.
     static let background = dynamic(
         light: uiColor(250, 249, 244),
         dark: uiColor(16, 22, 20)
@@ -39,29 +40,42 @@ nonisolated enum ViaColors {
         dark: uiColor(28, 37, 34)
     )
 
+    // The tokens below follow `LiturgicalDay.themeColor` (see
+    // `LiturgicalOccasion`): the brand forest in Ordinary Time; violet in Advent
+    // and Lent; white — pearl and pewter, never gold — through Christmas Time
+    // and Easter Time; and the day's own color on principal days — red for Palm
+    // Sunday, Good Friday, and Pentecost, rose for Gaudete and Laetare, black
+    // for All Souls. Cards and body text deliberately stay fixed.
+
     /// The deep editorial block used for the daily invitation.
-    static let emphasisSurface = dynamic(
-        light: uiColor(35, 61, 49),
-        dark: uiColor(30, 48, 40)
-    )
+    static let emphasisSurface = Color(SeasonalColor(role: .emphasisSurface))
 
     /// Text on `emphasisSurface`.
-    static let onEmphasisSurface = dynamic(
-        light: uiColor(250, 249, 244),
-        dark: uiColor(236, 238, 232)
-    )
+    static let onEmphasisSurface = Color(SeasonalColor(role: .onEmphasisSurface))
 
-    /// The brand accent, for tints and filled controls.
-    static let accent = dynamic(
-        light: uiColor(35, 61, 49),
-        dark: uiColor(138, 178, 152)
-    )
+    /// The accent, for tints and filled controls.
+    static let accent = Color(SeasonalColor(role: .accent))
 
     /// Text and symbols drawn on top of `accent`.
-    static let onAccent = dynamic(
-        light: uiColor(250, 249, 244),
-        dark: uiColor(16, 22, 20)
-    )
+    static let onAccent = Color(SeasonalColor(role: .onAccent))
+
+    /// A quiet seasonal wash, safe behind body text.
+    static let seasonalWash = Color(SeasonalColor(role: .wash))
+
+    /// The season's full-screen background: what every page sits on.
+    static let seasonalBackground = Color(SeasonalColor(role: .background))
+
+    /// The accent of today's own celebration, which can differ from the season:
+    /// brass for St. Teresa's memorial in green Ordinary Time. Use it only on
+    /// components about the day itself.
+    static let feastAccent = Color(SeasonalColor(role: .feastAccent))
+
+    // Text follows the reader's chosen ink (Settings › Display, text, and
+    // haptics); see `ReadingColor`.
+
+    /// Eyebrows, disclosures, and citations: quieter than body text, still
+    /// readable. Unlike the brand `mutedInk`, it lightens in the dark.
+    static let mutedText = Color(ReadingColor(role: .muted))
 
     /// Hairlines and card edges.
     static let hairline = dynamic(

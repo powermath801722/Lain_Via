@@ -21,17 +21,21 @@ nonisolated enum PracticeCategory: String, CaseIterable, Identifiable, Codable, 
     case service
     case temperance
     case learning
+    /// For a practice that fits none of the others — family time, rest, a
+    /// fast from the phone. Readers should never have to force one in.
+    case other
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .prayer: "Prayer"
-        case .scripture: "Scripture"
-        case .charity: "Charity"
-        case .service: "Service"
-        case .temperance: "Temperance"
-        case .learning: "Learning"
+        case .prayer: String(localized: "Prayer")
+        case .scripture: String(localized: "Scripture")
+        case .charity: String(localized: "Charity")
+        case .service: String(localized: "Service")
+        case .temperance: String(localized: "Self-control")
+        case .learning: String(localized: "Learning")
+        case .other: String(localized: "Something else")
         }
     }
 
@@ -43,6 +47,20 @@ nonisolated enum PracticeCategory: String, CaseIterable, Identifiable, Codable, 
         case .service: "person.2"
         case .temperance: "leaf"
         case .learning: "book.closed"
+        case .other: "sparkles"
+        }
+    }
+
+    /// A placeholder for the title field, so the reader sees what fits.
+    var titleExample: String {
+        switch self {
+        case .prayer: String(localized: "e.g. Morning offering")
+        case .scripture: String(localized: "e.g. Read the day’s Gospel")
+        case .charity: String(localized: "e.g. Call someone who is lonely")
+        case .service: String(localized: "e.g. Help at the food pantry")
+        case .temperance: String(localized: "e.g. No phone at dinner")
+        case .learning: String(localized: "e.g. Read a page of the Catechism")
+        case .other: String(localized: "e.g. Family walk after Mass")
         }
     }
 }
@@ -64,13 +82,13 @@ nonisolated enum Sacrament: String, CaseIterable, Identifiable, Codable, Sendabl
 
     var title: String {
         switch self {
-        case .baptism: "Baptism"
-        case .confirmation: "Confirmation"
-        case .eucharist: "Eucharist"
-        case .penance: "Penance and Reconciliation"
-        case .anointingOfTheSick: "Anointing of the Sick"
-        case .holyOrders: "Holy Orders"
-        case .matrimony: "Matrimony"
+        case .baptism: String(localized: "Baptism")
+        case .confirmation: String(localized: "Confirmation")
+        case .eucharist: String(localized: "Eucharist")
+        case .penance: String(localized: "Penance and Reconciliation")
+        case .anointingOfTheSick: String(localized: "Anointing of the Sick")
+        case .holyOrders: String(localized: "Holy Orders")
+        case .matrimony: String(localized: "Matrimony")
         }
     }
 }
@@ -156,4 +174,38 @@ nonisolated struct DailyPractice: Identifiable, Equatable, Sendable {
 
     var id: UUID { habit.id }
     var isCompleted: Bool { record != nil }
+}
+
+/// A private reflection, as shown in the journal.
+nonisolated struct Reflection: Identifiable, Equatable, Sendable {
+    let id: UUID
+    let dayKey: Int
+    let createdAt: Date
+    let body: String
+}
+
+/// A private prayer intention.
+nonisolated struct PrayerIntention: Identifiable, Equatable, Sendable {
+    let id: UUID
+    let text: String
+    let createdAt: Date
+    /// Set when the user marks the intention as answered, to give thanks.
+    let answeredAt: Date?
+
+    var isAnswered: Bool { answeredAt != nil }
+}
+
+/// How many practices were recorded on one day, for the history strip.
+nonisolated struct PracticeDaySummary: Identifiable, Equatable, Sendable {
+    let date: Date
+    let recordedCount: Int
+    let practiceCount: Int
+
+    var id: Date { date }
+
+    /// Clamped, so archiving a practice later cannot draw a bar above full.
+    var fraction: Double {
+        guard practiceCount > 0 else { return 0 }
+        return min(1, Double(recordedCount) / Double(practiceCount))
+    }
 }

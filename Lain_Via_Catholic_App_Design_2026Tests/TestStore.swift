@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import Lain_Via_Catholic_App_Design_2026
+@testable import Via
 
 @MainActor
 enum TestStore {

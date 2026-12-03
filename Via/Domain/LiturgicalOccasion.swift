@@ -57,9 +57,9 @@ nonisolated enum LiturgicalOccasion: String, CaseIterable, Identifiable, Hashabl
 
         var title: String {
             switch self {
-            case .season: "Seasons"
-            case .paschalTriduum: "The Sacred Paschal Triduum"
-            case .principalDay: "Principal days within the seasons"
+            case .season: String(localized: "Seasons")
+            case .paschalTriduum: String(localized: "The Sacred Paschal Triduum")
+            case .principalDay: String(localized: "Principal days within the seasons")
             }
         }
 
@@ -80,46 +80,46 @@ nonisolated enum LiturgicalOccasion: String, CaseIterable, Identifiable, Hashabl
 
     var title: String {
         switch self {
-        case .advent: "Advent"
-        case .christmasSeason: "Christmas Time"
-        case .ordinaryTime: "Ordinary Time"
-        case .lent: "Lent"
-        case .easterSeason: "Easter Time"
-        case .holyThursday: "Holy Thursday"
-        case .goodFriday: "Good Friday"
-        case .holySaturday: "Holy Saturday"
-        case .gaudeteSunday: "Gaudete Sunday"
-        case .christmasDay: "The Nativity of the Lord"
-        case .ashWednesday: "Ash Wednesday"
-        case .laetareSunday: "Laetare Sunday"
-        case .palmSunday: "Palm Sunday"
-        case .easterSunday: "Easter Sunday"
-        case .pentecost: "Pentecost"
-        case .allSouls: "All Souls"
-        case .solemnity: "A solemnity"
+        case .advent: String(localized: "Advent")
+        case .christmasSeason: String(localized: "Christmas Time")
+        case .ordinaryTime: String(localized: "Ordinary Time")
+        case .lent: String(localized: "Lent")
+        case .easterSeason: String(localized: "Easter Time")
+        case .holyThursday: String(localized: "Holy Thursday")
+        case .goodFriday: String(localized: "Good Friday")
+        case .holySaturday: String(localized: "Holy Saturday")
+        case .gaudeteSunday: String(localized: "Gaudete Sunday")
+        case .christmasDay: String(localized: "The Nativity of the Lord")
+        case .ashWednesday: String(localized: "Ash Wednesday")
+        case .laetareSunday: String(localized: "Laetare Sunday")
+        case .palmSunday: String(localized: "Palm Sunday")
+        case .easterSunday: String(localized: "Easter Sunday")
+        case .pentecost: String(localized: "Pentecost")
+        case .allSouls: String(localized: "All Souls")
+        case .solemnity: String(localized: "A solemnity")
         }
     }
 
     /// Where the occasion falls in the year, in a line.
     var span: String {
         switch self {
-        case .advent: "Four Sundays of watchful waiting before Christmas"
-        case .christmasSeason: "The season from the Nativity to the Baptism of the Lord"
-        case .ordinaryTime: "The weeks after the Baptism of the Lord, and after Pentecost"
-        case .lent: "Forty days, from Ash Wednesday to the Mass of the Lord’s Supper"
-        case .easterSeason: "The fifty days, from Easter Sunday to Pentecost"
-        case .holyThursday: "The Mass of the Lord’s Supper opens the Triduum"
-        case .goodFriday: "The Passion of the Lord"
-        case .holySaturday: "The Lord rests in the tomb until the Easter Vigil"
-        case .gaudeteSunday: "The Third Sunday of Advent"
-        case .christmasDay: "December 25, opening Christmas Time"
-        case .ashWednesday: "The first day of Lent"
-        case .laetareSunday: "The Fourth Sunday of Lent"
-        case .palmSunday: "Opens Holy Week"
-        case .easterSunday: "The first day of Easter Time"
-        case .pentecost: "Closes Easter Time"
-        case .allSouls: "November 2"
-        case .solemnity: "Epiphany, Ascension, the Assumption, Christ the King…"
+        case .advent: String(localized: "Four Sundays of watchful waiting before Christmas")
+        case .christmasSeason: String(localized: "The season from the Nativity to the Baptism of the Lord")
+        case .ordinaryTime: String(localized: "The weeks after the Baptism of the Lord, and after Pentecost")
+        case .lent: String(localized: "Forty days, from Ash Wednesday to the Mass of the Lord’s Supper")
+        case .easterSeason: String(localized: "The fifty days, from Easter Sunday to Pentecost")
+        case .holyThursday: String(localized: "The Mass of the Lord’s Supper opens the Triduum")
+        case .goodFriday: String(localized: "The Passion of the Lord")
+        case .holySaturday: String(localized: "The Lord rests in the tomb until the Easter Vigil")
+        case .gaudeteSunday: String(localized: "The Third Sunday of Advent")
+        case .christmasDay: String(localized: "December 25, opening Christmas Time")
+        case .ashWednesday: String(localized: "The first day of Lent")
+        case .laetareSunday: String(localized: "The Fourth Sunday of Lent")
+        case .palmSunday: String(localized: "Opens Holy Week")
+        case .easterSunday: String(localized: "The first day of Easter Time")
+        case .pentecost: String(localized: "Closes Easter Time")
+        case .allSouls: String(localized: "November 2")
+        case .solemnity: String(localized: "Epiphany, Ascension, the Assumption, Christ the King…")
         }
     }
 
@@ -128,9 +128,12 @@ nonisolated enum LiturgicalOccasion: String, CaseIterable, Identifiable, Hashabl
     /// real day the solemnity's own color is used (red for Peter and Paul).
     var color: LiturgicalColor {
         switch self {
-        case .advent, .ashWednesday, .lent, .holySaturday, .allSouls: .violet
+        case .advent, .ashWednesday, .lent: .violet
+        case .allSouls: .black
         case .gaudeteSunday, .laetareSunday: .rose
-        case .christmasDay, .christmasSeason, .holyThursday, .easterSunday, .easterSeason, .solemnity: .white
+        // Holy Saturday wears the white of the Easter Vigil, as the USCCB's
+        // calendar lists it.
+        case .christmasDay, .christmasSeason, .holyThursday, .holySaturday, .easterSunday, .easterSeason, .solemnity: .white
         case .ordinaryTime: .green
         case .palmSunday, .goodFriday, .pentecost: .red
         }
@@ -185,5 +188,36 @@ extension LiturgicalDay {
     /// Triduum or principal day, otherwise the season's.
     nonisolated var themeColor: LiturgicalColor {
         occasion.isPrincipalDay ? color : season.defaultColor
+    }
+
+    /// The rank as shown on screen — "Day of Prayer" rather than "Memorial"
+    /// for the Day of Prayer for the Unborn.
+    nonisolated var rankTitle: String {
+        primaryCelebration?.rankTitle ?? rank.title
+    }
+
+    /// The rank in everyday words — "Saint’s day" rather than "Memorial" —
+    /// keeping the special names of days like All Souls.
+    nonisolated var plainRankTitle: String {
+        if let celebration = primaryCelebration, celebration.rank == rank {
+            return celebration.plainRankTitle
+        }
+        return rank.plainTitle
+    }
+
+    /// The season and week, e.g. "Ordinary Time · Week 30".
+    nonisolated var seasonLine: String {
+        if let weekOfSeason { "\(season.title) · Week \(weekOfSeason)" } else { season.title }
+    }
+
+    /// The saint or feast the day honors, if it keeps one: an obligatory
+    /// memorial, a feast, or a solemnity — never a plain Sunday or weekday,
+    /// and not the movable days of the Triduum or Lent that belong to the season.
+    nonisolated var honoredCelebration: Celebration? {
+        celebrations.first { celebration in
+            celebration.rank >= .memorial && celebration.rank != .sunday
+                && !celebration.id.hasPrefix("triduum.") && !celebration.id.hasPrefix("lent.")
+                && !celebration.id.hasPrefix("holyWeek.")
+        }
     }
 }

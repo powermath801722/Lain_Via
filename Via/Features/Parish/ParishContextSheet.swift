@@ -30,20 +30,20 @@ struct ParishContextSheet: View {
 
         var title: String {
             switch self {
-            case .home: "Home parish"
-            case .visit: "Temporary visit"
-            case .explore: "Explore"
+            case .home: String(localized: "Home parish")
+            case .visit: String(localized: "Visiting")
+            case .explore: String(localized: "Explore")
             }
         }
 
         var explanation: String {
             switch self {
             case .home:
-                "The parish you belong to. Via shows its events and needs by default."
+                String(localized: "The parish you belong to. Via shows its events and needs by default.")
             case .visit:
-                "Browse another parish for a set period. Your home parish is unchanged and the visit ends on its own."
+                String(localized: "Browse another parish for a set period. Your home parish is unchanged and the visit ends on its own.")
             case .explore:
-                "Look at a parish without changing anything at all."
+                String(localized: "Look at a parish without changing anything at all.")
             }
         }
     }
@@ -71,25 +71,27 @@ struct ParishContextSheet: View {
                         .viaSupporting()
                 }
 
-                Section("Choose a place") {
+                Section {
                     ForEach(parishes) { parish in
                         parishRow(parish)
                     }
+                    NavigationLink {
+                        ParishSearchView(environment: environment)
+                    } label: {
+                        Label("Search for a parish worldwide", systemImage: "magnifyingglass")
+                    }
+                } header: {
+                    Text("Choose a place")
+                } footer: {
+                    // In the footer rather than a row, so it never looks tappable.
+                    Text("Parishes you open from search are saved here. This changes only what Via shows you. It is not a record of parish membership, and Via does not tell a parish that you selected it.")
                 }
 
                 if intent == .visit {
                     visitLengthSection
                 }
-
-                Section {
-                    Text("""
-                        This changes what Via shows you. It is not a record of parish \
-                        membership, and Via does not tell a parish that you selected it.
-                        """)
-                    .viaDisclosure()
-                }
             }
-            .navigationTitle("Parish context")
+            .navigationTitle("Change parish")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -110,17 +112,7 @@ struct ParishContextSheet: View {
         Button {
             selectedParishID = parish.id
         } label: {
-            HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                Image(
-                    systemName: selectedParishID == parish.id
-                        ? "largecircle.fill.circle"
-                        : "circle"
-                )
-                .foregroundStyle(
-                    selectedParishID == parish.id ? ViaColors.accent : ViaColors.mutedInk
-                )
-                .accessibilityHidden(true)
-
+            HStack(spacing: ViaSpacing.medium) {
                 VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
                     Text(parish.name)
                         .font(.body.weight(.medium))
@@ -140,6 +132,14 @@ struct ParishContextSheet: View {
                 }
 
                 Spacer(minLength: 0)
+
+                // A trailing checkmark, as in iOS Settings, rather than a
+                // radio button.
+                Image(systemName: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(ViaColors.accent)
+                    .opacity(selectedParishID == parish.id ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
@@ -148,7 +148,7 @@ struct ParishContextSheet: View {
     }
 
     private var visitLengthSection: some View {
-        Section("How long") {
+        Section {
             Picker("Length", selection: $duration) {
                 ForEach(VisitDuration.allCases) { option in
                     Text(option.title).tag(option)
@@ -168,9 +168,10 @@ struct ParishContextSheet: View {
                     displayedComponents: [.date]
                 )
             }
-
+        } header: {
+            Text("How long")
+        } footer: {
             Text("You can return to your home parish at any time.")
-                .viaSupporting()
         }
     }
 

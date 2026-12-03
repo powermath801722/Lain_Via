@@ -155,3 +155,48 @@ nonisolated enum DonationLifecycleState: String, Codable, Sendable {
         }
     }
 }
+
+nonisolated extension DonationLifecycleState {
+
+    /// The order a successful gift moves through, for explanation.
+    static let happyPath: [DonationLifecycleState] = [.authorized, .settled, .payoutCompleted]
+
+    /// States a gift can fall into instead.
+    static let exceptions: [DonationLifecycleState] = [.failed, .refundInitiated, .refundCompleted, .chargebackReceived]
+
+    var title: String {
+        switch self {
+        case .authorized: String(localized: "Authorized")
+        case .settled: String(localized: "Settled")
+        case .failed: String(localized: "Failed")
+        case .refundInitiated: String(localized: "Refund started")
+        case .refundCompleted: String(localized: "Refunded")
+        case .chargebackReceived: String(localized: "Disputed")
+        case .payoutCompleted: String(localized: "Paid out")
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .authorized: String(localized: "Your bank has approved the payment, but no money has moved yet. It does not count toward the goal.")
+        case .settled: String(localized: "The money has arrived with the payment provider. Only now does it count toward the goal.")
+        case .failed: String(localized: "The payment did not go through. Nothing was charged and nothing is counted.")
+        case .refundInitiated: String(localized: "A refund has been requested and the gift no longer counts toward the goal.")
+        case .refundCompleted: String(localized: "The money has been returned to you.")
+        case .chargebackReceived: String(localized: "The payment was disputed with the bank. It is removed from the balance while it is resolved.")
+        case .payoutCompleted: String(localized: "The funds have been transferred to the parish or organization.")
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .authorized: "creditcard"
+        case .settled: "checkmark.circle"
+        case .failed: "xmark.circle"
+        case .refundInitiated: "arrow.uturn.backward"
+        case .refundCompleted: "arrow.uturn.backward.circle"
+        case .chargebackReceived: "exclamationmark.triangle"
+        case .payoutCompleted: "building.columns"
+        }
+    }
+}

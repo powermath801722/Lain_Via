@@ -1,134 +1,88 @@
 //
-//  AccountView.swift
+//  AccountSettingsView.swift
 //  Lain_Via_Catholic_App_Design_2026
 //
-//  Settings, privacy, membership, and the reader's control over their data.
+//  Settings → Account: the profile, sign-in, and membership plans, bought
+//  through StoreKit (`MembershipStore`).
 //
 
+import StoreKit
 import SwiftUI
 
-/// Settings, privacy, and the less frequent actions.
-struct AccountView: View {
-    @Bindable var environment: AppEnvironment
-    let onEnterMassMode: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
+/// Settings → Account: the profile, sign-in, and membership, and nothing else.
+struct AccountSettingsView: View {
+    let environment: AppEnvironment
 
     @State private var isEditingProfile = false
+    @State private var authenticationMode: AuthenticationMode?
     @State private var isConfirmingDelete = false
-    @State private var exportText: String?
 
     private var profile: AccountProfile? {
         (try? environment.accountStore.profile()) ?? nil
     }
 
-    private var isQuiet: Bool {
-        (try? environment.parishStore.isQuietModeEnabled()) ?? false
-    }
-
     var body: some View {
-        NavigationStack {
-            List {
-                profileSection
+        List {
+            profileSection
 
-                Section("During worship") {
-                    Button("Enter Mass Mode", systemImage: "moon.stars") {
-                        onEnterMassMode()
-                    }
+            // Only rows that do something: the patron saint and saved prayers
+            // need an account, so they appear once there is one, and the Sign
+            // in buttons above stand in for them until then.
+            if profile != nil {
+                YourViaSection(environment: environment, isSignedIn: true)
+            }
 
-                    NavigationLink {
-                        QuietModeSettingsView(environment: environment)
+            Section {
+                NavigationLink {
+                    MembershipView(environment: environment)
+                } label: {
+                    LabeledContent {
+                        Text(environment.membershipStore.currentTier.title)
                     } label: {
-                        LabeledContent {
-                            Text(isQuiet ? "On" : "Off")
-                        } label: {
-                            Label("Quiet Mode", systemImage: "speaker.slash")
-                        }
+                        Label("Plan", systemImage: "graduationcap")
                     }
                 }
-
-                Section {
-                    Toggle(isOn: $environment.transfersSolemnitiesToSunday) {
-                        Label("Sunday transfers", systemImage: "calendar")
-                    }
-                    .tint(ViaColors.accent)
-                } header: {
-                    Text("Liturgical calendar")
-                } footer: {
-                    Text("Moves Epiphany, Ascension, and Corpus Christi to Sunday, as in most of the United States. Match your bishops’ conference.")
-                }
-
-                Section {
-                    NavigationLink {
-                        MembershipView()
-                    } label: {
-                        Label("Plans", systemImage: "graduationcap")
-                    }
-                } header: {
-                    Text("Membership")
-                } footer: {
-                    Text("Prayer, the sacraments, parish information, giving, and your own data are never behind a subscription.")
-                }
-
-                dataSection
-
-                Section {
-                    Text("""
-                        Your prayer notes, reflections, intentions, and giving history \
-                        are private. Via does not share them with your parish, does \
-                        not include them in analytics, and does not send them to an \
-                        AI service.
-                        """)
-                    .viaDisclosure()
-                } header: {
-                    Text("Privacy")
-                }
-
-                aboutSection
-            }
-            .navigationTitle("Account")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-            .sheet(isPresented: $isEditingProfile) {
-                ProfileEditor(environment: environment, profile: profile)
-            }
-            .confirmationDialog(
-                "Delete everything Via has stored?",
-                isPresented: $isConfirmingDelete,
-                titleVisibility: .visible
-            ) {
-                Button("Delete all my data", role: .destructive) {
-                    environment.deleteAllDataAndReset()
-                    exportText = nil
-                }
-            } message: {
-                Text("Your practices, records, journal, intentions, profile, and parish choices will be removed from this device. This cannot be undone.")
+            } header: {
+                Text("Membership")
+            } footer: {
+                Text("Prayer, parish information, and giving are always free.")
             }
         }
+        .viaListBackground()
+        .navigationTitle("Account")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $isEditingProfile) {
+            ProfileEditor(environment: environment, profile: profile)
+        }
+        .sheet(item: $authenticationMode) { mode in
+            AuthenticationSheet(environment: environment, mode: mode)
+        }
+        .confirmationDialog(
+            "Delete your account?",
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Delete account", role: .destructive) {
+                environment.perform { try environment.accountStore.deleteAccount() }
+                environment.memberStore.clearAccountData()
+            }
+        } message: {
+            Text("Your name, email, password, patron saint, and saved prayers are removed from this device. Your practices, journal, intentions, and reading plans stay. Subscriptions are managed by Apple and are not cancelled.")
+        }
     }
-
-    // MARK: - Profile
 
     @ViewBuilder
     private var profileSection: some View {
         Section {
             if let profile {
                 HStack(spacing: ViaSpacing.medium) {
-                    Text(profile.initials)
-                        .font(.system(.title2, design: .serif).weight(.semibold))
-                        .foregroundStyle(ViaColors.onEmphasisSurface)
-                        .frame(width: 56, height: 56)
-                        .background(ViaColors.emphasisSurface, in: Circle())
+                    ProfileAvatar(profile: profile, size: 56)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(profile.displayName).font(.headline)
                         if let email = profile.email {
                             Text(email).font(.subheadline).foregroundStyle(.secondary)
                         }
-                        Text("Since \(profile.createdAt.formatted(date: .abbreviated, time: .omitted)) · on this device")
+                        Text("Member since \(profile.createdAt.formatted(.dateTime.month(.wide).year()))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -136,87 +90,53 @@ struct AccountView: View {
                 .padding(.vertical, ViaSpacing.xSmall)
 
                 Button("Edit profile", systemImage: "pencil") { isEditingProfile = true }
-                Button("Remove profile", systemImage: "person.crop.circle.badge.minus", role: .destructive) {
-                    environment.perform { try environment.accountStore.removeProfile() }
+                Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") {
+                    environment.perform { try environment.accountStore.signOut() }
+                }
+                Button("Delete account", systemImage: "person.crop.circle.badge.minus", role: .destructive) {
+                    isConfirmingDelete = true
                 }
             } else {
                 HStack(spacing: ViaSpacing.medium) {
-                    ViaIcon(variant: .standard)
+                    ViaIcon(variant: .seasonal)
                         .frame(width: 48, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("No profile").font(.headline)
-                        Text("Via works fully without one.")
+                        Text("Not signed in").font(.headline)
+                        Text("Sign in to pick a patron saint and save prayers.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                 }
-                Button("Create a local profile", systemImage: "person.crop.circle.badge.plus") {
-                    isEditingProfile = true
+                Button("Sign in", systemImage: "person.crop.circle") {
+                    authenticationMode = .signIn
                 }
+                .accessibilityIdentifier("account.signIn")
+                Button("Create an account", systemImage: "person.crop.circle.badge.plus") {
+                    authenticationMode = .createAccount
+                }
+                .accessibilityIdentifier("account.createAccount")
             }
         } header: {
             Text("Profile")
         } footer: {
-            Text("Stored on this device only. Sign in with Apple and sync arrive when Via has a server; neither is required.")
+            Text("You never need an account to pray or find a parish.")
         }
     }
+}
 
-    // MARK: - Data
+/// Initials in the house colors.
+struct ProfileAvatar: View {
+    let profile: AccountProfile
+    var size: CGFloat = 44
 
-    private var dataSection: some View {
-        Section {
-            if let exportText {
-                ShareLink(
-                    item: exportText,
-                    subject: Text("My Via data"),
-                    preview: SharePreview("My Via data")
-                ) {
-                    Label("Share export", systemImage: "square.and.arrow.up")
-                }
-                Text("\(exportText.count.formatted()) characters of JSON, ready to save or share.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Button("Export my data", systemImage: "doc.text") {
-                    environment.perform {
-                        exportText = try environment.accountStore.exportJSON()
-                    }
-                }
-            }
-
-            Button("Delete all my data", systemImage: "trash", role: .destructive) {
-                isConfirmingDelete = true
-            }
-        } header: {
-            Text("Your data")
-        } footer: {
-            Text("The export includes your practices, records, journal, intentions, profile, and saved parishes. Nothing is uploaded.")
-        }
-    }
-
-    // MARK: - About
-
-    private var aboutSection: some View {
-        Section {
-            ViaLockup(size: 44)
-                .padding(.vertical, ViaSpacing.small)
-            LabeledContent("Version", value: appVersion)
-            NavigationLink {
-                CharterView()
-            } label: {
-                Label("Why Via works the way it does", systemImage: "text.book.closed")
-            }
-        } header: {
-            Text("About")
-        }
-    }
-
-    private var appVersion: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let build = info?["CFBundleVersion"] as? String ?? "1"
-        return "\(version) (\(build))"
+    var body: some View {
+        Text(profile.initials)
+            .font(.system(size: size * 0.4, weight: .semibold, design: .serif))
+            .foregroundStyle(ViaColors.onEmphasisSurface)
+            .frame(width: size, height: size)
+            .background(ViaColors.emphasisSurface, in: Circle())
+            .accessibilityHidden(true)
     }
 }
 
@@ -236,16 +156,22 @@ private struct ProfileEditor: View {
                 Section {
                     TextField("Name", text: $name)
                         .textContentType(.name)
-                    TextField("Email (optional)", text: $email)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    if profile?.method == .email {
+                        LabeledContent("Email", value: email)
+                    } else {
+                        TextField("Email (optional)", text: $email)
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                 } footer: {
-                    Text("Up to \(AccountValidation.maximumNameLength) characters. Your email is not verified or used until Via has a server.")
+                    Text(profile?.method == .email
+                         ? "Up to \(AccountValidation.maximumNameLength) characters. You sign in with this email, so it can’t be changed here."
+                         : "Up to \(AccountValidation.maximumNameLength) characters. Your email is not verified or used until Via has a server.")
                 }
             }
-            .navigationTitle(profile == nil ? "New profile" : "Edit profile")
+            .navigationTitle("Edit profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -275,6 +201,13 @@ private struct ProfileEditor: View {
 // MARK: - Membership
 
 struct MembershipView: View {
+    let environment: AppEnvironment
+
+    @State private var isManagingSubscription = false
+    @State private var purchasing: MembershipProduct?
+
+    private var store: MembershipStore { environment.membershipStore }
+
     var body: some View {
         FormationPage(title: "Plans") {
             VStack(alignment: .leading, spacing: ViaSpacing.small) {
@@ -284,7 +217,29 @@ struct MembershipView: View {
                     .viaSupporting()
             }
 
-            ForEach(MembershipTier.allCases) { tier in
+            ForEach(MembershipTier.personal) { tier in
+                tierCard(tier)
+            }
+
+            HStack(spacing: ViaSpacing.medium) {
+                Button("Restore purchases") {
+                    Task { await store.restore() }
+                }
+                if store.currentTier != .free {
+                    Spacer()
+                    Button("Manage subscription") { isManagingSubscription = true }
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+
+            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                Text("For organizations").viaEyebrow()
+                Text("Schools, parishes, dioceses, and archdioceses").font(.system(.title2, design: .serif))
+                Text("Licensed to an institution and arranged with Via’s team, not purchased by individuals. Each includes Via Formation Plus for its staff.")
+                    .viaSupporting()
+            }
+
+            ForEach(MembershipTier.organizations) { tier in
                 tierCard(tier)
             }
 
@@ -293,19 +248,45 @@ struct MembershipView: View {
             }
 
             Text(MembershipPolicy.disclosure).viaDisclosure()
+
+            // Required wherever subscriptions are sold (App Review 3.1.2).
+            HStack(spacing: ViaSpacing.large) {
+                Link("Terms of Use", destination: MembershipPolicy.termsOfUseURL)
+                NavigationLink("Privacy Policy") { PrivacyPolicyView() }
+            }
+            .font(.footnote.weight(.semibold))
+        }
+        .manageSubscriptionsSheet(isPresented: $isManagingSubscription)
+        .task { await store.load() }
+        .alert(
+            "Waiting for approval",
+            isPresented: Binding(get: { store.isPendingApproval }, set: { store.isPendingApproval = $0 })
+        ) {
+            Button("OK") { store.isPendingApproval = false }
+        } message: {
+            Text("The purchase needs approval from the family organizer. Your plan changes as soon as it’s approved.")
+        }
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })
+        ) {
+            Button("OK") { store.errorMessage = nil }
+        } message: {
+            Text(store.errorMessage ?? "")
         }
     }
 
     private func tierCard(_ tier: MembershipTier) -> some View {
-        let isFree = tier == .free
+        let isCurrent = tier == store.currentTier
 
         return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
             HStack(alignment: .top) {
                 Image(systemName: tier.symbolName)
                     .font(.title2)
-                    .foregroundStyle(isFree ? ViaColors.onEmphasisSurface : ViaColors.brass)
+                    .foregroundStyle(isCurrent ? ViaColors.onEmphasisSurface : ViaColors.brass)
+                    .accessibilityHidden(true)
                 Spacer()
-                if isFree {
+                if isCurrent {
                     FormationChip(text: "Your plan", tint: ViaColors.onEmphasisSurface, isSelected: false)
                 }
             }
@@ -321,37 +302,134 @@ struct MembershipView: View {
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // Promised, not yet available — said plainly.
+                ForEach(tier.comingFeatures, id: \.self) { feature in
+                    Label {
+                        Text("\(feature) — Coming")
+                    } icon: {
+                        Image(systemName: "clock")
+                    }
+                    .font(.footnote)
+                    .opacity(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(Text("Coming: \(feature)"))
+                }
             }
 
-            if tier.isPurchasable {
+            if tier.isComingSoon {
+                Label("Coming soon — when Via accounts can invite people across households", systemImage: "clock")
+                    .font(.caption.weight(.semibold))
+                    .opacity(0.8)
+            } else if tier.isPurchasable {
                 HStack(spacing: ViaSpacing.small) {
                     ForEach(MembershipProduct.products(for: tier)) { product in
-                        Text(product.isAnnual ? "Annual" : "Monthly")
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, ViaSpacing.small)
-                            .background(ViaColors.hairline.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                        purchaseButton(product, onEmphasis: isCurrent)
                     }
                 }
-                Text("Prices come from the App Store. StoreKit is not configured in this build.")
+                if store.products.isEmpty, !store.isLoading {
+                    Text("Prices come from the App Store and aren’t available right now.")
+                        .font(.caption)
+                        .opacity(0.75)
+                } else if let trial = trialText(for: tier) {
+                    Text(trial)
+                        .font(.caption)
+                        .opacity(0.75)
+                }
+            } else if tier.isOrganization {
+                Text("Arranged directly with your school, parish, or diocese.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if tier == .parish {
-                Text("Arranged with a parish or diocese, not purchased by individuals.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .opacity(0.75)
             }
         }
-        .foregroundStyle(isFree ? ViaColors.onEmphasisSurface : .primary)
+        .foregroundStyle(isCurrent ? ViaColors.onEmphasisSurface : .primary)
         .padding(ViaSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            isFree ? AnyShapeStyle(ViaColors.emphasisSurface) : AnyShapeStyle(ViaColors.surface),
+            isCurrent ? AnyShapeStyle(ViaColors.emphasisSurface) : AnyShapeStyle(ViaColors.surface),
             in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
         )
         .overlay {
             RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
-                .strokeBorder(isFree ? Color.clear : ViaColors.hairline, lineWidth: 1)
+                .strokeBorder(isCurrent ? Color.clear : ViaColors.hairline, lineWidth: 1)
+        }
+    }
+
+    private func purchaseButton(_ product: MembershipProduct, onEmphasis: Bool) -> some View {
+        let storeProduct = store.product(for: product)
+        let isOwned = store.currentProductID == product.rawValue
+
+        return Button {
+            purchasing = product
+            Task {
+                await store.purchase(product)
+                purchasing = nil
+            }
+        } label: {
+            VStack(spacing: 2) {
+                if purchasing == product {
+                    ProgressView()
+                } else {
+                    Text(product.isAnnual ? "Annual" : "Monthly")
+                        .font(.footnote.weight(.semibold))
+                    Text(isOwned ? String(localized: "Current") : storeProduct.map { "\($0.displayPrice) \(product.periodLabel)" } ?? "—")
+                        .font(.caption)
+                        .opacity(0.8)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, ViaSpacing.small)
+            .background(onEmphasis ? ViaColors.onEmphasisSurface.opacity(0.15) : ViaColors.hairline.opacity(0.5),
+                        in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .disabled(storeProduct == nil || isOwned || purchasing != nil)
+        .accessibilityLabel(Text("\(product.tier.title), \(product.isAnnual ? String(localized: "annual") : String(localized: "monthly"))"))
+        .accessibilityValue(Text(isOwned ? String(localized: "Current plan") : storeProduct.map { "\($0.displayPrice) \(product.periodLabel)" } ?? ""))
+    }
+
+    /// "Annual plans start with a one-week free trial", when the App Store
+    /// offers one to this person.
+    private func trialText(for tier: MembershipTier) -> String? {
+        guard let annual = tier.products.first(where: \.isAnnual),
+              let offer = store.product(for: annual)?.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial
+        else { return nil }
+        let unit: Calendar.Component = switch offer.period.unit {
+        case .day: .day
+        case .week: .weekOfMonth
+        case .month: .month
+        case .year: .year
+        @unknown default: .day
+        }
+        var components = DateComponents()
+        components.setValue(offer.period.value, for: unit)
+        let length = DateComponentsFormatter.localizedString(from: components, unitsStyle: .full) ?? ""
+        return String(localized: "The annual plan starts with a free trial of \(length).")
+    }
+}
+
+// MARK: - Privacy policy
+
+/// What Via does with data, in plain words — taken from how the app is built,
+/// not from aspirations. Linked from Plans, where Apple requires it.
+struct PrivacyPolicyView: View {
+    private let sections: [StudySection] = [
+        StudySection(title: "What stays on your device", paragraphs: ["Your rule of life, practice records, journal, prayer intentions, saint reflections, recorded gifts and service, parish choices, and profile are stored on this device only. Nothing is uploaded, and Via has no server today."]),
+        StudySection(title: "Accounts", paragraphs: ["An email account keeps your name and email on this device, with a salted hash of your password in the Keychain — never the password itself. Sign in with Apple gives Via an identifier and, the first time only, the name and email you choose to share; Apple can hide your real email."]),
+        StudySection(title: "Purchases", paragraphs: ["Subscriptions are handled by Apple. Via learns which plan you have from a verified App Store transaction and never sees your payment details."]),
+        StudySection(title: "Location", paragraphs: ["Via does not ask for your device’s location. Parish search sends the place you type to Apple Maps to find churches there, and Via never uses location to guess whether you are at Mass."]),
+        StudySection(title: "What Via never does", paragraphs: ["No advertising, no tracking across apps, no selling of data. Your prayer notes, reflections, intentions, and giving are never shared with a parish, included in analytics, or sent to an AI service."]),
+        StudySection(title: "Your control", paragraphs: ["Settings › Privacy and your data exports everything as readable JSON or deletes everything, at any time, in every plan. Account › Delete account removes your profile and password."])
+    ]
+
+    var body: some View {
+        FormationPage(title: "Privacy Policy") {
+            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+                Text("Privacy").viaEyebrow()
+                Text("Your inner life is yours.").viaDisplay()
+            }
+            NumberedSteps(steps: sections, tint: ViaColors.success)
         }
     }
 }

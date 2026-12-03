@@ -13,11 +13,13 @@ import Testing
 @Suite("Saint library")
 struct SaintLibraryTests {
 
-    /// Every person the calendar remembers has a story.
+    /// Every person the USCCB calendar remembers — memorials and optional
+    /// memorials alike — has a story in the Cloud of Witnesses.
     @Test func everySaintlyCelebrationHasAProfile() {
         let nonPersonal: Set<String> = [
             "sanctoral.presentation", "sanctoral.transfiguration", "sanctoral.exaltationOfTheCross",
-            "sanctoral.allSaints", "sanctoral.allSouls", "sanctoral.lateran", "sanctoral.nativity"
+            "sanctoral.allSaints", "sanctoral.allSouls", "sanctoral.lateran", "sanctoral.nativity",
+            "sanctoral.holyNameOfJesus", "sanctoral.dayOfPrayerForTheUnborn"
         ]
         let missing = SanctoralCalendar.fixedCelebrations
             .map(\.celebration.id)
@@ -200,8 +202,11 @@ struct SettingsTests {
         #expect(SettingsPane.search("").count == SettingsPane.allCases.count)
     }
 
-    @Test func everyPaneBelongsToASection() {
+    /// Every pane appears exactly once: in the Settings list or in the More tab.
+    @Test func everyPaneHasOnePlace() {
         let grouped = SettingsSection.allCases.flatMap(\.panes)
-        #expect(Set(grouped) == Set(SettingsPane.allCases))
+        #expect(Set(grouped).isDisjoint(with: SettingsPane.shownInMore))
+        #expect(Set(grouped).union(SettingsPane.shownInMore) == Set(SettingsPane.allCases))
+        #expect(grouped.count + SettingsPane.shownInMore.count == SettingsPane.allCases.count)
     }
 }

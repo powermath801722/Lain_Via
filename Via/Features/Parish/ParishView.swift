@@ -11,6 +11,9 @@ struct ParishView: View {
     let environment: AppEnvironment
 
     @State private var isChoosingContext = false
+    @State private var isPostingTimes = false
+    /// Bumped when staff posts change, so the times card reads them again.
+    @State private var staffPostsRevision = 0
 
     private var today: Date { Date() }
 
@@ -22,45 +25,257 @@ struct ParishView: View {
         (try? environment.parishStore.activeParish(at: today)) ?? nil
     }
 
+    /// Where a tapped marker on the drawing takes the reader.
+    @State private var markerTarget: String?
+
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.large) {
                 header
                 illustration
                 contextCard
+                findCard
                 scheduleCard
-                participationCard
+                eventsSection.id("events")
+                volunteerSection.id("volunteer")
+                ministriesSection
+                yourMonthCard
+                // The parish's own funding requests live in the Give tab, so
+                // they are not repeated here.
             }
             .padding(ViaSpacing.large)
             .viaPage()
         }
-        .background(ViaColors.background.ignoresSafeArea())
+        .onChange(of: markerTarget) { _, target in
+            guard let target else { return }
+            withAnimation { proxy.scrollTo(target, anchor: .top) }
+            markerTarget = nil
+        }
+        }
+        .viaScreenBackground()
         .navigationTitle("Parish")
         .sheet(isPresented: $isChoosingContext) {
             ParishContextSheet(environment: environment)
         }
     }
 
+    // MARK: - Find
+
+    private var findCard: some View {
+        NavigationLink {
+            ParishSearchView(environment: environment)
+        } label: {
+            HStack(spacing: ViaSpacing.medium) {
+                Image(systemName: "globe.europe.africa")
+                    .font(.title2)
+                    .foregroundStyle(ViaColors.onEmphasisSurface)
+                    .frame(width: 48, height: 48)
+                    .background(ViaColors.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.small))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Find a parish anywhere")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("By city, state, country, or continent — on Apple Maps")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(ViaSpacing.standard)
+            .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.large))
+            .overlay {
+                RoundedRectangle(cornerRadius: ViaRadius.large).strokeBorder(ViaColors.hairline, lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Parish life
+
+    @ViewBuilder
+    private var eventsSection: some View {
+        if let parishID = activeContext.parishID {
+            let events = SampleContent.events(for: parishID)
+            section(label: "Coming up", title: "Events") {
+                if events.isEmpty {
+                    Text("This parish has not published events to Via.").viaSupporting()
+                } else {
+                    ForEach(events) { event in
+                        NavigationLink {
+                            ParishEventDetailView(event: event)
+                        } label: {
+                            ParishEventRow(event: event)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var volunteerSection: some View {
+        if let parishID = activeContext.parishID {
+            let opportunities = SampleContent.volunteerOpportunities(for: parishID)
+            section(label: "Serve", title: "Volunteer opportunities") {
+                if opportunities.isEmpty {
+                    Text("No volunteer needs published right now.").viaSupporting()
+                } else {
+                    ForEach(opportunities) { opportunity in
+                        NavigationLink {
+                            VolunteerDetailView(opportunity: opportunity)
+                        } label: {
+                            VolunteerRow(opportunity: opportunity)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                // Service begins nearest home and reaches outward: the
+                // parish first, then the Church's wider works of mercy.
+                NavigationLink {
+                    VolunteerProgramsView()
+                } label: {
+                    FormationLinkRow(
+                        title: "Serve beyond your parish",
+                        detail: "Catholic volunteer programs near home and for a year or more",
+                        symbol: "hands.sparkles",
+                        tint: FormationTheme.charity.tint,
+                        trailing: "\(VolunteerProgramsView.programs.count)"
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("parish.volunteerPrograms")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ministriesSection: some View {
+        if let parishID = activeContext.parishID {
+            let ministries = SampleContent.ministries(for: parishID)
+            if !ministries.isEmpty {
+                section(label: "Belong", title: "Ministries and groups") {
+                    HorizontalShelf(spacing: ViaSpacing.small) {
+                        ForEach(ministries) { ministry in
+                            ShelfCard(width: 190, tint: ViaColors.brass) {
+                                Image(systemName: ministry.symbolName)
+                                    .font(.title3)
+                                    .foregroundStyle(ViaColors.brass)
+                                Text(ministry.name).font(.headline)
+                                Text(ministry.summary)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Label(ministry.meets, systemImage: "clock")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(ViaColors.accent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func section<Content: View>(label: String, title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+            VStack(alignment: .leading, spacing: 2) {
+                ViaSectionLabel(text: .verbatim(label))
+                Text(title).font(.title3.weight(.semibold))
+            }
+            content()
+        }
+    }
+
     // MARK: - Sections
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.small) {
-            ViaSectionLabel(text: "The living parish")
-            Text("A place to belong, serve, and give.")
-                .viaDisplay()
-        }
-        .accessibilityElement(children: .combine)
+        Text("A place to belong, serve, and give.")
+            .viaDisplay()
     }
 
+    /// The parish as the community lives it. The reader's own month is a
+    /// separate card below, so the two are never confused for one view.
     private var illustration: some View {
-        ParishIllustration(activity: SampleContent.activity)
-            .frame(height: 250)
-            .clipShape(RoundedRectangle(cornerRadius: ViaRadius.xLarge))
+        let day = environment.liturgicalCalendar.day(for: today)
+        return ParishIllustration(
+            activity: SampleContent.activity(for: activeContext.parishID, at: today),
+            liturgicalDay: day,
+            onSelectMarker: { marker in
+                markerTarget = switch marker {
+                case .volunteerEvent, .pantryNeed: "volunteer"
+                case .requestFulfilled: "events"
+                }
+            }
+        )
+        .frame(height: 230)
+        .clipShape(RoundedRectangle(cornerRadius: ViaRadius.xLarge))
+    }
+
+    /// What the reader brought to parish life this month, in plain numbers,
+    /// with the way into the full picture.
+    private var yourMonthCard: some View {
+        let summary = try? environment.practiceEngine.impact(
+            for: .month,
+            at: today,
+            includesVirtuePoints: false,
+            liturgical: environment.liturgicalCalendar
+        )
+        return NavigationLink {
+            ImpactView(environment: environment)
+        } label: {
+            VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Your month").font(.title3.weight(.semibold))
+                        Text(today.formatted(.dateTime.month(.wide)))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                HStack(spacing: ViaSpacing.small) {
+                    monthStat("\(summary?.practicesRecorded ?? 0)", "practices", symbol: "checkmark.circle")
+                    monthStat("\(summary?.formationSessions.count ?? 0)", "prayers", symbol: "book")
+                    monthStat("\(summary?.intentionsAnswered ?? 0)", "thanks given", symbol: "hands.and.sparkles")
+                }
+                Text("Only you can see this.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(ViaSpacing.standard)
+            .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.large))
+            .overlay { RoundedRectangle(cornerRadius: ViaRadius.large).strokeBorder(ViaColors.hairline, lineWidth: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens your Impact for the month")
+    }
+
+    private func monthStat(_ value: String, _ label: LocalizedStringResource, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: symbol).font(.caption).foregroundStyle(ViaColors.accent)
+            Text(value).font(.system(.title2, design: .serif).weight(.semibold)).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(ViaSpacing.medium)
+        .background(ViaColors.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.small))
     }
 
     private var contextCard: some View {
         ViaCard {
-            ViaSectionLabel(text: "Your parish context")
+            ViaSectionLabel(text: "Your parish")
 
             Text(activeParish?.name ?? "No parish chosen")
                 .viaHeadline()
@@ -70,13 +285,17 @@ struct ParishView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                if let diocese = activeParish.dioceseName {
-                    Text(diocese)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                VerificationBadge(level: activeParish.verification)
 
-                VerificationBadge(level: activeParish.verification, showsExplanation: true)
+                if activeParish.source == .appleMaps {
+                    NavigationLink {
+                        ParishListingDetailView(environment: environment, reference: activeParish)
+                    } label: {
+                        Label("Map, contact, and directions", systemImage: "map")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .tint(ViaColors.accent)
+                }
             }
 
             switch activeContext {
@@ -91,11 +310,8 @@ struct ParishView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(ViaColors.warning)
 
-                Text("""
-                    Your home parish is unchanged. This visit ends on \
-                    \(visit.endsAt.formatted(date: .abbreviated, time: .shortened)).
-                    """)
-                .viaDisclosure()
+                Text("Your home parish stays the same.")
+                    .viaDisclosure()
 
                 Button("Return to my home parish") {
                     environment.perform { try environment.parishStore.endVisit() }
@@ -113,7 +329,7 @@ struct ParishView: View {
                     .viaSupporting()
             }
 
-            Button("Change parish context") {
+            Button(activeParish == nil ? "Choose a parish" : "Change parish") {
                 isChoosingContext = true
             }
             .font(.body.weight(.semibold))
@@ -123,33 +339,54 @@ struct ParishView: View {
 
     @ViewBuilder
     private var scheduleCard: some View {
-        if let parishID = activeContext.parishID,
-           let schedules = SampleContent.schedules[parishID],
-           !schedules.isEmpty {
+        if let parishID = activeContext.parishID {
+            // The parish's times, then what its staff have posted here.
+            let _ = staffPostsRevision
+            let published = SampleContent.schedules[parishID] ?? []
+            let posted = ParishStaffPosts.posts(for: parishID)
+            let schedules = published + posted
             ViaCard {
-                ViaSectionLabel(text: "Liturgical schedule")
+                ViaSectionLabel(text: "Mass and confession times")
+
+                if schedules.isEmpty {
+                    Text("No times posted yet. Call the parish office to check.")
+                        .viaSupporting()
+                }
 
                 ForEach(schedules) { schedule in
+                    let isStaffPost = posted.contains { $0.id == schedule.id }
                     VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
-                        Text(schedule.kind.title)
+                        Label(schedule.kind.title, systemImage: scheduleSymbol(schedule.kind))
                             .font(.body.weight(.semibold))
 
                         Text("\(schedule.dayDescription) · \(schedule.timeDescription)")
                             .font(.subheadline)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        // Always shown: a traveller reading a schedule needs to know
-                        // which clock it is on.
-                        Text(timeZoneDescription(schedule.timeZoneIdentifier))
-                            .viaSupporting()
+                        // Only when it matters: a traveller needs to know the
+                        // times are on another clock.
+                        if let zone = TimeZone(identifier: schedule.timeZoneIdentifier), zone != .current {
+                            Text(timeZoneDescription(schedule.timeZoneIdentifier))
+                                .viaSupporting()
+                        }
 
-                        VerificationBadge(
-                            level: schedule.verification,
-                            showsExplanation: schedule.verification < .parishConfirmed
-                        )
+                        if schedule.verification < .parishConfirmed {
+                            VerificationBadge(level: schedule.verification)
+                        }
+                        if isStaffPost, let note = schedule.sourceNote {
+                            Text(note).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
+                    .contextMenu {
+                        if isStaffPost {
+                            Button("Remove this post", systemImage: "trash", role: .destructive) {
+                                ParishStaffPosts.remove(schedule.id, for: parishID)
+                                staffPostsRevision += 1
+                            }
+                        }
+                    }
 
                     if schedule.id != schedules.last?.id {
                         Divider()
@@ -158,35 +395,26 @@ struct ParishView: View {
 
                 Text("Confirm times with the parish before you travel.")
                     .viaDisclosure()
+
+                Button {
+                    isPostingTimes = true
+                } label: {
+                    Label("Parish staff? Post your times", systemImage: "square.and.pencil")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .accessibilityIdentifier("parish.postTimes")
             }
-        } else if activeContext.parishID != nil {
-            ViaCard {
-                ViaSectionLabel(text: "Liturgical schedule")
-                Text("This parish has not published a schedule to Via.")
-                    .viaSupporting()
+            .sheet(isPresented: $isPostingTimes, onDismiss: { staffPostsRevision += 1 }) {
+                PostParishTimesSheet(parishID: parishID, parishName: activeParish?.name ?? "")
             }
         }
     }
 
-    private var participationCard: some View {
-        ViaCard {
-            ViaSectionLabel(text: "Participation")
-
-            ViaPlaceholderRow(
-                title: "Events and liturgical schedules",
-                systemImage: "calendar",
-                detail: "Prototype: parish event data is not connected yet."
-            )
-            ViaPlaceholderRow(
-                title: "Volunteer opportunities",
-                systemImage: "person.2",
-                detail: "Prototype: requires an authenticated parish API."
-            )
-            ViaPlaceholderRow(
-                title: "Verified funding requests",
-                systemImage: "checkmark.shield",
-                detail: "See the Give tab for an illustrative request."
-            )
+    private func scheduleSymbol(_ kind: LiturgicalSchedule.Kind) -> String {
+        switch kind {
+        case .mass: "building.columns"
+        case .confession: "arrow.uturn.backward.circle"
+        case .adoration: "sun.max"
         }
     }
 
@@ -198,5 +426,57 @@ struct ParishView: View {
         return zone == .current
             ? "\(name) · your current time zone"
             : "\(name) · not your current time zone"
+    }
+}
+
+/// Via for Parishes, as a prototype: parish staff post their own times.
+struct PostParishTimesSheet: View {
+    let parishID: UUID
+    let parishName: String
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var kind: LiturgicalSchedule.Kind = .mass
+    @State private var days = ""
+    @State private var times = ""
+
+    private var canPost: Bool {
+        !days.trimmingCharacters(in: .whitespaces).isEmpty && !times.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("What", selection: $kind) {
+                        Text("Mass").tag(LiturgicalSchedule.Kind.mass)
+                        Text("Confession").tag(LiturgicalSchedule.Kind.confession)
+                        Text("Adoration").tag(LiturgicalSchedule.Kind.adoration)
+                    }
+                    .pickerStyle(.menu)
+                    TextField("Days, e.g. Saturday", text: $days)
+                    TextField("Times, e.g. 3:30–4:30 PM", text: $times)
+                } header: {
+                    Text(parishName.isEmpty ? "Your parish" : parishName)
+                } footer: {
+                    Text("Posts are marked Unverified until Via for Parishes can confirm who posted them. For now they stay on this device.")
+                }
+            }
+            .navigationTitle("Post times")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Post") {
+                        ParishStaffPosts.post(kind, days: days, times: times, for: parishID)
+                        dismiss()
+                    }
+                    .disabled(!canPost)
+                    .accessibilityIdentifier("parish.postTimes.save")
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

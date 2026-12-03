@@ -53,18 +53,37 @@ struct MissionFormationView: View {
 
     private var patronsBlock: some View {
         StudyBlock(eyebrow: "Witnesses", title: "Patrons of the missions", tint: theme.tint) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: ViaSpacing.medium) {
-                    ForEach(MissionStudy.patrons) { patron in
+            HorizontalShelf {
+                ForEach(MissionStudy.patrons) { patron in
+                    // Each patron opens their life in the Cloud of Witnesses.
+                    if let saint = Self.profile(for: patron) {
+                        NavigationLink {
+                            SaintDetailView(saint: saint)
+                        } label: {
+                            patronCard(patron)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens their story")
+                    } else {
                         patronCard(patron)
-                            .containerRelativeFrame(.horizontal) { width, _ in width * 0.72 }
                     }
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollClipDisabled()
         }
+    }
+
+    /// The library's profile for a patron: "St. Francis Xavier" is "Saint
+    /// Francis Xavier" there, "Bl." is "Blessed".
+    static func profile(for patron: MissionPatron) -> SaintProfile? {
+        let name = patron.name
+            .replacingOccurrences(of: "St. ", with: "Saint ")
+            .replacingOccurrences(of: "Bl. ", with: "Blessed ")
+        return SaintLibrary.all.first { $0.name == name }
+            ?? SaintLibrary.all.first { $0.name.hasPrefix(name) }
+            // "Saint Paul the Apostle" is "Saint Paul" in the library.
+            ?? SaintLibrary.all
+                .filter { name.hasPrefix($0.name + " ") }
+                .max { $0.name.count < $1.name.count }
     }
 
     private func patronCard(_ patron: MissionPatron) -> some View {
@@ -150,8 +169,7 @@ struct MissionSundayCard: View {
                 VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
                     Text("World Mission Sunday")
                         .font(.caption.weight(.semibold))
-                        .tracking(1.2)
-                        .textCase(.uppercase)
+                        .textCase(nil)
                         .opacity(0.85)
                     Text(sunday.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
                         .font(.system(.title3, design: .serif))

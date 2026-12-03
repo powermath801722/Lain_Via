@@ -7,9 +7,16 @@
 //
 //  Where each value is stored:
 //  - Reflection preferences and Quiet Mode: `StoredUserSettings` (SwiftData).
-//  - Parish context: `StoredUserSettings`, through `ParishContextStore`.
+//  - Parish context: `StoredUserSettings`, through `ParishContextStore` — set
+//    in the Parish tab, which is its one home.
 //  - Profile: `StoredAccount`, through `AccountStore`.
 //  - Calendar transfers: `UserDefaults`, through `AppEnvironment`.
+//  - Home Screen icon matching: `UserDefaults`, through `AppEnvironment`.
+//  - Sign-in: `StoredAccount`, with an email password's hash in the Keychain.
+//  - Membership: never stored — read from StoreKit (`MembershipStore`).
+//  - Prototype feedback: `UserDefaults`, through `PrototypeFeedbackStore`.
+//  - Display, text, and haptics: `UserDefaults`, through `DisplayPreferences`
+//    and `@AppStorage`; applied at the root by `viaDisplayPreferences()`.
 //
 
 import Foundation
@@ -17,47 +24,59 @@ import Foundation
 /// One area of Settings.
 nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sendable {
     case account
+    case language
+    case display
     case practice
     case worship
     case calendar
-    case parish
     case privacy
+    case testing
+    case review
     case about
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .account: "Account"
-        case .practice: "Practice and reflection"
-        case .worship: "Mass Mode and Quiet Mode"
-        case .calendar: "Liturgical calendar"
-        case .parish: "Parish"
-        case .privacy: "Privacy and your data"
-        case .about: "About Via"
+        case .account: String(localized: "Account")
+        case .language: String(localized: "Language")
+        case .display: String(localized: "Display, text, and haptics")
+        case .practice: String(localized: "Practice and reflection")
+        case .worship: String(localized: "Quiet Mode & Mass Mode")
+        case .calendar: String(localized: "Liturgical calendar")
+        case .privacy: String(localized: "Privacy and your data")
+        case .testing: String(localized: "Test with users")
+        case .review: String(localized: "Review the teaching")
+        case .about: String(localized: "About Via")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .account: "Profile, sign-in, and plans"
-        case .practice: "Virtue Points, streaks, and Impact"
-        case .worship: "Fewer interruptions during prayer"
-        case .calendar: "Sunday transfers for your conference"
-        case .parish: "Home parish, visits, and search"
-        case .privacy: "Export or delete everything"
-        case .about: "Charter, version, and sources"
+        case .account: String(localized: "Profile, sign-in, and plans")
+        case .language: String(localized: "App language")
+        case .display: String(localized: "Appearance, text size, letter color, and haptics")
+        case .practice: String(localized: "Virtue Points and prayer reminders")
+        case .worship: String(localized: "Quiet during prayer and Mass")
+        case .calendar: String(localized: "Feast days, icon, and drawings")
+        case .privacy: String(localized: "Export or delete everything")
+        case .testing: String(localized: "Run a usability test and record results")
+        case .review: String(localized: "For priests and theologians")
+        case .about: String(localized: "Version, principles, and sources")
         }
     }
 
     var symbolName: String {
         switch self {
         case .account: "person.crop.circle"
+        case .language: "globe"
+        case .display: "textformat.size"
         case .practice: "checkmark.circle"
         case .worship: "moon.stars"
         case .calendar: "calendar"
-        case .parish: "building.2"
         case .privacy: "lock.shield"
+        case .testing: "testtube.2"
+        case .review: "checkmark.seal"
         case .about: "info.circle"
         }
     }
@@ -65,12 +84,15 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sen
     /// Words a reader might search for.
     var keywords: [String] {
         switch self {
-        case .account: ["profile", "name", "email", "sign in", "subscription", "membership", "plan", "formation"]
-        case .practice: ["virtue points", "points", "streak", "impact", "rule of life", "suggestions"]
+        case .account: ["profile", "name", "email", "sign in", "sign out", "apple", "password", "subscription", "membership", "plan", "formation", "family", "restore"]
+        case .language: ["language", "translation", "español", "français", "português", "italiano", "deutsch", "polski", "tiếng việt", "tagalog", "한국어", "中文"]
+        case .display: ["display", "appearance", "dark mode", "light mode", "dark", "light", "theme", "text size", "font size", "font", "larger text", "dynamic type", "bold", "bold text", "letter color", "text color", "ink", "warm", "sepia", "contrast", "accent", "color", "tint", "haptics", "vibration", "vibrate", "rosary", "beads", "motion", "animation", "reduce motion", "accessibility", "reset"]
+        case .practice: ["virtue points", "points", "streak", "impact", "rule of life", "suggestions", "reminder", "notification", "angelus", "examen", "morning offering"]
         case .worship: ["mass", "quiet", "silence", "notifications", "focus"]
-        case .calendar: ["epiphany", "ascension", "corpus christi", "sunday", "feast", "saints"]
-        case .parish: ["home parish", "visit", "travel", "search", "directory"]
+        case .calendar: ["epiphany", "ascension", "corpus christi", "sunday", "feast", "saints", "icon", "app icon", "appearance", "drawings", "artwork", "background"]
         case .privacy: ["export", "delete", "data", "privacy", "journal"]
+        case .testing: ["prototype", "usability", "feedback", "csv", "preview", "season", "validation", "tester"]
+        case .review: ["review", "theologian", "priest", "imprimatur", "nihil obstat", "approve", "teaching", "doctrine"]
         case .about: ["charter", "version", "principles"]
         }
     }
@@ -78,12 +100,20 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sen
     /// How the index groups panes.
     var section: SettingsSection {
         switch self {
-        case .account: .you
+        case .account, .language, .display: .you
         case .practice, .worship, .calendar: .life
-        case .parish: .community
         case .privacy, .about: .trust
+        case .testing, .review: .team
         }
     }
+
+    /// Panes the More tab shows directly, above the Settings row: Quiet Mode
+    /// and Mass Mode, and the account. They are not repeated in the Settings
+    /// list, though search still finds them.
+    static let shownInMore: [SettingsPane] = [.worship, .account]
+
+    /// Whether the Settings list shows this pane.
+    var isListedInSettings: Bool { !Self.shownInMore.contains(self) }
 
     static func search(_ query: String) -> [SettingsPane] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -98,19 +128,23 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sen
 nonisolated enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
     case you
     case life
-    case community
+    /// Tools for the people testing and reviewing Via, kept apart from a
+    /// reader's own settings.
+    case team
     case trust
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .you: "You"
-        case .life: "Prayer and practice"
-        case .community: "Community"
-        case .trust: "Trust"
+        case .you: String(localized: "You")
+        case .life: String(localized: "Prayer and practice")
+        case .trust: String(localized: "Privacy and about")
+        case .team: String(localized: "For testers and reviewers")
         }
     }
 
-    var panes: [SettingsPane] { SettingsPane.allCases.filter { $0.section == self } }
+    /// The panes the Settings list shows in this section; may be empty when
+    /// every pane of a section lives in the More tab.
+    var panes: [SettingsPane] { SettingsPane.allCases.filter { $0.section == self && $0.isListedInSettings } }
 }

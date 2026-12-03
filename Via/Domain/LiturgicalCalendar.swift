@@ -30,12 +30,12 @@ nonisolated enum LiturgicalSeason: String, CaseIterable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .advent: "Advent"
-        case .christmas: "Christmas"
-        case .ordinaryTime: "Ordinary Time"
-        case .lent: "Lent"
-        case .paschalTriduum: "The Sacred Paschal Triduum"
-        case .easter: "Easter"
+        case .advent: String(localized: "Advent")
+        case .christmas: String(localized: "Christmas")
+        case .ordinaryTime: String(localized: "Ordinary Time")
+        case .lent: String(localized: "Lent")
+        case .paschalTriduum: String(localized: "The Sacred Paschal Triduum")
+        case .easter: String(localized: "Easter")
         }
     }
 
@@ -43,17 +43,17 @@ nonisolated enum LiturgicalSeason: String, CaseIterable, Codable, Sendable {
     var character: String {
         switch self {
         case .advent:
-            "Watchful waiting for the coming of the Lord."
+            String(localized: "Watchful waiting for the coming of the Lord.")
         case .christmas:
-            "The Word made flesh, dwelling among us."
+            String(localized: "The Word made flesh, dwelling among us.")
         case .ordinaryTime:
-            "The long work of following Christ day by day."
+            String(localized: "Week by week, the Sunday Gospel walks through the life of Jesus.")
         case .lent:
-            "Prayer, fasting, and almsgiving, turning back toward God."
+            String(localized: "Prayer, fasting, and almsgiving, turning back toward God.")
         case .paschalTriduum:
-            "The passion, death, and resurrection of the Lord — one single feast."
+            String(localized: "Holy Thursday evening to Easter Sunday: the Lord’s passion, death, and rising.")
         case .easter:
-            "Fifty days of rejoicing in the Resurrection."
+            String(localized: "Fifty days of rejoicing in the Resurrection.")
         }
     }
 
@@ -83,26 +83,40 @@ nonisolated enum LiturgicalColor: String, CaseIterable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .green: "Green"
-        case .violet: "Violet"
-        case .white: "White"
-        case .red: "Red"
-        case .rose: "Rose"
-        case .gold: "Gold"
-        case .black: "Black"
+        case .green: String(localized: "Green")
+        case .violet: String(localized: "Violet")
+        case .white: String(localized: "White")
+        case .red: String(localized: "Red")
+        case .rose: String(localized: "Rose")
+        case .gold: String(localized: "Gold")
+        case .black: String(localized: "Black")
         }
     }
 
     /// What the Church signifies by this color, in one line.
     var meaning: String {
         switch self {
-        case .green: "Hope and the steady growth of the Christian life."
-        case .violet: "Penance and preparation."
-        case .white: "Joy, light, and the glory of the Resurrection."
-        case .red: "The Holy Spirit, and the blood of the martyrs."
-        case .rose: "Restrained joy, midway through a penitential season."
-        case .gold: "Solemn festivity; may be used in place of white."
-        case .black: "Mourning, permitted at Masses for the dead."
+        case .green: String(localized: "The ordinary Sundays and weekdays of the year.")
+        case .violet: String(localized: "The weeks of getting ready, in Advent and Lent.")
+        case .white: String(localized: "Christmas, Easter, and the feasts of the Lord, Our Lady, and most saints.")
+        case .red: String(localized: "Pentecost, the Passion, and the martyrs.")
+        case .rose: String(localized: "Joy halfway through Advent and Lent.")
+        case .gold: String(localized: "Worn on the greatest feasts in place of white.")
+        case .black: String(localized: "Funerals and Masses for the dead, in some places.")
+        }
+    }
+
+    /// The color said the way a parishioner would, e.g. "Priests wear white".
+    /// Shown instead of a bare color name, which readers took for a theme.
+    var vestmentPhrase: String {
+        switch self {
+        case .green: String(localized: "Priests wear green")
+        case .violet: String(localized: "Priests wear violet")
+        case .white: String(localized: "Priests wear white")
+        case .red: String(localized: "Priests wear red")
+        case .rose: String(localized: "Priests wear rose")
+        case .gold: String(localized: "Priests wear gold")
+        case .black: String(localized: "Priests wear black")
         }
     }
 }
@@ -124,13 +138,26 @@ nonisolated enum LiturgicalRank: Int, Comparable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .ferial: "Weekday"
-        case .optionalMemorial: "Optional Memorial"
-        case .memorial: "Memorial"
-        case .sunday: "Sunday"
-        case .feast: "Feast"
-        case .feastOfTheLord: "Feast of the Lord"
-        case .solemnity: "Solemnity"
+        case .ferial: String(localized: "Weekday")
+        case .optionalMemorial: String(localized: "Optional Memorial")
+        case .memorial: String(localized: "Memorial")
+        case .sunday: String(localized: "Sunday")
+        case .feast: String(localized: "Feast")
+        case .feastOfTheLord: String(localized: "Feast of the Lord")
+        case .solemnity: String(localized: "Solemnity")
+        }
+    }
+
+    /// The rank in everyday words, for places a reader glances at rather than
+    /// studies. The calendar keeps the formal `title`.
+    var plainTitle: String {
+        switch self {
+        case .ferial: String(localized: "Weekday")
+        case .optionalMemorial, .memorial: String(localized: "Saint’s day")
+        case .sunday: String(localized: "Sunday")
+        case .feast: String(localized: "Feast day")
+        case .feastOfTheLord: String(localized: "Feast of the Lord")
+        case .solemnity: String(localized: "Great feast")
         }
     }
 }
@@ -453,9 +480,9 @@ nonisolated enum PenitentialObservance: String, Equatable, Sendable {
     var title: String? {
         switch self {
         case .none: nil
-        case .fridayPenance: "A day of penance"
-        case .abstinence: "Abstinence"
-        case .fastAndAbstinence: "Fast and abstinence"
+        case .fridayPenance: String(localized: "A day of penance")
+        case .abstinence: String(localized: "Abstinence")
+        case .fastAndAbstinence: String(localized: "Fast and abstinence")
         }
     }
 
@@ -464,11 +491,11 @@ nonisolated enum PenitentialObservance: String, Equatable, Sendable {
         case .none:
             nil
         case .fridayPenance:
-            "Fridays are days of penance. The form is left to you — abstinence from meat is the traditional one."
+            String(localized: "Fridays are days of penance. The form is left to you — abstinence from meat is the traditional one.")
         case .abstinence:
-            "Those bound abstain from meat. Ordinarily this binds from age fourteen."
+            String(localized: "Those bound abstain from meat. Ordinarily this binds from age fourteen.")
         case .fastAndAbstinence:
-            "Those bound fast and abstain from meat. Fasting ordinarily binds from age eighteen until the beginning of one's sixtieth year."
+            String(localized: "Those bound fast and abstain from meat. Fasting ordinarily binds from age eighteen until the beginning of one's sixtieth year.")
         }
     }
 }
@@ -491,13 +518,17 @@ nonisolated enum FastingGuidance {
 /// Resolves any date into its liturgical day.
 nonisolated struct LiturgicalCalendar: Sendable {
     let options: LiturgicalCalendarOptions
+    /// The bishops' conference whose proper calendar is followed.
+    let national: NationalCalendar
     private let calendar: Calendar
 
     init(
         options: LiturgicalCalendarOptions = .universal,
+        national: NationalCalendar = .unitedStates,
         calendar: Calendar = .liturgical
     ) {
         self.options = options
+        self.national = national
         self.calendar = calendar
     }
 
@@ -532,25 +563,49 @@ nonisolated struct LiturgicalCalendar: Sendable {
             year: year,
             previousYear: previousYear,
             season: season,
+            national: national,
             in: calendar
         )
 
-        let obligatory = proper.filter { $0.rank > .optionalMemorial }
-        let optional = proper.filter { $0.rank == .optionalMemorial }
+        var obligatory = proper.filter { $0.rank > .optionalMemorial }
+        var optional = proper.filter { $0.rank == .optionalMemorial }
+
+        // Mary, Mother of the Church prevails over any other memorial that
+        // falls on the Monday after Pentecost (CDW decree, 2018).
+        if obligatory.contains(where: { $0.id == "ordinary.maryMotherOfTheChurch" }) {
+            obligatory.removeAll { $0.rank == .memorial && $0.id != "ordinary.maryMotherOfTheChurch" }
+            optional.removeAll()
+        }
+
+        // When the Immaculate Heart meets another obligatory memorial, both
+        // become optional (CDW notification, 1998).
+        let memorials = obligatory.filter { $0.rank == .memorial }
+        if memorials.count > 1, memorials.contains(where: { $0.id == "ordinary.immaculateHeart" }) {
+            obligatory.removeAll { $0.rank == .memorial }
+            optional += memorials.map { $0.lowered(to: .optionalMemorial) }
+        }
 
         // Every Sunday outranks memorials, and also outranks the feast of a saint.
-        // Only a solemnity, a feast of the Lord, or the Sunday celebration itself
-        // may be kept — so, for example, Saint Francis on a Sunday in Ordinary Time
-        // yields to the Sunday.
+        // In Ordinary Time and Christmas Time a solemnity, a Feast of the Lord,
+        // or the Dedication of the Lateran may replace it — so Saint Francis on
+        // a Sunday in Ordinary Time yields to the Sunday. The Sundays of Advent,
+        // Lent, and Easter yield to nothing but their own solemnities.
         let isSunday = calendar.component(.weekday, from: day) == 1
+        let sundayAdmitsFeasts = season == .ordinaryTime || season == .christmas
 
         let ranked: [Celebration]
         if isSunday {
             ranked = obligatory.filter {
-                $0.rank == .sunday || $0.rank == .feastOfTheLord || $0.rank == .solemnity
+                $0.rank == .sunday || $0.rank == .solemnity
+                    || (sundayAdmitsFeasts && ($0.rank == .feastOfTheLord || $0.keptOnSunday))
             }
         } else {
             ranked = obligatory
+        }
+
+        // Optional memorials belong to weekdays with no obligatory celebration.
+        if isSunday || !ranked.isEmpty {
+            optional.removeAll()
         }
 
         let primary = ranked.max { $0.rank < $1.rank }
@@ -687,10 +742,12 @@ nonisolated struct LiturgicalCalendar: Sendable {
         previousYear: LiturgicalYear?,
         primary: Celebration?
     ) -> LiturgicalColor {
-        // The Triduum has its own colors, which nothing overrides.
+        // The Triduum has its own colors, which nothing overrides. The USCCB's
+        // calendar gives Holy Saturday the white of the Easter Vigil, the one
+        // Mass of that date; there is no other Mass that day.
         if day == year.holyThursday { return .white }
         if day == year.goodFriday { return .red }
-        if day == year.holySaturday { return .violet }
+        if day == year.holySaturday { return .white }
 
         // Rose is permitted on exactly two Sundays in the year.
         if day == year.gaudeteSunday || day == year.laetareSunday { return .rose }
@@ -743,6 +800,10 @@ nonisolated struct LiturgicalCalendar: Sendable {
                 ? "\(ordinal) Sunday of Advent"
                 : "\(weekdayName) of the \(ordinal) Week of Advent"
         case .lent:
+            // The sixth week of Lent is Holy Week.
+            if week == 6 {
+                return isSunday ? "Palm Sunday of the Passion of the Lord" : "\(weekdayName) of Holy Week"
+            }
             return isSunday
                 ? "\(ordinal) Sunday of Lent"
                 : "\(weekdayName) of the \(ordinal) Week of Lent"
@@ -775,6 +836,9 @@ nonisolated extension Calendar {
     static var liturgical: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
+        // Without a locale, month and weekday names fall back to "M01",
+        // "M02"… — the reader's own language gives "January", "February".
+        calendar.locale = .autoupdatingCurrent
         return calendar
     }
 
