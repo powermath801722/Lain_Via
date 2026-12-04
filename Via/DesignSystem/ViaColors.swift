@@ -164,4 +164,6 @@ nonisolated enum ViaMotion {
     static let practiceCompletion: Double = 0.18
     static let parishStateChange: Double = 0.3
     static let quietModeEntry: Double = 0.25
+    /// The navigation bar sliding away or back as the reader scrolls.
+    static let mastheadSlide: Double = 0.22
 }

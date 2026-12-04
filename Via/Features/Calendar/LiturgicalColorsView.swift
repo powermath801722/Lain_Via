@@ -17,9 +17,10 @@ struct LiturgicalColorsView: View {
 
     var body: some View {
         FormationPage(title: "Liturgical colors") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("The Church’s year").viaEyebrow()
-                Text("Why the colors change").viaDisplay()
+            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                Text("Why the colors change")
+                    .font(.system(.title2, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("The color of the priest’s vestments tells the faithful, before a word is spoken, what the Church is celebrating and how — in waiting, in sorrow, or in joy.")
                     .viaSupporting()
             }
@@ -46,17 +47,19 @@ struct LiturgicalColorsView: View {
                 Text(LiturgicalColorGuide.aboutBlue).viaSupporting()
             }
 
-            StudyBlock(eyebrow: "Signs of the seasons", title: "What the background shows", tint: ViaColors.brass) {
-                StudyBulletList(
-                    items: LiturgicalOccasion.allCases.map { "\($0.title): \($0.artworkDescription)" },
-                    tint: ViaColors.brass
-                )
-                Text("Turn the drawings off in Settings › Liturgical calendar › Appearance.")
-                    .viaSupporting()
-            }
-
             StudyBlock(eyebrow: "Read the sources", title: "Where this comes from", tint: ViaColors.brass) {
                 StudySourcesList(sources: LiturgicalColorGuide.sources, tint: ViaColors.brass)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About the drawings", title: "What the background shows") {
+                    ViaInfoSection("Signs of the seasons", symbol: "paintbrush") {
+                        ViaInfoList(items: LiturgicalOccasion.allCases.map { .verbatim("\($0.title): \($0.artworkDescription)") })
+                    }
+                    ViaInfoSection("Turning them off", symbol: "eye.slash",
+                        "Settings › Liturgical calendar › Appearance › Seasonal drawings.")
+                }
             }
         }
     }

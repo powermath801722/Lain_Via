@@ -79,7 +79,9 @@ struct OnboardingView: View {
             Section {
                 VStack(alignment: .leading, spacing: ViaSpacing.small) {
                     Text("Your bishops’ conference").viaEyebrow()
-                    Text("Where do you live?").viaDisplay()
+                    Text("Where do you live?")
+                        .font(.system(.title, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("Each country keeps its own saints and decides which feasts move to Sunday.")
                         .viaSupporting()
                 }
@@ -113,13 +115,22 @@ struct OnboardingView: View {
             } header: {
                 Text("Epiphany, Ascension, and Corpus Christi")
             } footer: {
-                Text("Not sure? Your diocese’s website or parish bulletin will say. You can change this at any time in Settings › Liturgical calendar.")
+                Text("Not sure? Your diocese or parish bulletin will say.")
             }
             }
         }
         .viaListBackground()
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About calendars", title: "About the calendar") {
+                    ViaInfoSection("Change it later", symbol: "gearshape",
+                        "You can change your country, and when these feasts are kept, at any time in Settings › Liturgical calendar.")
+                    CalendarSourcesInfo()
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             ViaPrimaryButton(title: String(localized: "Continue"), systemImage: "arrow.right") {
                 path.append(.parish)
@@ -165,8 +176,10 @@ struct OnboardingView: View {
             Section {
                 VStack(alignment: .leading, spacing: ViaSpacing.small) {
                     Text("Your home parish").viaEyebrow()
-                    Text("Where do you usually go to Mass?").viaDisplay()
-                    Text("Via shows your parish’s Mass and confession times, events, and needs. You can visit another parish for a few days without changing it.")
+                    Text("Where do you usually go to Mass?")
+                        .font(.system(.title, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Via shows its Mass times, events, and needs.")
                         .viaSupporting()
                 }
                 .listRowBackground(Color.clear)
@@ -183,7 +196,7 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("onboarding.findParish")
             } footer: {
-                Text("Search a city or neighborhood, open your church, and tap “Make this my home parish.”")
+                Text("Open your church and tap “Make this my home parish.”")
             }
 
             let cached = (try? environment.parishStore.cachedParishes()) ?? []
@@ -195,13 +208,22 @@ struct OnboardingView: View {
                 } header: {
                     Text("Parishes on this device")
                 } footer: {
-                    Text("Parishes you find are added here. Saint Brigid, Holy Redeemer, and Saint Monica are samples for trying Via out.")
+                    Text("Saint Brigid, Holy Redeemer, and Saint Monica are samples.")
                 }
             }
         }
         .viaListBackground()
         .navigationTitle("Parish")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About the parish", title: "About your parish") {
+                    ViaInfoSection("Finding it", symbol: "magnifyingglass",
+                        "Search a city or neighborhood, open your church, and tap “Make this my home parish.” Parishes you find are added to this list.")
+                    ParishInfo()
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             ViaPrimaryButton(title: String(localized: "Continue"), systemImage: "arrow.right") {
                 path.append(.account)

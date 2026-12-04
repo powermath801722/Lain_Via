@@ -33,7 +33,7 @@ struct PrototypeTestingView: View {
             } header: {
                 Text("Test tasks")
             } footer: {
-                Text("Open a task, read it to your tester, tap Start, and record how it went. A task is marked Passed after \(PrototypeAreaSummary.minimumResponses) testers, when most finished on their own and found it easy.")
+                Text("Open a task, read it to your tester, and record how it went.")
             }
 
             Section {
@@ -84,6 +84,19 @@ struct PrototypeTestingView: View {
         .viaListBackground()
         .navigationTitle("Test with users")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About testing", title: "How testing works") {
+                    ViaInfoSection("Running a task", symbol: "person.2", "Open a task, read it to your tester, tap Start, and record how it went.")
+                    ViaInfoSection("When a task passes", symbol: "checkmark.seal",
+                        "A task is marked Passed after \(PrototypeAreaSummary.minimumResponses) testers, when most finished on their own and found it easy.")
+                    ViaInfoSection("Season preview", symbol: "paintpalette",
+                        "See the app dressed for any season or feast. Reopening Via always returns to today.")
+                    ViaInfoSection("Privacy", symbol: "hand.raised",
+                        "Responses are saved on this device. The spreadsheet never includes testers’ names.")
+                }
+            }
+        }
         .confirmationDialog(
             "Delete every response?",
             isPresented: $isConfirmingDelete,
@@ -116,7 +129,7 @@ struct PrototypeTestingView: View {
         } header: {
             Text("Season preview")
         } footer: {
-            Text("See the app dressed for any season or feast. Reopening Via always returns to today.")
+            Text("Reopening Via always returns to today.")
         }
     }
 
@@ -138,6 +151,9 @@ struct PrototypeTestingView: View {
                     .foregroundStyle(summary.meetsValidationBar ? ViaColors.success : .secondary)
             }
         }
+        // One element: the area's symbol (Practice's is a checkmark) must
+        // never read on its own as "Selected".
+        .accessibilityElement(children: .combine)
     }
 
     private func summaryDetail(_ summary: PrototypeAreaSummary) -> String {
@@ -214,6 +230,7 @@ struct PrototypeTaskView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isRecording) {
             PrototypeResponseForm(environment: environment, area: area)
+                .viaDisplayPreferences()
         }
     }
 
@@ -311,7 +328,13 @@ private struct PrototypeResponseForm: View {
                 } header: {
                     Text("Note")
                 } footer: {
-                    Text("Describe what happened, not the fix. No names. The app is showing \(colorShown.title.lowercased()), which is recorded with the response.")
+                    Text("Describe what happened, not the fix. No names.")
+                }
+
+                Section {
+                    LabeledContent("Color shown", value: colorShown.title)
+                } footer: {
+                    Text("Saved with the response.")
                 }
             }
             .navigationTitle("New response")

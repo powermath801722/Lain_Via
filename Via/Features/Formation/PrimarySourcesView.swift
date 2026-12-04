@@ -34,10 +34,11 @@ struct PrimarySourcesView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                    Text("Primary sources").viaEyebrow()
-                    Text("The Church’s own texts").viaDisplay()
-                    Text("The councils, the popes, the Fathers and Doctors, and the documents everything else rests on. Each one opens the source itself.")
+                VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                    Text("The Church’s own texts")
+                        .font(.system(.title2, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Each one opens the source itself.")
                         .viaSupporting()
                 }
                 .listRowBackground(Color.clear)
@@ -67,6 +68,18 @@ struct PrimarySourcesView: View {
         .viaListBackground()
         .navigationTitle("Primary sources")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About primary sources", title: "About primary sources") {
+                    ViaInfoSection("What’s here", symbol: "building.columns",
+                        "The councils, the popes, the Fathers and Doctors, and the documents everything else rests on.")
+                    ViaInfoSection("The Fathers", symbol: "scroll",
+                        "The Vatican doesn’t publish the Fathers’ own writings online. Each opens the general audience in which Pope Benedict XVI presented that Father (2007–2008).",
+                        "Many of the Fathers’ words are also read in the Office of Readings of the Liturgy of the Hours.")
+                    ViaInfoWhy(.teachingIsReviewed, "Via opens the Church’s own texts rather than retelling them.")
+                }
+            }
+        }
     }
 
     // MARK: Collections
@@ -132,7 +145,7 @@ struct PrimarySourcesView: View {
         } header: {
             Text("The Fathers of the Church")
         } footer: {
-            Text("The Vatican doesn’t publish the Fathers’ own writings online. Each opens the general audience in which Pope Benedict XVI presented that Father (2007–2008); many of the Fathers’ words are also read in the Office of Readings of the Liturgy of the Hours.")
+            Text("Each opens Pope Benedict XVI’s audience on that Father.")
         }
     }
 

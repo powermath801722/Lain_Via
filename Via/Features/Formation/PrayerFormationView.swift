@@ -59,7 +59,7 @@ struct PrayerFormationView: View {
 
             StudyBlock(eyebrow: "Go to the source", title: "Sources", tint: theme.tint) {
                 StudySourcesList(sources: PrayerStudy.sources, tint: theme.tint)
-                Text(PrayerLibrary.liturgicalTextsNote).viaDisclosure()
+                LiturgicalTextsLine()
             }
         }
     }
@@ -286,7 +286,7 @@ struct PrayerLibraryView: View {
                 }
             }
 
-            Text(PrayerLibrary.liturgicalTextsNote).viaDisclosure()
+            LiturgicalTextsLine()
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search prayers")
     }
@@ -799,6 +799,7 @@ struct GuidedPrayerView: View {
         }
         .fullScreenCover(isPresented: $isPraying) {
             GuidedPrayerSession(guide: guide, theme: theme, reading: passage)
+                .viaDisplayPreferences()
         }
     }
 }

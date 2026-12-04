@@ -51,11 +51,26 @@ struct AccountSettingsView: View {
         .viaListBackground()
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About accounts", title: "About your account") {
+                    ViaInfoSection("Never required", symbol: "person.crop.circle.badge.questionmark",
+                        "You never need an account to pray or find a parish. Prayer, parish information, and giving are always free.")
+                    ViaInfoSection("What an account adds", symbol: "star",
+                        "A patron saint, whose feast Via greets you on, and prayers saved to find again.")
+                    ViaInfoSection("Where it’s kept", symbol: "iphone",
+                        "For now your account stays on this device, and an email address isn’t verified. With Sign in with Apple, Apple can hide your email from Via, and Via never sees your Apple Account password.")
+                    ViaInfoWhy(.innerLifeIsYours, "Prayer needs no sign-in. An account only adds what you ask for, and it stays with you.")
+                }
+            }
+        }
         .sheet(isPresented: $isEditingProfile) {
             ProfileEditor(environment: environment, profile: profile)
+                .viaDisplayPreferences()
         }
         .sheet(item: $authenticationMode) { mode in
             AuthenticationSheet(environment: environment, mode: mode)
+                .viaDisplayPreferences()
         }
         .confirmationDialog(
             "Delete your account?",
@@ -210,12 +225,9 @@ struct MembershipView: View {
 
     var body: some View {
         FormationPage(title: "Plans") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("Membership").viaEyebrow()
-                Text("Everything essential is free.").viaDisplay()
-                Text("Subscriptions add depth of study. They never gate prayer, the sacraments, parish information, giving, or your data.")
-                    .viaSupporting()
-            }
+            Text("Everything essential is free.")
+                .font(.system(.title2, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
 
             ForEach(MembershipTier.personal) { tier in
                 tierCard(tier)
@@ -232,10 +244,12 @@ struct MembershipView: View {
             }
             .font(.subheadline.weight(.semibold))
 
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
+            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
                 Text("For organizations").viaEyebrow()
-                Text("Schools, parishes, dioceses, and archdioceses").font(.system(.title2, design: .serif))
-                Text("Licensed to an institution and arranged with Via’s team, not purchased by individuals. Each includes Via Formation Plus for its staff.")
+                Text("Schools, parishes, dioceses, and archdioceses")
+                    .font(.system(.title3, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Arranged with Via’s team, not bought by individuals.")
                     .viaSupporting()
             }
 
@@ -247,7 +261,8 @@ struct MembershipView: View {
                 StudyBulletList(items: MembershipPolicy.neverGated, tint: ViaColors.success, symbol: "lock.open", symbolScale: .caption)
             }
 
-            Text(MembershipPolicy.disclosure).viaDisclosure()
+            Text("Prices come from the App Store and show before you confirm.")
+                .viaDisclosure()
 
             // Required wherever subscriptions are sold (App Review 3.1.2).
             HStack(spacing: ViaSpacing.large) {
@@ -255,6 +270,21 @@ struct MembershipView: View {
                 NavigationLink("Privacy Policy") { PrivacyPolicyView() }
             }
             .font(.footnote.weight(.semibold))
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About plans", title: "About plans") {
+                    ViaInfoSection("What a plan adds", symbol: "graduationcap",
+                        "Subscriptions add depth of study. They never gate prayer, the sacraments, parish information, giving, or your data.")
+                    ViaInfoSection("Prices and billing", symbol: "creditcard",
+                        "Prices and billing periods come from the App Store and are shown before you confirm.",
+                        "Your access comes from a verified App Store transaction, never from a setting on this device.",
+                        "You can cancel at any time in your Apple Account settings.")
+                    ViaInfoSection("For organizations", symbol: "building.columns",
+                        "Plans for schools, parishes, dioceses, and archdioceses are licensed to the institution and arranged with Via’s team, not bought by individuals.",
+                        "Each includes Via Formation Plus for its staff.")
+                }
+            }
         }
         .manageSubscriptionsSheet(isPresented: $isManagingSubscription)
         .task { await store.load() }
@@ -425,10 +455,9 @@ struct PrivacyPolicyView: View {
 
     var body: some View {
         FormationPage(title: "Privacy Policy") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("Privacy").viaEyebrow()
-                Text("Your inner life is yours.").viaDisplay()
-            }
+            Text("Your inner life is yours.")
+                .font(.system(.title2, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
             NumberedSteps(steps: sections, tint: ViaColors.success)
         }
     }
@@ -448,10 +477,9 @@ struct CharterView: View {
 
     var body: some View {
         FormationPage(title: "Charter") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("Product charter").viaEyebrow()
-                Text("Five commitments").viaDisplay()
-            }
+            Text("Five commitments")
+                .font(.system(.title2, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
             NumberedSteps(steps: principles, tint: ViaColors.brass)
         }
     }

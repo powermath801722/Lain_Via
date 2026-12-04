@@ -174,8 +174,12 @@ struct VirtueFormationView: View {
                     }
                 }
             }
-            Text("Pairing each capital sin with a contrary virtue is a long tradition of Christian moral teaching, not a list the Catechism itself sets out.")
-                .viaSupporting()
+            ViaInfoLine("A traditional pairing, not a Catechism list.", label: "About these pairings", title: "About these pairings") {
+                ViaInfoSection("Where the pairings come from", symbol: "books.vertical",
+                    "Pairing each capital sin with a contrary virtue is a long tradition of Christian moral teaching.",
+                    "It is not a list the Catechism itself sets out.")
+                ViaInfoWhy(.teachingIsReviewed, "Via says where an idea comes from, so a tradition is never passed off as the Catechism’s own words.")
+            }
             CitationLabel(text: VirtueCatalog.capitalSinCitation)
         }
     }

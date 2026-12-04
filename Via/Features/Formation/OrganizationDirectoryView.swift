@@ -266,7 +266,7 @@ struct OrganizationDetailView: View {
                     .foregroundStyle(.white)
             }
 
-            Text(OrganizationDirectory.disclosure).viaDisclosure()
+            OrganizationDisclosureLine()
         }
     }
 }

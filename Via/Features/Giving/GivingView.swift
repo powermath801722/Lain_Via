@@ -23,7 +23,6 @@ struct GivingView: View {
     @State private var scope: FundingScope?
     @State private var category: FundingCategory?
     @State private var closingSoonOnly = false
-    @State private var isShowingHowItWorks = false
 
     private var today: Date { Date() }
 
@@ -72,38 +71,21 @@ struct GivingView: View {
         .navigationTitle("Give")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("How giving works", systemImage: "info.circle") {
-                    isShowingHowItWorks = true
+                // The fine print lives one tap away instead of under every request.
+                ViaInfoButton("About giving", title: "How giving works", summary: "Nothing here moves money yet.", identifier: "give.howItWorks") {
+                    principlesBlock
+                    feesBlock
+                    lifecycleBlock
+                    prerequisiteNotice
+                    ViaInfoWhy(.charityIsNotACompetition, "Giving is between you and God. Via shows each need plainly, ranks no one, and shows every fee before you give.")
                 }
-                .accessibilityIdentifier("give.howItWorks")
             }
         }
         // Presented from the optional item itself, so the sheet can never open
         // without a request to show.
         .sheet(item: $detailRequest) { request in
             FundingDetailView(request: request)
-        }
-        // The fine print lives one tap away instead of under every request.
-        .sheet(isPresented: $isShowingHowItWorks) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: ViaSpacing.large) {
-                        principlesBlock
-                        feesBlock
-                        lifecycleBlock
-                        prerequisiteNotice
-                    }
-                    .padding(ViaSpacing.large)
-                }
-                .viaScreenBackground()
-                .navigationTitle("How giving works")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { isShowingHowItWorks = false }
-                    }
-                }
-            }
+                .viaDisplayPreferences()
         }
     }
 
@@ -159,22 +141,14 @@ struct GivingView: View {
     // MARK: - Explanations
 
     private var principlesBlock: some View {
-        StudyBlock(eyebrow: "How Via handles giving", title: "Charity is not a competition", tint: FormationTheme.charity.tint) {
-            HorizontalShelf {
-                ForEach([
-                    ("trophy", "No leaderboards", "No badges or points for giving — ever."),
-                    ("list.number", "Plain ordering", "Open first, then by deadline. Never by how urgent a request can be made to sound."),
-                    ("eye.slash", "Dignity first", "Beneficiaries are described without names, photographs, or medical details."),
-                    ("checkmark.shield", "Verified", "Every request shows who verified it and what that means."),
-                    ("percent", "Fees shown", "Before you give, in the request’s own arrangement.")
-                ], id: \.1) { item in
-                    ShelfCard(width: 200, tint: FormationTheme.charity.tint) {
-                        Image(systemName: item.0).font(.title3).foregroundStyle(FormationTheme.charity.tint)
-                        Text(item.1).font(.subheadline.weight(.semibold))
-                        Text(item.2).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
+        ViaInfoSection("Charity is not a competition", symbol: "heart") {
+            ViaInfoList(
+                "No leaderboards, badges, or points for giving — ever.",
+                "Plain order: open requests first, then by deadline, never by how urgent a request can be made to sound.",
+                "Beneficiaries are described without names, photographs, or medical details.",
+                "Every request shows who verified it and what that means.",
+                "Fees are shown before you give, in the request’s own arrangement."
+            )
             CitationLabel(text: "Matthew 6:3–4 · CCC 2447")
         }
     }
@@ -183,17 +157,24 @@ struct GivingView: View {
         let deducted = try? makeDonationQuote(totalCents: 2_500, feeBasisPoints: 200)
         let added = try? makeDonationQuoteAddingFee(donationCents: 2_500, feeBasisPoints: 200)
 
-        return StudyBlock(eyebrow: "Two arrangements", title: "Where the fee comes from", tint: FormationTheme.charity.tint) {
-            HStack(alignment: .top, spacing: ViaSpacing.small) {
-                if let deducted {
-                    feeCard("Deducted", explanation: .verbatim(PlatformFeeDisposition.deductedFromDonation.donorExplanation), quote: deducted)
-                }
-                if let added {
-                    feeCard("Added", explanation: .verbatim(PlatformFeeDisposition.addedToPayment.donorExplanation), quote: added)
-                }
+        return ViaInfoSection("Where the fee comes from", symbol: "percent") {
+            Text("A request uses one of two arrangements.")
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: ViaSpacing.small) { feeCards(deducted: deducted, added: added) }
+                VStack(alignment: .leading, spacing: ViaSpacing.small) { feeCards(deducted: deducted, added: added) }
             }
             Text("Example: a $25.00 gift at a 2% platform fee. Payment-provider fees are separate and not included.")
                 .viaSupporting()
+        }
+    }
+
+    @ViewBuilder
+    private func feeCards(deducted: DonationQuote?, added: DonationQuote?) -> some View {
+        if let deducted {
+            feeCard("Deducted", explanation: .verbatim(PlatformFeeDisposition.deductedFromDonation.donorExplanation), quote: deducted)
+        }
+        if let added {
+            feeCard("Added", explanation: .verbatim(PlatformFeeDisposition.addedToPayment.donorExplanation), quote: added)
         }
     }
 
@@ -219,31 +200,30 @@ struct GivingView: View {
     }
 
     private var lifecycleBlock: some View {
-        StudyBlock(eyebrow: "After you give", title: "How a gift moves", tint: FormationTheme.charity.tint) {
+        ViaInfoSection("How a gift moves", symbol: "arrow.triangle.turn.up.right.circle") {
             NumberedSteps(
                 steps: DonationLifecycleState.happyPath.map { StudySection(title: $0.title, paragraphs: [$0.explanation]) },
-                tint: FormationTheme.charity.tint
+                tint: ViaColors.accent
             )
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("If something goes wrong").viaEyebrow()
-                ForEach(DonationLifecycleState.exceptions, id: \.self) { state in
-                    HStack(alignment: .top, spacing: ViaSpacing.medium) {
-                        Image(systemName: state.symbolName)
-                            .foregroundStyle(ViaColors.warning)
-                            .frame(width: 22)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(state.title).font(.subheadline.weight(.semibold))
-                            Text(state.explanation)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+            Text("If something goes wrong").font(.subheadline.weight(.semibold))
+            ForEach(DonationLifecycleState.exceptions, id: \.self) { state in
+                HStack(alignment: .top, spacing: ViaSpacing.medium) {
+                    Image(systemName: state.symbolName)
+                        .foregroundStyle(ViaColors.warning)
+                        // Capped, so it keeps to its column beside the words.
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .frame(width: 22)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(state.title).font(.subheadline.weight(.semibold))
+                        Text(state.explanation)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .accessibilityElement(children: .combine)
                 }
+                .accessibilityElement(children: .combine)
             }
-            .padding(ViaSpacing.medium)
-            .background(ViaColors.warning.opacity(0.06), in: RoundedRectangle(cornerRadius: ViaRadius.medium))
             Text("A campaign’s balance counts only settled money, so an interrupted payment can never inflate it.")
                 .viaDisclosure()
         }
@@ -295,19 +275,16 @@ struct GivingView: View {
     }
 
     private var prerequisiteNotice: some View {
-        ViaCard {
-            Label("Not yet transactional", systemImage: "exclamationmark.triangle")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(ViaColors.warning)
-
-            Text("""
-                These requests are illustrative. Before a real donation can be \
-                enabled, Via must establish which legal entity receives the funds, \
-                an approved payment provider arrangement, verification of each \
-                organization, refund and chargeback handling, who issues tax \
-                receipts, and eligibility under the App Store Review Guidelines.
-                """)
-            .viaDisclosure()
+        ViaInfoSection("Not yet transactional", symbol: "exclamationmark.triangle") {
+            Text("These requests are examples. Before real giving can open, Via needs:")
+            ViaInfoList(
+                "the legal entity that receives the funds",
+                "an approved payment provider",
+                "verification of each organization",
+                "refund and chargeback handling",
+                "a clear answer on who issues tax receipts",
+                "eligibility under the App Store Review Guidelines"
+            )
         }
     }
 }

@@ -138,7 +138,7 @@ struct CharityFormationView: View {
                     .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
-            Text(OrganizationDirectory.disclosure).viaDisclosure()
+            OrganizationDisclosureLine()
         }
     }
 }

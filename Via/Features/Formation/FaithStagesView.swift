@@ -13,10 +13,11 @@ struct FaithStagesView: View {
 
     var body: some View {
         FormationPage(title: "Age by age") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("For parents and catechists").viaEyebrow()
-                Text("Growing in faith, age by age").viaDisplay()
-                Text("Where a child might begin with prayer, Scripture, the Mass, and the Church’s teaching — stage by stage, sacrament by sacrament. These stages follow the most common path in the Latin Church; many children’s paths differ, and every one is welcome. Readiness, not ratings: nothing is locked, and you decide.")
+            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                Text("Growing in faith, age by age")
+                    .font(.system(.title2, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("For parents and catechists. Nothing is locked; you decide.")
                     .viaSupporting()
             }
 
@@ -57,6 +58,19 @@ struct FaithStagesView: View {
 
             StudyBlock(eyebrow: "Read the sources", title: "Where this comes from", tint: ViaColors.brass) {
                 StudySourcesList(sources: FaithStage.sources, tint: ViaColors.brass)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About this guide", title: "About this guide") {
+                    ViaInfoSection("What it shows", symbol: "figure.and.child.holdinghands",
+                        "Where a child might begin with prayer, Scripture, the Mass, and the Church’s teaching — stage by stage, sacrament by sacrament.")
+                    ViaInfoSection("Every path is welcome", symbol: "point.topleft.down.to.point.bottomright.curvepath",
+                        "The stages follow the most common path in the Latin Church. Many children’s paths differ, and every one is welcome.")
+                    ViaInfoSection("Readiness, not ratings", symbol: "lock.open",
+                        "Nothing is locked, and you decide.")
+                    ViaInfoWhy(.graceIsNotAScore, "A child’s faith grows at its own pace. Via suggests a path and never grades one.")
+                }
             }
         }
     }

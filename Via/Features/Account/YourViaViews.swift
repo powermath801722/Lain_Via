@@ -104,11 +104,11 @@ struct PatronSaintPicker: View {
                     .accessibilityAddTraits(environment.memberStore.patronSaintID == saint.id ? .isSelected : [])
                 }
             } footer: {
-                Text("Your patron may be the saint you were named for, chose at Confirmation, or simply love. Via greets you on their feast.")
+                Text("The saint you were named for, chose at Confirmation, or simply love.")
             }
         }
-        .searchable(text: $query, prompt: "Search saints")
         .viaListBackground()
+        .searchable(text: $query, prompt: "Search saints")
         .navigationTitle("Patron saint")
         .navigationBarTitleDisplayMode(.inline)
     }

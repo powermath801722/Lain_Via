@@ -21,12 +21,7 @@ struct SacramentalLifeView: View {
             FormationHero(theme: theme, tagline: "Efficacious signs of grace, instituted by Christ")
             StudyStatusNote()
 
-            Text("""
-                Via can help you understand and prepare for the sacraments, and \
-                find them at a parish. Via does not administer, verify, or record \
-                the reception of any sacrament.
-                """)
-            .viaSupporting()
+            SacramentsProtectedLine()
 
             definitionCard
 
@@ -238,12 +233,7 @@ struct SacramentDetailView: View {
                 StudySourcesList(sources: Sacrament.sources, tint: theme.tint)
             }
 
-            Text("""
-                Via makes no claim about whether a sacrament was received or \
-                about anyone's disposition to receive it. Speak with a priest \
-                about your own situation.
-                """)
-            .viaDisclosure()
+            SacramentsProtectedLine()
         }
     }
 
@@ -338,7 +328,13 @@ struct ConfessionGuideView: View {
             FormationOrnament()
 
             StudyBlock(eyebrow: "Examination of conscience", title: "By the Ten Commandments", tint: theme.tint) {
-                Text(ConfessionGuide.examinationNote).viaDisclosure()
+                ViaInfoLine("Prompts for reflection, not a checklist. Nothing is saved.", label: "About the examination", title: "About the examination") {
+                    ViaInfoSection("How to use it", symbol: "text.magnifyingglass",
+                        .verbatim(ConfessionGuide.examinationNote))
+                    ViaInfoSection("Nothing is kept", symbol: "lock.shield",
+                        "Nothing on this page is saved, sent, or analyzed.")
+                    ViaInfoWhy(.innerLifeIsYours, "An examination of conscience belongs to you and your confessor alone.")
+                }
                 VStack(spacing: ViaSpacing.small) {
                     ForEach(ConfessionGuide.examination) { section in
                         ExpandableStudySection(section: section, tint: theme.tint)
@@ -351,6 +347,27 @@ struct ConfessionGuideView: View {
                 .foregroundStyle(theme.tint)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .multilineTextAlignment(.center)
+        }
+    }
+}
+
+/// The one line on the sacrament pages saying what Via does and never does,
+/// with the whole commitment in its info sheet.
+struct SacramentsProtectedLine: View {
+    var body: some View {
+        ViaInfoLine(
+            "Via helps you prepare. It never records a sacrament.",
+            label: "About Via and the sacraments",
+            title: "Via and the sacraments"
+        ) {
+            ViaInfoSection("What Via does", symbol: "book",
+                "Via can help you understand and prepare for the sacraments, and find them at a parish.")
+            ViaInfoSection("What Via never does", symbol: "hand.raised",
+                "Via does not administer, verify, or record the reception of any sacrament.",
+                "It makes no claim about whether a sacrament was received, or about anyone’s disposition to receive it.")
+            ViaInfoSection("Your own situation", symbol: "person.2",
+                "Speak with a priest.")
+            ViaInfoWhy(.sacramentsAreProtected, "A sacrament is an encounter with Christ, not an achievement, so it is never counted, scored, or rewarded.")
         }
     }
 }

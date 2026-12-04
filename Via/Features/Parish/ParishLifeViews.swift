@@ -170,13 +170,16 @@ struct VolunteerDetailView: View {
                 }
                 .disabled(hasNotedInterest)
             } footer: {
-                Text("""
-                    Prototype: Via does not yet send anything to the parish. Signing up \
-                    will require the parish’s own authenticated system, and Via will \
-                    never share more than you choose.
-                    """)
+                ViaInfoLine("Via doesn’t send anything to the parish yet.", label: "About signing up", title: "About signing up") {
+                    ViaInfoSection("A prototype", symbol: "hammer",
+                        "Via doesn’t yet send anything to the parish. Contact the parish office to sign up.")
+                    ViaInfoSection("When signing up arrives", symbol: "checkmark.shield",
+                        "It will go through the parish’s own authenticated system.",
+                        "Via will never share more than you choose.")
+                }
             }
         }
+        .viaHidesNavigationBarOnScroll()
         .navigationTitle("Volunteer")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -335,9 +338,16 @@ struct ParishSearchView: View {
             } header: {
                 Text("Official directories")
             } footer: {
-                Text(ParishDirectoryLinks.announcementsNote)
+                ViaInfoLine("Bulletins and Mass times come from each parish’s own site.", label: "About parish listings", title: "About parish listings") {
+                    ViaInfoSection("The parish’s current word", symbol: "newspaper",
+                        .verbatim(ParishDirectoryLinks.announcementsNote))
+                    ViaInfoSection("How search works", symbol: "magnifyingglass",
+                        "Search asks Apple Maps in the local language, so iglesias, églises, and chiese are found too.",
+                        "Each result is marked a Catholic church only when the listing confirms it.")
+                }
             }
         }
+        .viaHidesNavigationBarOnScroll()
         .navigationTitle("Find a parish")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -504,6 +514,7 @@ struct ParishListingDetailView: View {
                 Text(reference.source.explanation).viaDisclosure()
             }
         }
+        .viaHidesNavigationBarOnScroll()
         .navigationTitle("Parish")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -551,7 +562,7 @@ struct VolunteerProgramsView: View {
                 rows(longTerm)
             }
 
-            Text(OrganizationDirectory.disclosure).viaDisclosure()
+            OrganizationDisclosureLine()
         }
         .environment(\.formationTopic, .charity)
     }

@@ -87,15 +87,17 @@ nonisolated struct ReadingColor: ShapeStyle, Hashable {
     static func color(_ role: Role, ink: ReadingInk) -> Color {
         switch (ink, role) {
         case (.standard, .primary): Color(uiColor: .label)
-        case (.standard, .secondary): Color(uiColor: .secondaryLabel)
+        // Solid rather than the system's translucent secondary, which fell
+        // to about 3.2:1 on the seasons' light pages.
+        case (.standard, .secondary): dynamic(light: (84, 84, 90), dark: (174, 174, 180))
         case (.standard, .tertiary): Color(uiColor: .tertiaryLabel)
-        case (.standard, .muted): dynamic(light: (102, 115, 109), dark: (156, 167, 161))
+        case (.standard, .muted): dynamic(light: (84, 96, 90), dark: (156, 167, 161))
 
         // Brown-black ink on the page, cream in the dark.
         case (.warm, .primary): dynamic(light: (58, 42, 30), dark: (240, 228, 208))
         case (.warm, .secondary): dynamic(light: (104, 84, 66), dark: (204, 188, 164))
         case (.warm, .tertiary): dynamic(light: (154, 136, 116), dark: (150, 136, 118))
-        case (.warm, .muted): dynamic(light: (112, 90, 70), dark: (194, 176, 152))
+        case (.warm, .muted): dynamic(light: (106, 85, 66), dark: (194, 176, 152))
 
         case (.highContrast, .primary): dynamic(light: (0, 0, 0), dark: (255, 255, 255))
         case (.highContrast, .secondary): dynamic(light: (50, 50, 52), dark: (226, 226, 230))
@@ -163,10 +165,12 @@ private struct ViaHapticModifier<Trigger: Equatable>: ViewModifier {
 
 extension View {
     /// Applies the reader's display, text, haptics, and motion settings to
-    /// this view. Used at the root, and again on the covers and sheets the
-    /// root presents, which do not all inherit the root's environment.
+    /// this view. Used at the root, and again on the content of every sheet
+    /// and cover: a presentation takes its text size and appearance from the
+    /// system, not from the view that presents it.
     ///
-    /// - Parameter appliesAppearance: False for Mass Mode, which is always dark.
+    /// - Parameter appliesAppearance: False for Mass Mode and what it
+    ///   presents, which are always dark.
     func viaDisplayPreferences(appliesAppearance: Bool = true) -> some View {
         modifier(ViaDisplayPreferencesModifier(appliesAppearance: appliesAppearance))
     }
@@ -216,7 +220,9 @@ private struct ViaDisplayPreferencesModifier: ViewModifier {
             .transformEnvironment(\.legibilityWeight) { weight in
                 if boldText { weight = .bold }
             }
-            .preferredColorScheme(appliesAppearance ? appearance.colorScheme : nil)
+            // Mass Mode asks for dark here rather than in its own view: an
+            // outer `nil` preference would otherwise win over it.
+            .preferredColorScheme(appliesAppearance ? appearance.colorScheme : .dark)
     }
 }
 

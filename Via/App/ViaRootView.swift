@@ -5,8 +5,10 @@
 //  Five destinations and More, in a floating Liquid Glass tab bar. More holds
 //  the account, the calendar, Quiet Mode and Mass Mode, and Settings. Every
 //  tab but Home has a back button to Home on its first screen; pages pushed
-//  within a tab have the system back button. The navigation bar and the tab
-//  bar always stay in full.
+//  within a tab have the system back button. The tab bar always stays in
+//  full; the navigation bar slides away as the reader scrolls down a page
+//  and returns, back button and all, on any scroll up
+//  (`viaHidesNavigationBarOnScroll()`).
 //
 
 import AuthenticationServices

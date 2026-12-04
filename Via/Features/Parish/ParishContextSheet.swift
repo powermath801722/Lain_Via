@@ -84,7 +84,13 @@ struct ParishContextSheet: View {
                     Text("Choose a place")
                 } footer: {
                     // In the footer rather than a row, so it never looks tappable.
-                    Text("Parishes you open from search are saved here. This changes only what Via shows you. It is not a record of parish membership, and Via does not tell a parish that you selected it.")
+                    ViaInfoLine("Changes only what Via shows you. The parish isn’t told.", label: "About choosing a parish", title: "About choosing a parish") {
+                        ViaInfoSection("Your list", symbol: "list.bullet",
+                            "Parishes you open from search are saved here.")
+                        ViaInfoSection("What choosing means", symbol: "lock",
+                            "Choosing a parish changes only what Via shows you.",
+                            "It isn’t a record of parish membership, and Via doesn’t tell a parish that you selected it.")
+                    }
                 }
 
                 if intent == .visit {

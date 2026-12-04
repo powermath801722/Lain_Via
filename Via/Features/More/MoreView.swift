@@ -175,6 +175,7 @@ struct QuickSettingsSection: View {
         }
         .sheet(isPresented: $isChoosingParish) {
             ParishContextSheet(environment: environment)
+                .viaDisplayPreferences()
         }
     }
 }

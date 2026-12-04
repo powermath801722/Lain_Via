@@ -1,0 +1,10 @@
+[
+  {"start": 0.3, "end": 3.8, "text": "Navigation · The top bar behaves like Safari’s."},
+  {"start": 4.1, "end": 7.3, "text": "Scroll down and the bar slides away, so the page has the whole screen."},
+  {"start": 7.6, "end": 11.8, "text": "Scroll up a little, anywhere on the page, and the bar comes back."},
+  {"start": 12.1, "end": 17.8, "text": "Every tab but Home has a back button to Home on its first screen. Here, Learn › Prayer."},
+  {"start": 18.1, "end": 20.8, "text": "Reading down a page, the bar keeps out of the way…"},
+  {"start": 21.1, "end": 28.0, "text": "…and a small scroll up brings it back with its back button. A swipe from the left edge also goes back."},
+  {"start": 28.3, "end": 31.5, "text": "Tap the tab you are on to return to its first screen."},
+  {"start": 31.8, "end": 39.8, "text": "From any tab, the Home button on the top bar takes you back to Home."}
+]

@@ -102,6 +102,7 @@ struct JournalView: View {
                 }
             }
             .presentationDetents([.medium, .large])
+            .viaDisplayPreferences()
         }
     }
 
@@ -159,7 +160,7 @@ struct IntentionsView: View {
                         .accessibilityIdentifier("intentions.add")
                 }
             } footer: {
-                Text("A candle burns for each intention. Tap it when the prayer is answered to give thanks. Swipe to delete.")
+                Text("Tap an intention when the prayer is answered.")
             }
 
             Section(open.isEmpty ? "Praying for" : "Praying for · \(open.count)") {
@@ -192,6 +193,21 @@ struct IntentionsView: View {
         .viaListBackground()
         .navigationTitle("Intentions")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About intentions", title: "About prayer intentions") {
+                    ViaInfoSection("A candle for each", symbol: "flame",
+                        "A candle burns for each person or need you’re praying for.")
+                    ViaInfoSection("Giving thanks", symbol: "heart",
+                        "Tap an intention when the prayer is answered: its candle becomes a heart of thanksgiving. Tap it again to reopen it.")
+                    ViaInfoSection("Removing one", symbol: "hand.draw",
+                        "Swipe an intention to delete it.")
+                    ViaInfoSection("Private", symbol: "lock",
+                        "Your intentions stay on this device. Only you can see them.")
+                    ViaInfoWhy(.innerLifeIsYours, "What you pray for is between you and God. It is never sent to a parish or an AI service.")
+                }
+            }
+        }
     }
 
     private func row(_ intention: PrayerIntention) -> some View {
@@ -245,10 +261,11 @@ struct IntentionsView: View {
 struct PracticeSuggestionsView: View {
     var body: some View {
         FormationPage(title: "Suggestions") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("From Learn").viaEyebrow()
-                Text("Practices to try").viaDisplay()
-                Text("Gathered from the study pages and the lives of the saints. Add what fits; skip what does not.")
+            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                Text("Practices to try")
+                    .font(.system(.title2, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("From the study pages and the saints. Add what fits.")
                     .viaSupporting()
             }
 

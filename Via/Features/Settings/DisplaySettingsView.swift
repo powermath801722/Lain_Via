@@ -164,7 +164,13 @@ struct DisplaySettingsView: View {
                 Button {
                     ink = option
                 } label: {
-                    HStack(spacing: ViaSpacing.medium) {
+                    // The sample above the words at the largest sizes, so
+                    // "Standard" keeps the row's width instead of breaking
+                    // mid-word beside it.
+                    let layout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: ViaSpacing.small))
+                        : AnyLayout(HStackLayout(spacing: ViaSpacing.medium))
+                    layout {
                         // Each sample is drawn in its own ink.
                         Text(verbatim: "Aa")
                             .font(.system(.title2, design: .serif))
@@ -283,17 +289,12 @@ struct DisplaySettingsView: View {
                 .accessibilityIdentifier("display.hapticStrength")
 
                 Toggle(isOn: $prayerBeads) {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Prayer beads")
-                            Text("A light tap for each bead of the Rosary")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    } icon: {
-                        SettingsIcon(symbol: "circle.dotted", tint: FormationTheme.prayer.tint)
-                    }
+                    SettingsRowLabel(
+                        title: "Prayer beads",
+                        symbol: "circle.dotted",
+                        tint: FormationTheme.prayer.tint,
+                        subtitle: "A light tap for each bead of the Rosary"
+                    )
                 }
                 .tint(ViaColors.accent)
                 .accessibilityIdentifier("display.prayerBeads")

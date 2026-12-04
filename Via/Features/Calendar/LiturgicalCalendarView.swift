@@ -62,7 +62,6 @@ struct LiturgicalCalendarView: View {
                 keyDatesBlock
                 seasonsBlock
                 colorsBlock
-                optionsBlock
             }
             .padding(ViaSpacing.large)
             .viaPage()
@@ -76,6 +75,13 @@ struct LiturgicalCalendarView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: selectedDate)
         .navigationTitle("Liturgical calendar")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About this calendar", title: "About this calendar", identifier: "calendar.info") {
+                    calendarInfo
+                }
+            }
+        }
         // A month chosen from the picker opens on its first day (or today),
         // never on a day left over from another month.
         .onChange(of: displayedMonth) { _, month in
@@ -87,9 +93,11 @@ struct LiturgicalCalendarView: View {
         .sheet(isPresented: $isChoosingMonth) {
             MonthPicker(month: $displayedMonth)
                 .presentationDetents([.medium])
+                .viaDisplayPreferences()
         }
         .sheet(item: $editingFeast) { feast in
             RememberFeastSheet(feast: feast)
+                .viaDisplayPreferences()
         }
     }
 
@@ -289,11 +297,12 @@ struct LiturgicalCalendarView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if coverage.contains(displayedMonth) {
-            Label("Checked day by day against the \(coverage.publisher) \(coverage.title).", systemImage: "checkmark.seal")
+            Label("Checked day by day against the \(coverage.publisher)’s calendar.", systemImage: "checkmark.seal")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else {
-            Label("Worked out from the Church’s rules. The \(coverage.publisher) has published through \(String(coverage.lastYear)) so far.", systemImage: "function")
+            // How far the published calendar reaches is in the info sheet.
+            Label("Worked out from the Church’s rules.", systemImage: "function")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -531,7 +540,7 @@ struct LiturgicalCalendarView: View {
                     RoundedRectangle(cornerRadius: ViaRadius.medium).strokeBorder(ViaColors.hairline, lineWidth: 1)
                 }
 
-                Text("Every movable date is computed from Easter, which falls on the first Sunday after the first full moon on or after the spring equinox, by the Church’s reckoning.")
+                Text("Movable dates are reckoned from Easter.")
                     .viaSupporting()
             }
         }
@@ -642,16 +651,28 @@ struct LiturgicalCalendarView: View {
         }
     }
 
-    private var optionsBlock: some View {
-        StudyBlock(eyebrow: "Your bishops’ conference", title: "About this calendar", tint: ViaColors.brass) {
-            let national = environment.nationalCalendar
-            let options = environment.calendarOptions
-            Text("The calendar of \(national.name).").font(.headline)
-            Text(Self.sundayLine(options))
-                .viaSupporting()
-            Text("\(CalendarSettingsView.sourceLine(for: national)) Change this in More › Settings › Liturgical calendar.")
-                .viaDisclosure()
+    /// This calendar, where its days come from, and how its dates are
+    /// worked out — in the toolbar's info sheet rather than at the foot of
+    /// the page.
+    @ViewBuilder
+    private var calendarInfo: some View {
+        let national = environment.nationalCalendar
+        let coverage = PublishedCalendars.usccb
+        ViaInfoSection("Your bishops’ conference", symbol: "globe") {
+            Text("Calendar: \(national.name)")
+            Text(Self.sundayLine(environment.calendarOptions))
+            Text(CalendarSettingsView.sourceLine(for: national))
+            Text("Change it in More › Settings › Liturgical calendar.")
         }
+        if national.id == NationalCalendar.unitedStates.id {
+            ViaInfoSection("Checked against the bishops", symbol: "checkmark.seal",
+                "Days through the end of \(String(coverage.lastYear)) are checked one by one against the \(coverage.publisher)’s \(coverage.title).",
+                "Later years are worked out from the Church’s rules until the \(coverage.publisher) publishes them.")
+        }
+        ViaInfoSection("Movable dates", symbol: "moon.stars",
+            "Every movable date is computed from Easter. By the Church’s reckoning, Easter falls on the first Sunday after the first full moon on or after the spring equinox.")
+        CalendarSourcesInfo()
+        ViaInfoWhy(.teachingIsReviewed, "Via says where each day comes from and what has been checked, so a computed date is never passed off as the bishops’ own.")
     }
 }
 

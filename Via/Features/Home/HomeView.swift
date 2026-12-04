@@ -126,9 +126,11 @@ struct HomeView: View {
 
     private func invitationCard(_ invitation: DailyInvitation) -> some View {
         VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+            // The eyebrow's weight, in the card's own ink: the shared muted
+            // gray is for pages and fell to low contrast on the deep block.
             Text("Today's invitation")
-                .viaEyebrow()
-                .foregroundStyle(ViaColors.onEmphasisSurface.opacity(0.75))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(ViaColors.onEmphasisSurface.opacity(0.85))
             Text(invitation.headline)
                 .font(.system(.title, design: .serif))
                 .fixedSize(horizontal: false, vertical: true)

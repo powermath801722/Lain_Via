@@ -96,7 +96,11 @@ struct ViaTabBar: View {
                     .font(.system(size: 18, weight: .medium))
                     .frame(height: 22)
                     // Decorative: Practice's checkmark would otherwise read
-                    // to VoiceOver as a selection mark on every tab.
+                    // as a selection mark on every tab. Named for its tab and
+                    // stripped of the symbol's own Selected trait, so not even
+                    // the automation layer beneath the tab calls it "Selected".
+                    .accessibilityLabel(tab.title)
+                    .accessibilityRemoveTraits(.isSelected)
                     .accessibilityHidden(true)
                 Text(tab.title)
                     .font(.caption2.weight(isSelected ? .semibold : .medium))
@@ -117,13 +121,17 @@ struct ViaTabBar: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityShowsLargeContentViewer {
-            Label(tab.title, systemImage: tab.symbol)
-        }
+        // The default large content view, from the tab's own label. A custom
+        // `Label` with the tab's symbol was itself exposed to VoiceOver, each
+        // symbol under its own name — Practice's checkmark as "Selected",
+        // Give's heart as "Love" — inside every tab.
+        .accessibilityShowsLargeContentViewer()
+        // One element per tab, read as its name alone, Selected only when it is.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tab.title)
         .accessibilityIdentifier("tab.\(tab.rawValue)")
         .accessibilityRemoveTraits(isSelected ? [] : .isSelected)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: - Minimized

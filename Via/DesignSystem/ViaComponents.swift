@@ -83,7 +83,7 @@ struct VerificationBadge: View {
     private var tint: Color {
         switch level {
         case .unverified: ViaColors.warning
-        case .platformReviewed: ViaColors.mutedInk
+        case .platformReviewed: ViaColors.mutedText
         case .parishConfirmed, .dioceseConfirmed: ViaColors.success
         }
     }
@@ -285,6 +285,12 @@ struct ViaScreenBackground: View {
     /// The color of what the page is about — a theme of Learn, a chosen
     /// day's vestments — washed over the season's own background.
     var accent: Color? = nil
+    /// False behind text that scrolls over the page's lower half, such as an
+    /// info sheet, where the seasonal drawing would sit under the words.
+    var drawsArtwork = true
+    /// How much of the drawing shows, from 1 at the top of a page to 0 once
+    /// the reader has scrolled into the text (`viaScreenBackground()` sets it).
+    var artworkVisibility: Double = 1
 
     @Environment(\.liturgicalDay) private var today
     @Environment(\.liturgicalOccasionOverride) private var previewedOccasion
@@ -328,10 +334,14 @@ struct ViaScreenBackground: View {
             if let celebration {
                 FeastHalo(color: celebration.color)
             }
-            if showsArtwork, let occasion {
+            if drawsArtwork, showsArtwork, let occasion, artworkVisibility > 0 {
                 SeasonalArtwork(occasion: occasion, adventWeek: adventWeek)
                     .frame(maxWidth: .infinity, alignment: .topTrailing)
                     .padding(.top, 40)
+                    // Half its old strength even at the top, where a page's
+                    // title sits over it, and gone as the page scrolls, so the
+                    // words passing over it never compete with the drawing.
+                    .opacity(0.5 * artworkVisibility)
             }
         }
         .ignoresSafeArea()
@@ -380,20 +390,59 @@ extension View {
     }
 
     /// Puts `ViaScreenBackground` behind a whole screen. Apply it to the scroll
-    /// view, not to its content.
+    /// view, not to its content: it also lets the navigation bar slide away
+    /// as the reader scrolls down and return as they scroll up.
     ///
     /// - Parameter celebration: A celebration the screen is about, honored with
     ///   the feast halo instead of today's.
     func viaScreenBackground(honoring celebration: Celebration? = nil, accent: Color? = nil) -> some View {
-        background { ViaScreenBackground(honoring: celebration, accent: accent) }
+        modifier(ViaScrollingScreen(honoring: celebration, accent: accent))
     }
 
     /// The seasonal background behind a `List` or `Form`, in place of the
-    /// system's grouped gray.
-    ///
+    /// system's grouped gray, with the navigation bar that slides away on
+    /// scrolling down. Apply it before `searchable`, so the bar stays while
+    /// the reader is searching.
     func viaListBackground() -> some View {
         scrollContentBackground(.hidden)
-            .background { ViaScreenBackground() }
+            .modifier(ViaScrollingScreen(honoring: nil, accent: nil))
+    }
+}
+
+/// A scrolling page on the season's background: the navigation bar slides
+/// away on scrolling down, and the seasonal drawing shows at the top of the
+/// page and fades out of the way as the text scrolls over it.
+private struct ViaScrollingScreen: ViewModifier {
+    let honoring: Celebration?
+    let accent: Color?
+
+    /// The distance over which the drawing fades out.
+    private static let artworkFadeDistance: CGFloat = 140
+
+    @State private var artworkVisibility: Double = 1
+
+    func body(content: Content) -> some View {
+        content
+            .viaHidesNavigationBarOnScroll()
+            // Clamped to the fade's own range, so once the drawing is gone
+            // further scrolling changes nothing and redraws nothing.
+            .onScrollGeometryChange(for: Double.self) { geometry in
+                let offset = geometry.contentOffset.y + geometry.contentInsets.top
+                let faded = min(max(offset, 0), Self.artworkFadeDistance) / Self.artworkFadeDistance
+                return (1 - faded).rounded(toPlaces: 2)
+            } action: { _, visibility in
+                artworkVisibility = visibility
+            }
+            .background {
+                ViaScreenBackground(honoring: honoring, accent: accent, artworkVisibility: artworkVisibility)
+            }
+    }
+}
+
+private extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let scale = pow(10, Double(places))
+        return (self * scale).rounded() / scale
     }
 }
 
@@ -434,11 +483,13 @@ struct SettingsIcon: View {
     }
 }
 
-/// A settings row's label: the icon tile, then the title.
+/// A settings row's label: the icon tile, then the title, and an optional
+/// line beneath it that starts exactly where the title does.
 struct SettingsRowLabel: View {
     let title: LocalizedStringResource
     let symbol: String
     var tint: Color = ViaColors.accent
+    var subtitle: LocalizedStringResource? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -448,15 +499,30 @@ struct SettingsRowLabel: View {
             // row's whole width instead of breaking mid-word beside it.
             VStack(alignment: .leading, spacing: ViaSpacing.small) {
                 SettingsIcon(symbol: symbol, tint: tint)
-                Text(title)
-                    .fixedSize(horizontal: false, vertical: true)
+                titles
             }
         } else {
             Label {
-                Text(title)
+                titles
             } icon: {
                 SettingsIcon(symbol: symbol, tint: tint)
             }
         }
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // One leading edge for both lines, whatever their lengths.
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -40,46 +40,183 @@ illustrative, and no real money moves.
 
 **Learn**
 - Prayer, Scripture, Virtue, Sacramental life, Charity, and Mission
-- The Cloud of Witnesses: saint pages and an A to Z index of saints
+- The Cloud of Witnesses: saint pages, Saints of the nations, and an A to Z index of saints
 - Liturgical colors, the Doctors of the Church, councils and other primary sources
 - Courses, retreats, and reading plans
 
 **More**
 - Liturgical calendar: every day of the year in its color, with the celebration and its saint
-- National calendars for many bishops' conferences, and "remember someone's feast day"
+- National calendars for many bishops' conferences, Around the world (what other countries keep each day), a traveling calendar, and "remember someone's feast day"
 - Quiet Mode (hides appeals and offers) and Mass Mode (keeps the screen still during Mass)
-- Settings: language; display, text, and haptics (light/dark, text size, bold text, ink); practice reminders; calendar options; privacy export and delete; prototype testing tools; theological review tools
+- Settings: language; display, text, and haptics (light/dark, text size, bold text, letter color, accent, haptics, motion); practice reminders; calendar options; privacy export and delete; prototype testing tools; theological review tools
 
 **Beyond the app**
 - Widgets (Today, Practices), a Rosary Live Activity, an Apple Watch Rosary companion, and App Shortcuts (for example, Today in the Church and Confession times)
 - A seasonal Home Screen icon that follows the liturgical color
 
-## Screenshots
-
-| Home | Practice: the Rosary | Liturgical calendar |
-| --- | --- | --- |
-| <img src="docs/screenshots/01-home.png" width="240" alt="Home tab"> | <img src="docs/screenshots/02-practice-rosary.png" width="240" alt="The Rosary"> | <img src="docs/screenshots/03-calendar.png" width="240" alt="Liturgical calendar"> |
-| Today's liturgical day, the daily invitation, and the saint of the day. | The Rosary, opened from Practice, with today's mysteries. | December in Advent violet, with today's saint below. |
-
-| Saint page | Learn | Parish |
-| --- | --- | --- |
-| <img src="docs/screenshots/04-saint.png" width="240" alt="Saint Francis Xavier"> | <img src="docs/screenshots/05-learn.png" width="240" alt="Learn tab"> | <img src="docs/screenshots/06-parish.png" width="240" alt="Parish tab"> |
-| Saint Francis Xavier in the Cloud of Witnesses: witness, virtue, practice, reflect. | Explore prayer, Scripture, virtue, the sacraments, charity, and mission. | Your parish, with a home parish and optional visits. |
-
-| Display, text, and haptics | Onboarding | Give |
-| --- | --- | --- |
-| <img src="docs/screenshots/07-display-settings.png" width="240" alt="Display settings"> | <img src="docs/screenshots/08-onboarding.png" width="240" alt="Onboarding welcome"> | <img src="docs/screenshots/09-give.png" width="240" alt="Give tab"> |
-| Appearance (automatic, light, dark), text size, and bold text. | The welcome screen on first launch. | Funding requests with filters; gifts stay private. |
-
 ## Demo
 
-A 76-second walkthrough: onboarding, Home, Practice and the Rosary, Parish, Give,
-Learn, the liturgical calendar and a saint page, and the Display settings switched
-to Dark and back.
+A captioned tour of the current design in eleven short chapters (a little over ten minutes in all), recorded in the iOS Simulator on December 4, 2026, in Advent. Each caption says what the screen is, how to reach it, and why it works the way it does. Every chapter plays on GitHub. The captions are burned in by `Tools/demo/caption.swift` from the caption files in `Tools/demo/`.
 
-- [Watch the demo (docs/demo/Via-demo.mp4)](docs/demo/Via-demo.mp4)
-- On GitHub: <https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/Via-demo.mp4>
+| Chapter | What it shows | Length | Watch |
+| --- | --- | --- | --- |
+| 01. Welcome and onboarding | The welcome, your country and its calendar, your home parish, and an optional account. | 34 s | [docs/demo/01-welcome-and-onboarding.mp4](docs/demo/01-welcome-and-onboarding.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/01-welcome-and-onboarding.mp4) |
+| 02. Home | Today in the Church, today's invitation, a witness for today, and the top bar hiding as you read. | 46 s | [docs/demo/02-home.mp4](docs/demo/02-home.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/02-home.mp4) |
+| 03. Practice and prayer | Your rule of life, an ⓘ sheet, the Rosary bead by bead, and prayer reminders. | 57 s | [docs/demo/03-practice-and-prayer.mp4](docs/demo/03-practice-and-prayer.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/03-practice-and-prayer.mp4) |
+| 04. Parish | Your parish, Mass and confession times, a volunteer role, and finding a parish anywhere in the world. | 51 s | [docs/demo/04-parish.mp4](docs/demo/04-parish.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/04-parish.mp4) |
+| 05. Give | Funding requests and filters, a request's details and fee split, and How giving works. | 56 s | [docs/demo/05-give.mp4](docs/demo/05-give.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/05-give.mp4) |
+| 06. Learn | The six themes, courses and retreats, reading plans, the Doctors, and the Church's own texts. | 64 s | [docs/demo/06-learn.mp4](docs/demo/06-learn.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/06-learn.mp4) |
+| 07. Saints | The Cloud of Witnesses, a saint page, Catholic Online, All saints A to Z, and Saints of the nations. | 90 s | [docs/demo/07-saints.mp4](docs/demo/07-saints.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/07-saints.mp4) |
+| 08. Calendar | The month in color, a day, Around the world, a remembered feast day, and the traveling calendar. | 82 s | [docs/demo/08-calendar.mp4](docs/demo/08-calendar.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/08-calendar.mp4) |
+| 09. Mass Mode and Quiet Mode | Mass Mode on the season's background, the Anima Christi, and Quiet Mode hiding appeals. | 59 s | [docs/demo/09-mass-and-quiet-mode.mp4](docs/demo/09-mass-and-quiet-mode.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/09-mass-and-quiet-mode.mp4) |
+| 10. Settings and personalization | Display, text, and haptics: Dark Mode, Warm ink, accent, and haptics; then your country. | 52 s | [docs/demo/10-settings-and-personalization.mp4](docs/demo/10-settings-and-personalization.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/10-settings-and-personalization.mp4) |
+| 11. Navigation | The top bar that hides on scroll down and returns on scroll up, and the way back to Home. | 40 s | [docs/demo/11-navigation.mp4](docs/demo/11-navigation.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/11-navigation.mp4) |
 
+## Walkthrough
+
+How to reach each part of Via, what it is, and why it works the way it does. The
+reasons come from the [Catholic Product Charter](CatholicProductCharter.md).
+
+**Getting around.** Six tabs sit at the bottom: Home, Practice, Parish, Give, Learn,
+and More. The top bar works like Safari's: it slides away as you scroll down a page
+and comes back, with its back button, the moment you scroll up. Every tab but Home
+has a Home button on its first screen, and tapping the tab you are on returns to its
+first screen. *Why:* reading gets the whole screen, and there is always a way back.
+
+**Information sheets (ⓘ).** Many pages have an ⓘ button in the top bar instead of
+long explanations. It opens a short sheet that ends with *Why Via does this* and the
+Charter principle behind it. *Why:* pages stay short, and the reasons are there for
+anyone who asks.
+
+**Onboarding.** On first launch: the welcome, then *Where do you live?* (your
+bishops' conference and whether Epiphany, Ascension, and Corpus Christi move to
+Sunday), then your home parish, then an optional account. *Why:* prayer, the
+sacraments, and your parish never require an account.
+
+**Home** (the Home tab). Today in the Church (the day, the season, and the color the
+priest wears), today's invitation, which opens Lectio Divina with the passage, a
+witness for today, a prayer for this hour, today's Mass readings from the USCCB,
+your practices, your parish, and one need near you. *Why:* one calm page that starts
+with the day the Church is keeping, not with the app.
+
+**Practice** (the Practice tab). Your rule of life: tap a practice to record it, tap
+again to undo. Below are the Rosary (today's mysteries, prayed bead by bead), the
+Daily Examen, Lectio Divina, the Sacred Heart novena, all prayers, prayer reminders
+(*Practice › Prayer reminders*), your journal, and prayer intentions. *Why:* grace is
+not a score; a missed day costs nothing, and prayer is always free.
+
+**Parish** (the Parish tab). Your home parish, Mass and confession times marked with
+who confirmed them, events, volunteer roles, and ministries. *Parish › Find a parish
+anywhere* searches Apple Maps by city, state, country, or continent; open a church to
+make it your home parish or visit it for 7 days. *Why:* a visit ends on its own and is
+never a claim of membership; the parish isn't notified. Parish data is sample data.
+
+**Give** (the Give tab). Parish and mission funding requests with filters. A request
+shows what the money is for, who is responsible, who verified it, and the fee split
+before you decide. The ⓘ button explains *How giving works*. *Why:* charity is not a
+competition, so there are no donor lists, rankings, or rewards. No money moves in this
+prototype.
+
+**Learn** (the Learn tab). Six themes (Prayer, Scripture, Virtue, Sacramental life,
+Charity, Mission); *Saints and the Church* (every saint, the liturgical colors, the
+Church's own texts, and faith age by age); and *Go deeper*: Courses and retreats,
+Reading plans, and the Doctors of the Church. *Why:* start anywhere; nothing is locked,
+and sources are cited throughout.
+
+**Saints** (*Learn › Explore every saint*). The Cloud of Witnesses: today's feast,
+coming feasts, and written lives. A saint page moves through witness, virtue,
+practice, and reflect, and links to Catholic Online where its feast day matches Via's.
+At the end of the list are *Saints of the nations* and *All saints, A to Z* (2,285
+saints, each page showing only what its sources say). *Why:* teaching is reviewed, so
+legend is never presented as fact.
+
+**Calendar** (*More › Calendar*). Every day of the year in its liturgical color. Tap a
+day for its celebrations, *Around the world* (what other countries keep that day), and
+remembered feast days. Open a celebration and tap *Remember someone's feast day* to
+add a friend's feast, with an optional yearly reminder. *Why:* the liturgical year sets
+the rhythm of the whole app.
+
+**Traveling calendar** (*More › Settings › Liturgical calendar › Visiting*). Follow
+another country's calendar until a date you choose; the Calendar shows a banner and a
+button back home. *Why:* Via follows the calendar where you will go to Mass.
+
+**Mass Mode and Quiet Mode** (*More › Mass Mode*, *More › Quiet Mode*). Mass Mode is a
+still, dark page on the season's background with a prayer after Communion and an
+optional private reflection afterward. Quiet Mode hides appeals and offers throughout
+Via until you turn it off. *Why:* sacraments are protected; at Mass the app should
+disappear, and neither mode turns on by itself or by location.
+
+**Settings** (*More › Settings*). *Display, text, and haptics* sets appearance (Automatic,
+Light, Dark), text size and bold text, letter color (Standard, Warm ink, Higher
+contrast), accent, haptics, and motion. *Liturgical calendar* sets your country,
+Sunday transfers, and traveling. Other panes: Language, Practice and reflection,
+Privacy and your data, About Via, and, for testers and reviewers, Test with users and
+Review the teaching. *Why:* personal spiritual information is sensitive, so your data
+stays on the device and can be exported or deleted.
+
+## Screenshots
+
+Light mode and the default text size, except where a screenshot is about a setting. Taken on an iPhone 18 Pro simulator in Advent.
+
+| Welcome | Onboarding: your country | Onboarding: your parish |
+| --- | --- | --- |
+| <img src="docs/screenshots/01-onboarding-welcome.png" width="240" alt="Welcome"> | <img src="docs/screenshots/02-onboarding-calendar.png" width="240" alt="Onboarding: your country"> | <img src="docs/screenshots/03-onboarding-parish.png" width="240" alt="Onboarding: your parish"> |
+| The first screen: prayer is always free, and Skip is always there. | Where do you live? Your country sets its saints and Sunday transfers. | Find your parish anywhere, or choose a sample parish. |
+
+| Onboarding: an optional account | Home | The top bar, hidden |
+| --- | --- | --- |
+| <img src="docs/screenshots/04-onboarding-account.png" width="240" alt="Onboarding: an optional account"> | <img src="docs/screenshots/05-home.png" width="240" alt="Home"> | <img src="docs/screenshots/06-home-top-bar-hidden.png" width="240" alt="The top bar, hidden"> |
+| Sign up with Apple or email, or continue without an account. | Today in the Church, in Advent violet, and today's invitation. | Scrolling down slides the top bar away; scrolling up brings it back. |
+
+| Guided prayer | Practice | An ⓘ sheet |
+| --- | --- | --- |
+| <img src="docs/screenshots/07-guided-prayer-lectio.png" width="240" alt="Guided prayer"> | <img src="docs/screenshots/08-practice.png" width="240" alt="Practice"> | <img src="docs/screenshots/09-info-sheet-practice.png" width="240" alt="An ⓘ sheet"> |
+| Lectio Divina, step by step, opened from today's invitation. | Your rule of life for today. A missed day costs you nothing. | A short explanation in place of long text, with Why Via does this. |
+
+| The Rosary | Praying the Rosary | Prayer reminders |
+| --- | --- | --- |
+| <img src="docs/screenshots/10-rosary.png" width="240" alt="The Rosary"> | <img src="docs/screenshots/11-rosary-beads.png" width="240" alt="Praying the Rosary"> | <img src="docs/screenshots/12-prayer-reminders.png" width="240" alt="Prayer reminders"> |
+| Today's mysteries, with Scripture and the fruit of each. | Bead by bead, every prayer written out. | Any prayer, at a time you choose, on the days you choose. |
+
+| Parish | Find a parish anywhere | Volunteer |
+| --- | --- | --- |
+| <img src="docs/screenshots/13-parish.png" width="240" alt="Parish"> | <img src="docs/screenshots/14-parish-finder-map.png" width="240" alt="Find a parish anywhere"> | <img src="docs/screenshots/15-parish-volunteer.png" width="240" alt="Volunteer"> |
+| Your home parish, drawn for the season. | Catholic churches in Manila, from Apple Maps. | A volunteer role, with who confirmed it. |
+
+| Give | A request's details | Learn |
+| --- | --- | --- |
+| <img src="docs/screenshots/16-give.png" width="240" alt="Give"> | <img src="docs/screenshots/17-give-details.png" width="240" alt="A request's details"> | <img src="docs/screenshots/18-learn.png" width="240" alt="Learn"> |
+| Funding requests with filters. Gifts stay private. | The fee split, shown before you decide. No money moves. | Six themes. Start anywhere; nothing is locked. |
+
+| Courses and retreats | Reading plans | Doctors of the Church |
+| --- | --- | --- |
+| <img src="docs/screenshots/19-courses.png" width="240" alt="Courses and retreats"> | <img src="docs/screenshots/20-reading-plans.png" width="240" alt="Reading plans"> | <img src="docs/screenshots/21-doctors.png" width="240" alt="Doctors of the Church"> |
+| Sunday preparation, free, and the courses. | A day at a time; miss a day and the plan waits. | All 38, each with a major work. |
+
+| Cloud of Witnesses | All saints, A to Z | Saints of the nations |
+| --- | --- | --- |
+| <img src="docs/screenshots/22-cloud-of-witnesses.png" width="240" alt="Cloud of Witnesses"> | <img src="docs/screenshots/23-saints-a-to-z.png" width="240" alt="All saints, A to Z"> | <img src="docs/screenshots/24-national-witness.png" width="240" alt="Saints of the nations"> |
+| Today's feast and the feasts coming up. | 2,285 saints, with a letter index and sources. | A witness kept in Canada's calendar, with Catholic Online. |
+
+| More | Liturgical calendar | Around the world |
+| --- | --- | --- |
+| <img src="docs/screenshots/25-more.png" width="240" alt="More"> | <img src="docs/screenshots/26-calendar.png" width="240" alt="Liturgical calendar"> | <img src="docs/screenshots/27-around-the-world.png" width="240" alt="Around the world"> |
+| Account, quick settings, Calendar, Quiet Mode and Mass Mode, Settings. | December in its colors, with today's day below. | What other countries keep on this day. |
+
+| A remembered feast day | Traveling calendar | Mass Mode |
+| --- | --- | --- |
+| <img src="docs/screenshots/28-remembered-feast.png" width="240" alt="A remembered feast day"> | <img src="docs/screenshots/29-calendar-traveling.png" width="240" alt="Traveling calendar"> | <img src="docs/screenshots/30-mass-mode.png" width="240" alt="Mass Mode"> |
+| Lupe's feast day on December 12. | Visiting Mexico, with a button back home. | A still, dark page on the season's background. |
+
+| Settings | Display settings in Dark Mode | Warm ink |
+| --- | --- | --- |
+| <img src="docs/screenshots/31-settings.png" width="240" alt="Settings"> | <img src="docs/screenshots/32-display-dark.png" width="240" alt="Display settings in Dark Mode"> | <img src="docs/screenshots/33-display-warm-ink.png" width="240" alt="Warm ink"> |
+| Every setting, grouped. | Appearance, text, letter color, and more. | A softer letter color for long prayers. |
+
+| Your country |   |   |
+| --- | --- | --- |
+| <img src="docs/screenshots/34-country-picker.png" width="240" alt="Your country"> |   |   |
+| Nearby countries first, then every country. |   |   |
 ## Setup
 
 ### Requirements
@@ -135,8 +272,8 @@ Set these in the scheme (Run › Arguments) if needed:
 | `ViaWatch Watch App/` | Apple Watch companion |
 | `Lain_Via_Catholic_App_Design_2026Tests/` | Unit tests (ViaTests target) |
 | `Lain_Via_Catholic_App_Design_2026UITests/` | UI tests (ViaUITests target) |
-| `Tools/` | Python and Swift scripts that generate or check data |
-| `docs/` | Screenshots and the demo video |
+| `Tools/` | Python and Swift scripts that generate or check data; `Tools/demo/` captions the demo |
+| `docs/` | Screenshots and the demo chapters |
 
 ## Sources and data honesty
 

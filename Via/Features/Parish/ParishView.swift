@@ -55,8 +55,16 @@ struct ParishView: View {
         }
         .viaScreenBackground()
         .navigationTitle("Parish")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About the parish page", title: "About the parish page") {
+                    ParishInfo()
+                }
+            }
+        }
         .sheet(isPresented: $isChoosingContext) {
             ParishContextSheet(environment: environment)
+                .viaDisplayPreferences()
         }
     }
 
@@ -266,7 +274,7 @@ struct ParishView: View {
         VStack(alignment: .leading, spacing: 2) {
             Image(systemName: symbol).font(.caption).foregroundStyle(ViaColors.accent)
             Text(value).font(.system(.title2, design: .serif).weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            Text(label).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(ViaSpacing.medium)
@@ -406,6 +414,7 @@ struct ParishView: View {
             }
             .sheet(isPresented: $isPostingTimes, onDismiss: { staffPostsRevision += 1 }) {
                 PostParishTimesSheet(parishID: parishID, parishName: activeParish?.name ?? "")
+                    .viaDisplayPreferences()
             }
         }
     }
@@ -458,7 +467,7 @@ struct PostParishTimesSheet: View {
                 } header: {
                     Text(parishName.isEmpty ? "Your parish" : parishName)
                 } footer: {
-                    Text("Posts are marked Unverified until Via for Parishes can confirm who posted them. For now they stay on this device.")
+                    Text("Shown as Unverified, and kept on this device for now.")
                 }
             }
             .navigationTitle("Post times")
@@ -478,5 +487,26 @@ struct PostParishTimesSheet: View {
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+/// How the parish page works: what is sample data, where times come from,
+/// visits, and what stays private.
+struct ParishInfo: View {
+    var body: some View {
+        ViaInfoSection("Sample parishes", symbol: "testtube.2",
+            "Saint Brigid, Holy Redeemer, and Saint Monica — with their events, volunteer needs, and ministries — are samples for trying Via out.",
+            "Parishes you find with search are real listings from Apple Maps.")
+        ViaInfoSection("Mass and confession times", symbol: "clock",
+            "Times change, so confirm them with the parish before you travel.",
+            "Parish staff can post times. Posts are marked Unverified until Via for Parishes can confirm who posted them, and for now they stay on this device.")
+        ViaInfoSection("Bulletins and announcements", symbol: "newspaper",
+            .verbatim(ParishDirectoryLinks.announcementsNote))
+        ViaInfoSection("Visiting another parish", symbol: "suitcase.rolling",
+            "Visit a parish for a few days without changing your home parish. Via shows your home parish again when the visit ends.")
+        ViaInfoSection("Private", symbol: "lock",
+            "Choosing a parish changes only what Via shows you. It isn’t a record of parish membership, and Via doesn’t tell a parish that you chose it.",
+            "Your month, drawn from your own practices, is only visible to you.")
+        ViaInfoWhy(.innerLifeIsYours, "Belonging to a parish is lived there, not tracked here. Via shows the parish’s life; it keeps yours to itself.")
     }
 }

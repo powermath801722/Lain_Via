@@ -165,7 +165,7 @@ struct FormationPage<Content: View>: View {
 
 // MARK: - Hero
 
-/// The colored banner at the top of each theme: one compact band — symbol,
+/// The colored banner at the top of each theme: one slim band — symbol,
 /// title, and a line of tagline — so the page's content starts in the first
 /// screenful instead of below a tall card.
 struct FormationHero: View {
@@ -175,20 +175,20 @@ struct FormationHero: View {
     var eyebrow: String?
 
     var body: some View {
-        HStack(alignment: .center, spacing: ViaSpacing.standard) {
+        HStack(alignment: .center, spacing: ViaSpacing.medium) {
             Image(systemName: theme.symbol)
-                .font(.title2)
+                .font(.title3)
                 .foregroundStyle(.white)
-                .frame(width: 48, height: 48)
+                .frame(width: 38, height: 38)
                 .background(.white.opacity(0.16), in: Circle())
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title ?? theme.title)
-                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .font(.system(.title3, design: .serif).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(tagline ?? theme.subtitle)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .opacity(0.9)
                     // Wraps in full: a tagline cut short at large sizes
                     // loses the very words that explain the theme.
@@ -197,17 +197,19 @@ struct FormationHero: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(ViaSpacing.standard)
+        .padding(.horizontal, ViaSpacing.standard)
+        .padding(.vertical, ViaSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(colors: theme.heroColors, startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: ViaRadius.large, style: .continuous)
+            in: RoundedRectangle(cornerRadius: ViaRadius.medium, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A compact hero for detail pages beneath a theme.
+/// A compact header for detail pages beneath a theme: a small arched mark
+/// beside the title, about the height of two lines of text.
 struct FormationDetailHeader: View {
     let theme: FormationTheme
     let eyebrow: String
@@ -216,7 +218,7 @@ struct FormationDetailHeader: View {
     var symbol: String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: ViaSpacing.standard) {
+        HStack(alignment: .center, spacing: ViaSpacing.medium) {
             ZStack {
                 ArchedOpening()
                     .fill(
@@ -227,22 +229,23 @@ struct FormationDetailHeader: View {
                         )
                     )
                 Image(systemName: symbol ?? theme.symbol)
-                    .font(.title2)
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.white)
-                    .offset(y: 6)
+                    .offset(y: 4)
             }
-            .frame(width: 40, height: 54)
+            .frame(width: 30, height: 40)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .font(.system(.title3, design: .serif).weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        // Never cut short: at large sizes the line wraps.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -253,14 +256,61 @@ struct FormationDetailHeader: View {
 // MARK: - Review status
 
 /// The status line shown on every study screen (Charter, Principle 4): one
-/// quiet line, still honest about the review, never a warning box.
+/// quiet line, still honest about the review, never a warning box. How the
+/// guides are made, and where to read the Church's own words, are one tap
+/// away.
 struct StudyStatusNote: View {
     var body: some View {
-        Label(StudyNotes.disclosure, systemImage: "info.circle")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("\(StudyNotes.statusTitle). \(StudyNotes.disclosure)")
+        ViaInfoLine(
+            "\(StudyNotes.statusTitle) · not yet reviewed",
+            label: "About this study guide",
+            title: "About study guides",
+            summary: .verbatim(StudyNotes.disclosure),
+            identifier: "study.status"
+        ) {
+            ViaInfoSection("Not yet reviewed", symbol: "checkmark.seal",
+                "Via writes its study guides from the sources cited on each page.",
+                "No qualified reviewer has approved them yet, so Via never presents them as the Church’s teaching.")
+            ViaInfoSection("The Church’s own words", symbol: "books.vertical",
+                "Open a page’s sources — the Catechism, Scripture, and the Church’s documents — to read the text itself.")
+            ViaInfoWhy(.teachingIsReviewed, "Every study note carries its sources and its review status, so nothing unreviewed passes for the Church’s teaching.")
+        }
+    }
+}
+
+/// The one line under any list of Catholic organizations, with the rest of
+/// what Via does and doesn't stand behind in its info sheet.
+struct OrganizationDisclosureLine: View {
+    var body: some View {
+        ViaInfoLine(
+            "Listed so you can find them. Not partners of Via.",
+            label: "About these organizations",
+            title: "About these organizations"
+        ) {
+            ViaInfoSection("What a listing means", symbol: "building.2",
+                "Via lists these organizations so you can find them.",
+                "Via has no partnership with them, receives nothing from them, and has not verified their programs.")
+            ViaInfoSection("Before you give or volunteer", symbol: "safari",
+                "Read each organization’s own site first.")
+            ViaInfoWhy(.charityIsNotACompetition, "Via points you to the work itself and takes nothing for it, so a listing is never an advertisement.")
+        }
+    }
+}
+
+/// The one line under the prayers Via reproduces, saying why the Creed, the
+/// Hours, and the Mass are linked instead.
+struct LiturgicalTextsLine: View {
+    var body: some View {
+        ViaInfoLine(
+            "The Creed, the Hours, and the Mass are linked, not copied.",
+            label: "About liturgical texts",
+            title: "About liturgical texts"
+        ) {
+            ViaInfoSection("Approved translations", symbol: "text.book.closed",
+                "The Nicene Creed, the Liturgy of the Hours, and the texts of the Mass are published by the bishops’ conferences in approved translations.")
+            ViaInfoSection("Why Via links to them", symbol: "link",
+                "Via opens the official texts instead of reproducing them, so what you pray is always the approved version.")
+        }
     }
 }
 
@@ -530,6 +580,8 @@ struct NumberedSteps: View {
                             .font(.subheadline.weight(.bold))
                             .monospacedDigit()
                             .foregroundStyle(.white)
+                            // Capped, so the number always fits its circle.
+                            .dynamicTypeSize(...DynamicTypeSize.xLarge)
                             .frame(width: 30, height: 30)
                             .background(tint, in: Circle())
                         if offset < steps.count - 1 {

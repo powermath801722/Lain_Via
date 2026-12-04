@@ -51,7 +51,8 @@ struct CloudOfWitnessesView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
             Text("Hebrews 12:1").viaEyebrow()
             Text("A great cloud of witnesses")
-                .viaDisplay()
+                .font(.system(.title2, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
             Text(SaintLibrary.introduction).viaSupporting()
         }
 
@@ -111,8 +112,15 @@ struct CloudOfWitnessesView: View {
         }
         .buttonStyle(.plain)
 
-        Text("Stories are study notes awaiting review. Where a detail rests on legend rather than history, the story says so.")
-            .viaDisclosure()
+        ViaInfoLine("Stories are study notes awaiting review.", label: "About the saints’ stories", title: "About the saints’ stories") {
+            ViaInfoSection("Awaiting review", symbol: "checkmark.seal",
+                "Each saint’s story is a study note drafted from the sources cited, not yet reviewed.")
+            ViaInfoSection("History and legend", symbol: "scroll",
+                "Where a detail rests on legend rather than history, the story says so.")
+            ViaInfoSection("Feast days", symbol: "calendar",
+                "Feasts follow your bishops’ conference. Saints listed only in the A to Z index aren’t part of the Mass calendar.")
+            ViaInfoWhy(.teachingIsReviewed, "A life of a saint is told carefully, with its sources, so legend is never mistaken for fact.")
+        }
         CitationLabel(text: SaintLibrary.citation)
     }
 
@@ -360,7 +368,9 @@ struct SaintDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text("— \(quote.source)")
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(ViaColors.mutedInk)
+                        // The reader's ink, in light and dark, like every
+                        // other citation.
+                        .foregroundStyle(ViaColors.mutedText)
                 }
                 .padding(ViaSpacing.large)
                 .frame(maxWidth: .infinity, alignment: .leading)

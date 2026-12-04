@@ -37,9 +37,11 @@ struct SettingsView: View {
                 }
             }
         }
-        // At the top, so the floating tab bar never covers the field.
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search settings")
         .viaListBackground()
+        // At the top, so the floating tab bar never covers the field; it
+        // scrolls away with the bar, since the panes, not the search, are
+        // the page.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search settings")
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -110,7 +112,7 @@ struct PracticeSettingsView: View {
                 Text("Reflection")
             } footer: {
                 // A footer, not a row of its own, so it never looks tappable.
-                Text("One point for each practice, prayer, or study you finish. Never for the sacraments, Mass, or giving. Miss a day? Simply begin again.")
+                Text("A point for each practice, prayer, or study you finish.")
             }
 
             PrayerRemindersSection()
@@ -118,6 +120,13 @@ struct PracticeSettingsView: View {
         .viaListBackground()
         .navigationTitle("Practice and reflection")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About Virtue Points", title: "About Virtue Points") {
+                    VirtuePointsInfo()
+                }
+            }
+        }
     }
 
     private func binding(_ keyPath: WritableKeyPath<ReflectionPreferences, Bool>) -> Binding<Bool> {
@@ -154,7 +163,9 @@ struct QuietAndMassModeSections: View {
         } header: {
             Text("Quiet Mode & Mass Mode")
         } footer: {
-            Text("Quiet Mode hides appeals and offers. Mass Mode keeps the screen still during Mass.")
+            ViaInfoLine("Quiet Mode hides appeals. Mass Mode keeps Via still during Mass.", label: "About Quiet Mode and Mass Mode", title: "Quiet Mode & Mass Mode") {
+                MassModeInfo()
+            }
         }
     }
 }
@@ -213,7 +224,7 @@ struct CalendarVisitSection: View {
         } header: {
             Text("Traveling")
         } footer: {
-            Text("While you’re away, Via follows the calendar where you’ll go to Mass, and switches back to yours when the visit ends.")
+            Text("Via follows the calendar where you’ll go to Mass.")
         }
     }
 }
@@ -229,7 +240,7 @@ struct CalendarSettingsView: View {
         case NationalCalendar.general.id:
             String(localized: "The calendar of the whole Church.")
         default:
-            String(localized: "From GCatholic.org, awaiting a check against the bishops’ own calendar. Not sure? Ask your parish.")
+            String(localized: "From GCatholic.org, not yet checked against the bishops’ calendar.")
         }
     }
 
@@ -293,6 +304,34 @@ struct CalendarSettingsView: View {
         .viaListBackground()
         .navigationTitle("Liturgical calendar")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About the calendar", title: "About the calendar") {
+                    CalendarSourcesInfo()
+                }
+            }
+        }
+    }
+}
+
+/// Where each calendar's days come from, and how a visit abroad works —
+/// shared by Settings and the Calendar.
+struct CalendarSourcesInfo: View {
+    var body: some View {
+        ViaInfoSection("Where the days come from", symbol: "checkmark.seal") {
+            ViaInfoList(
+                "United States: checked day by day against the USCCB’s calendar.",
+                "Canada: checked against the Canadian Missal, from GCatholic.org.",
+                "The whole Church: the General Roman Calendar, without any country’s own days.",
+                "Other countries: from GCatholic.org, not yet checked against the bishops’ own calendar."
+            )
+            Text("Not sure about a day? Ask your parish.")
+        }
+        ViaInfoSection("Traveling", symbol: "airplane",
+            "While you’re away, Via follows the calendar of the country where you’ll go to Mass.",
+            "It switches back to yours when the visit ends.")
+        ViaInfoSection("Moving solemnities", symbol: "arrow.right.circle",
+            "In the United States, Epiphany, the Ascension, and Corpus Christi can be kept on the nearest Sunday, as most dioceses do.")
     }
 }
 
@@ -445,7 +484,7 @@ struct PrayerTimesView: View {
                 ContentUnavailableView {
                     Label("No reminders yet", systemImage: "list.bullet.circle")
                 } description: {
-                    Text("A quiet nudge to pray at the times that fit your day — before a shift, on the way home, or with a prayer of your own for someone you love.")
+                    Text("A quiet nudge to pray at times that fit your day.")
                 } actions: {
                     Button("New reminder") { isAdding = true }
                         .buttonStyle(.borderedProminent)
@@ -467,7 +506,7 @@ struct PrayerTimesView: View {
                     }
                     .accessibilityIdentifier("prayerTimes.add")
                 } footer: {
-                    Text("Reminders arrive quietly in Notification Center. Swipe one to delete it.")
+                    Text("Swipe a reminder to delete it.")
                 }
             }
 
@@ -480,8 +519,21 @@ struct PrayerTimesView: View {
         .viaListBackground()
         .navigationTitle("Prayer reminders")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About prayer reminders", title: "About prayer reminders") {
+                    ViaInfoSection("When to use them", symbol: "clock",
+                        "Before a shift, on the way home, or with a prayer of your own for someone you love.")
+                    ViaInfoSection("How they arrive", symbol: "bell.badge",
+                        "Quietly, in Notification Center, never with a sound — at the times and on the days you choose.")
+                    ViaInfoSection("Changing them", symbol: "hand.draw",
+                        "Tap a reminder to edit it, use its switch to pause it, or swipe it to delete it.")
+                }
+            }
+        }
         .sheet(isPresented: $isAdding) {
             PrayerTimeEditor(time: nil) { times.append($0) }
+                .viaDisplayPreferences()
         }
         .sheet(item: $editing) { time in
             PrayerTimeEditor(time: time) { updated in
@@ -489,6 +541,7 @@ struct PrayerTimesView: View {
             } onDelete: {
                 times.removeAll { $0.id == time.id }
             }
+            .viaDisplayPreferences()
         }
         .onChange(of: times) { _, new in
             PrayerReminders.save(new)

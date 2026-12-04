@@ -1,0 +1,17 @@
+# Each chapter: its name and the parts of the raw simulator recording kept, in
+# seconds ("start-end", comma-separated), as passed to caption.swift:
+#   swift Tools/demo/caption.swift <raw.mp4> Tools/demo/<name>.json docs/demo/<name>.mp4 720 <segments>
+# Raw recordings (xcrun simctl io booted recordVideo --codec=h264) are not kept
+# in the repository. 07-saints was recorded in two parts, joined first with
+#   swift Tools/demo/caption.swift --concat <joined.mp4> <part1.mp4> <part2.mp4>
+01-welcome-and-onboarding 0-34
+02-home 0-46
+03-practice-and-prayer 0-20,33.5-39.5,57.5-71,83.5-87.5,117.5-130.5
+04-parish 0-22,146.5-149,349.5-358,366.5-373,501-512
+05-give 0-7,104-123,156.5-163,175-191,205-212
+06-learn 0-10.5,33.5-45,54.5-61.5,139-145,175-189,201-216
+07-saints 0-6,11.5-22.5,62-75,103-109,122.5-134,146.5-152,162-166,174.5-187,236-256
+08-calendar 0-16,32.5-40.5,58.5-68.5,76-87.5,102-107.5,120.5-125,138.5-153,168.5-180
+09-mass-and-quiet-mode 0-34,78.5-80.5,103.5-110,121.5-131,159.5-166.5
+10-settings-and-personalization 0-29,39-62
+11-navigation 0-28,36.5-48.5

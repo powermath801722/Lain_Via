@@ -17,11 +17,17 @@ struct ReadingPlansView: View {
 
     var body: some View {
         FormationPage(title: "Reading plans") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("Reading plans").viaEyebrow()
-                Text("Read the whole of it, a day at a time.").viaDisplay()
-                Text("Each day links to the text itself. Miss a day and the plan waits for you — there is no catching up to do.")
-                    .viaSupporting()
+            VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                Text("Read the whole of it, a day at a time.")
+                    .font(.system(.title2, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                ViaInfoLine("Miss a day and the plan waits for you.", label: "About reading plans", title: "About reading plans") {
+                    ViaInfoSection("Each day", symbol: "link",
+                        "Each day links to the text itself.")
+                    ViaInfoSection("No catching up", symbol: "calendar",
+                        "Miss a day and the plan waits for you. There is no catching up to do.")
+                    ViaInfoWhy(.graceIsNotAScore, "Reading is for prayer, not a streak to keep, so a missed day costs nothing.")
+                }
             }
 
             ForEach(ReadingPlan.allCases) { plan in

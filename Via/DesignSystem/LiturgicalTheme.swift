@@ -14,7 +14,9 @@
 //  White is white. It is drawn as a darker shade of white — pearl cards on a
 //  linen page, with pewter controls — so it reads as white without vanishing.
 //  Gold is a separate liturgical color with its own palette, and is called gold.
-//  Body text stays ink on every background.
+//  Body text stays ink on every background. Every accent, used as text, is
+//  at least 4.5:1 against its page, its wash, and a card, in light and dark —
+//  and against its own 8% tint, where info sheets set notes on it.
 //
 
 import SwiftUI
@@ -65,7 +67,7 @@ nonisolated struct LiturgicalTheme: Equatable, Sendable {
             // gives nothing to tint a control with, and brass would read as gold.
             LiturgicalTheme(
                 color: color,
-                accent: dynamic(light: rgb(104, 99, 90), dark: rgb(218, 214, 204)),
+                accent: dynamic(light: rgb(96, 91, 83), dark: rgb(218, 214, 204)),
                 onAccent: dynamic(light: rgb(253, 252, 249), dark: rgb(26, 25, 23)),
                 emphasisSurface: dynamic(light: rgb(225, 221, 211), dark: rgb(230, 227, 219)),
                 onEmphasisSurface: dynamic(light: rgb(30, 29, 26), dark: rgb(28, 27, 24)),
@@ -85,7 +87,7 @@ nonisolated struct LiturgicalTheme: Equatable, Sendable {
         case .rose:
             LiturgicalTheme(
                 color: color,
-                accent: dynamic(light: rgb(165, 86, 106), dark: rgb(226, 158, 176)),
+                accent: dynamic(light: rgb(148, 70, 92), dark: rgb(226, 158, 176)),
                 onAccent: dynamic(light: rgb(255, 250, 251), dark: rgb(30, 14, 18)),
                 emphasisSurface: dynamic(light: rgb(126, 64, 82), dark: rgb(88, 46, 58)),
                 onEmphasisSurface: dynamic(light: rgb(253, 243, 245), dark: rgb(248, 234, 238)),
@@ -95,7 +97,7 @@ nonisolated struct LiturgicalTheme: Equatable, Sendable {
         case .gold:
             LiturgicalTheme(
                 color: color,
-                accent: dynamic(light: rgb(140, 104, 28), dark: rgb(222, 184, 96)),
+                accent: dynamic(light: rgb(120, 89, 22), dark: rgb(222, 184, 96)),
                 onAccent: dynamic(light: rgb(255, 252, 243), dark: rgb(30, 23, 6)),
                 emphasisSurface: dynamic(light: rgb(102, 76, 20), dark: rgb(68, 51, 16)),
                 onEmphasisSurface: dynamic(light: rgb(254, 248, 232), dark: rgb(249, 240, 216)),

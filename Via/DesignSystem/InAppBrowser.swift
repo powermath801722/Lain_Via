@@ -97,6 +97,7 @@ private struct InAppBrowsing: ViewModifier {
             })
             .sheet(item: $browsing) { page in
                 InAppBrowser(url: page.url)
+                    .viaDisplayPreferences()
             }
     }
 }

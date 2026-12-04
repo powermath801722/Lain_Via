@@ -73,8 +73,9 @@ struct NationalCalendarPicker: View {
                 }
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Country")
         .viaListBackground()
+        // Pinned: finding a country is what the page is for.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Country")
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
     }

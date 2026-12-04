@@ -122,9 +122,16 @@ struct PracticeView: View {
 
             // Points appear only if the user asked for them (Charter, Principle 1).
             if preferences.recordsVirtuePoints {
-                Section("Virtue Points") {
+                Section {
                     LabeledContent("Recorded today") {
                         Text("\(virtuePoints)").monospacedDigit()
+                    }
+                } header: {
+                    Text("Virtue Points")
+                } footer: {
+                    // A point total is never shown without what it does not mean.
+                    ViaInfoLine("They don’t measure holiness, grace, or God’s favor.", label: "About Virtue Points", title: "About Virtue Points") {
+                        VirtuePointsInfo()
                     }
                 }
             }
@@ -134,6 +141,18 @@ struct PracticeView: View {
         .viaHaptic(.success, trigger: practices.count(where: \.isCompleted)) { old, new in new > old }
         .navigationTitle("Practice")
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About Practice", title: "About your rule of life") {
+                    ViaInfoSection("Your rule of life", symbol: "checkmark.circle",
+                        "The practices you chose, each day. Tap one to record it; tap again to undo.",
+                        "Swipe a practice to remove it. Add more with the plus button or from Suggestions from Learn.")
+                    ViaInfoSection("No scorekeeping", symbol: "heart",
+                        "A missed day costs you nothing. Recording is a help to memory, not a measure of holiness.")
+                    ViaInfoSection("Private", symbol: "lock",
+                        "Your practices, journal, and intentions stay on this device. Only you can see them.")
+                    ViaInfoWhy(.graceIsNotAScore, "A rule of life is a help to prayer, not a test. The parish drawing never changes because of what you do privately.")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Add practice", systemImage: "plus") {
                     isAddingPractice = true
@@ -142,6 +161,7 @@ struct PracticeView: View {
         }
         .sheet(isPresented: $isAddingPractice) {
             addPracticeSheet
+                .viaDisplayPreferences()
         }
     }
 

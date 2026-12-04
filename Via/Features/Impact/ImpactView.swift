@@ -54,8 +54,30 @@ struct ImpactView: View {
         .viaScreenBackground()
         .navigationTitle("Your Impact")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About Your Impact", title: "About Your Impact", summary: .verbatim(ImpactSummary.disclosure)) {
+                    ViaInfoSection("Reading the picture", symbol: "building.columns") {
+                        Text("The parish drawing fills in with what you recorded:")
+                        ViaInfoList(
+                            "Windows: practices",
+                            "Hall: service",
+                            "House: prayer and study",
+                            "Baskets: gifts",
+                            "Courtyard: works of mercy",
+                            "Candles: intentions"
+                        )
+                    }
+                    ViaInfoSection("Your private ledger", symbol: "lock",
+                        "Note gifts made outside Via, time at the pantry, or a visit to someone ill, if you would like to see them here.",
+                        "Only you can see what you record.")
+                    VirtuePointsInfo()
+                }
+            }
+        }
         .sheet(item: $recordingKind) { kind in
             RecordContributionSheet(environment: environment, kind: kind)
+                .viaDisplayPreferences()
         }
     }
 
@@ -65,7 +87,8 @@ struct ImpactView: View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
             Text("Your Impact · \(period.title)").viaEyebrow()
             Text("What you chose to practice and support.")
-                .viaDisplay()
+                .font(.system(.title2, design: .serif))
+                .fixedSize(horizontal: false, vertical: true)
             if let summary {
                 Text(rangeText(summary.interval))
                     .viaSupporting()
@@ -90,27 +113,8 @@ struct ImpactView: View {
             )
             .frame(height: 210)
             .clipShape(RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
-
-            FlowLayout(spacing: ViaSpacing.small) {
-                legend("Windows", "practices", "window.vertical.closed")
-                legend("Hall", "service", "clock")
-                legend("House", "prayer and study", "book")
-                legend("Baskets", "gifts", "basket")
-                legend("Courtyard", "mercy", "figure.stand")
-                legend("Candles", "intentions", "flame")
-            }
-
+            // What each part of the drawing stands for is in the info sheet.
         }
-    }
-
-    private func legend(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ symbol: String) -> some View {
-        HStack(spacing: ViaSpacing.xSmall) {
-            Image(systemName: symbol).font(.caption)
-            Text("\(title) · \(detail)").font(.caption.weight(.medium))
-        }
-        .padding(.horizontal, ViaSpacing.small)
-        .padding(.vertical, ViaSpacing.xSmall)
-        .background(ViaColors.hairline.opacity(0.5), in: Capsule())
     }
 
     // MARK: - Totals
@@ -204,7 +208,7 @@ struct ImpactView: View {
             }
 
             if summary.contributions.isEmpty {
-                Text("Nothing recorded \(period.title.lowercased()). Gifts made outside Via, time at the pantry, a visit to someone ill — note them here if you would like to see them.")
+                Text("Nothing recorded \(period.title.lowercased()).")
                     .viaSupporting()
             } else {
                 VStack(spacing: ViaSpacing.small) {
@@ -274,7 +278,7 @@ struct ImpactView: View {
                             .foregroundStyle(FormationTheme.scripture.tint)
                         Text(session.title)
                             .font(.subheadline.weight(.semibold))
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(session.kind.title)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -478,5 +482,17 @@ private struct RecordContributionSheet: View {
             try environment.practiceEngine.addContribution(kind, quantity: quantity, currencyCode: "USD", note: label, on: date)
         }
         dismiss()
+    }
+}
+
+/// What Virtue Points count and what they never claim — for Your Impact and
+/// Settings › Practice and reflection.
+struct VirtuePointsInfo: View {
+    var body: some View {
+        ViaInfoSection("Virtue Points", symbol: "leaf",
+            .verbatim(VirtuePointPolicy.disclosure),
+            "One point for each practice, prayer, or study you finish. Never for the sacraments, Mass, or giving.",
+            "They’re optional and off unless you turn them on. Miss a day? Simply begin again.")
+        ViaInfoWhy(.graceIsNotAScore, "Grace is a gift, not a reward. Every practice counts the same, because Via makes no claim about which is worth more.")
     }
 }

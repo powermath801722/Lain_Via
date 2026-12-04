@@ -38,6 +38,21 @@ struct FormationView: View {
         // Named for the tab that opens it.
         .navigationTitle("Learn")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About Learn", title: "About Learn") {
+                    ViaInfoSection("Start anywhere", symbol: "map",
+                        "Six themes, in a suggested order that is never required. Nothing is locked.")
+                    ViaInfoSection("Study guides", symbol: "checkmark.seal",
+                        .verbatim(StudyNotes.disclosure))
+                    ViaInfoSection("Recommended reading", symbol: "books.vertical",
+                        "Only published, reviewed readings appear here, each with its source.")
+                    ViaInfoSection("Free, and with a plan", symbol: "graduationcap",
+                        "Prayer, the study pages, the saints, and the Church’s texts are free. Sunday preparation and some reading plans are free too; more courses and plans come with Via Formation.")
+                    ViaInfoWhy(.teachingIsReviewed, "Learn points past itself to the Church’s own texts, and says plainly what has not yet been reviewed.")
+                }
+            }
+        }
     }
 
     // MARK: - Masthead

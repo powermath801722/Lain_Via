@@ -37,6 +37,7 @@ struct RememberFeastButton: View {
                     dates: dates,
                     isNew: true
                 )
+                .viaDisplayPreferences()
             }
         }
     }

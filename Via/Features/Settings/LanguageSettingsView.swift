@@ -26,7 +26,7 @@ struct LanguageSettingsView: View {
                                 detail: LanguagePreference.displayName(of: code))
                 }
             } footer: {
-                Text("Via switches to the language you choose the next time it opens. Saints’ stories, prayers, and study notes are written in English and appear in English until they are translated and reviewed.")
+                Text("Takes effect the next time Via opens.")
             }
 
             if chosen != LanguagePreference.chosenAtLaunch {
@@ -47,6 +47,17 @@ struct LanguageSettingsView: View {
         .viaListBackground()
         .navigationTitle("Language")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About languages", title: "About languages") {
+                    ViaInfoSection("Changing the language", symbol: "globe",
+                        "Via switches to the language you choose the next time it opens.",
+                        "iOS Settings offers the same choice under Apps › Via › Language.")
+                    ViaInfoSection("What stays in English", symbol: "text.book.closed",
+                        "Saints’ stories, prayers, and study notes are written in English. They appear in English until they are translated and reviewed.")
+                }
+            }
+        }
     }
 
     private func languageRow(_ code: String?, title: String, detail: String) -> some View {

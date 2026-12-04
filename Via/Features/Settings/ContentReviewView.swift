@@ -28,7 +28,7 @@ struct ContentReviewView: View {
                 Text("Reviewer")
             } footer: {
                 // The areas stay dimmed until a name is entered; say so.
-                Text("Add your name to begin. Read each area in the app, then record your verdict. Via’s team applies your review; nothing changes on this device alone.")
+                Text("Add your name to begin.")
             }
 
             Section("Areas") {
@@ -75,8 +75,25 @@ struct ContentReviewView: View {
         .viaListBackground()
         .navigationTitle("Review the teaching")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ViaInfoButton("About the review", title: "How the review works") {
+                    ViaInfoSection("Steps", symbol: "list.number") {
+                        ViaInfoList(
+                            "Add your name, and your office or credentials.",
+                            "Read each area in the app.",
+                            "Record your verdict for it.",
+                            "Send the review to Via’s team."
+                        )
+                    }
+                    ViaInfoSection("What happens next", symbol: "arrow.triangle.2.circlepath",
+                        "Via’s team applies your review. Nothing changes in the app on this device alone.")
+                }
+            }
+        }
         .sheet(item: $reviewing, onDismiss: { revision += 1 }) { area in
             ReviewVerdictSheet(area: area, reviewerName: reviewerName, credentials: credentials)
+                .viaDisplayPreferences()
         }
         .confirmationDialog("Clear every verdict?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Clear the review", role: .destructive) {

@@ -221,7 +221,7 @@ private struct ReadingPlanBlock: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(done.count) of \(plan.count) chapters read")
 
-                Text("The shortest Gospel, one chapter a day. Tap a day when you have read it; tap Read to open the chapter.")
+                Text("The shortest Gospel, a chapter a day. Tap a day once read.")
                     .viaSupporting()
             }
 

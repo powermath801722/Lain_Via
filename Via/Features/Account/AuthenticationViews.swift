@@ -152,7 +152,7 @@ struct AuthenticationForm: View {
                         Text("The passwords don’t match.")
                             .foregroundStyle(ViaColors.danger)
                     } else {
-                        Text("At least \(AccountValidation.minimumPasswordLength) characters, with a letter and a number. For now, your account stays on this device, and your email isn’t verified.")
+                        Text("At least \(AccountValidation.minimumPasswordLength) characters, with a letter and a number. Kept on this device.")
                     }
                 }
             }

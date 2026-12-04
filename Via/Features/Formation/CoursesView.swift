@@ -37,10 +37,25 @@ struct CoursesView: View {
 
     var body: some View {
         FormationPage(title: "Courses") {
-            VStack(alignment: .leading, spacing: ViaSpacing.small) {
-                Text("Study and retreats").viaDisplay()
-                Text("Each session sets a passage of Scripture and the Catechism on it — and, for the Church’s documents, the document itself — with questions to pray and one practice.")
-                    .viaSupporting()
+            HStack(alignment: .firstTextBaseline) {
+                Text("Study and retreats")
+                    .font(.system(.title2, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: ViaSpacing.small)
+                ViaInfoButton("About courses", title: "How a session works") {
+                    ViaInfoSection("Each session", symbol: "book.pages") {
+                        ViaInfoList(
+                            "A passage of Scripture",
+                            "The Catechism on it",
+                            "For the Church’s documents, the document itself",
+                            "Questions to pray with",
+                            "One practice to try"
+                        )
+                    }
+                    ViaInfoWhy(.teachingIsReviewed, "Every session sends you to the Church’s own texts, so the sources, not Via, have the last word.")
+                }
+                .labelStyle(.iconOnly)
+                .foregroundStyle(ViaColors.accent)
             }
 
             sundayCard
