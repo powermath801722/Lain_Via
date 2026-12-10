@@ -264,8 +264,8 @@ Set these in the scheme (Run › Arguments) if needed:
 | `ViaWatch Watch App/` | Apple Watch companion |
 | `Lain_Via_Catholic_App_Design_2026Tests/` | Unit tests (ViaTests target) |
 | `Lain_Via_Catholic_App_Design_2026UITests/` | UI tests (ViaUITests target) |
-| `Tools/` | Python and Swift scripts that generate or check data; `Tools/demo/` captions the demo |
-| `docs/` | Screenshots and the demo chapters |
+| `Tools/` | Python and Swift scripts that generate or check data |
+| `docs/` | Screenshots and the demo script; the demo video is [on YouTube](https://youtu.be/4yO7FtFUeN8) |
 
 ## Sources and data honesty
 
