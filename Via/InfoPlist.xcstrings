@@ -10,6 +10,12 @@
             "state" : "new",
             "value" : "Via"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Via"
+          }
         }
       }
     }

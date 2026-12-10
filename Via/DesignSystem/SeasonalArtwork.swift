@@ -30,7 +30,7 @@ extension LiturgicalOccasion {
         case .ordinaryTime: String(localized: "Wheat and the vine: “I am the vine, you are the branches.”")
         case .ashWednesday: String(localized: "The crown of thorns, and the cross traced in ashes.")
         case .lent: String(localized: "The crown of thorns over the desert of the forty days.")
-        case .laetareSunday: String(localized: "The crown of thorns with a rose in bloom: “Rejoice, Jerusalem!”")
+        case .laetareSunday: String(localized: "The crown of thorns with a rose in bloom: “Rejoice, Jerusalem!”", comment: "Accessibility description of the artwork for Laetare Sunday, the Fourth Sunday of Lent (rose vestments). Quotes the entrance antiphon, Isaiah 66:10.")
         case .palmSunday: String(localized: "Palm branches, for the Lord’s entry into Jerusalem.")
         case .holyThursday: String(localized: "The chalice and the host, for the Last Supper.")
         case .goodFriday: String(localized: "The cross on Calvary.")

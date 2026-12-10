@@ -38,6 +38,12 @@ final class AppEnvironment {
     /// A tab another screen asks to show — a prototype task's starting
     /// place, for one. The root view switches to it and clears it.
     var requestedTab: ViaTab?
+    /// A part of the Parish tab to scroll to when it opens — "times" for
+    /// Mass and confession times, from Home's shortcut. Parish clears it.
+    var requestedParishSection: String?
+    /// Set by "Open the Library" in Siri, Shortcuts, or Spotlight: Learn
+    /// opens the Library and clears it.
+    var isLibraryRequested: Bool = false
 
     /// Quiet Mode, read and written in one place for every control that shows it.
     ///
@@ -125,7 +131,7 @@ final class AppEnvironment {
     /// Easter Time, or a day such as Good Friday — for Xcode previews and for
     /// usability sessions (DesignProcess.md §2.4).
     ///
-    /// Set in Settings › Prototype testing › Preview, or in Debug builds at
+    /// Set in More › Settings › Test with users › Preview, or in Debug builds at
     /// launch with `-ViaPreviewOccasion <occasion>`, e.g. `-ViaPreviewOccasion
     /// goodFriday`. It is never saved, and never changes the Home Screen icon,
     /// which always follows the real date.

@@ -4,7 +4,7 @@
 //
 //  Siri, Shortcuts, Spotlight, and the Action button: record a practice, hear
 //  today's place in the Church's year, find confession times, pray the
-//  Angelus, and start Mass Mode.
+//  Angelus, start Mass Mode, and open the Library.
 //
 //  The intents reach the store through `ViaLauncher`, registered in
 //  `App.init()` so a cold launch from Siri finds it. Type names, entity
@@ -196,6 +196,26 @@ struct StartMassModeIntent: AppIntent {
     }
 }
 
+// MARK: - Library
+
+struct OpenLibraryIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open the Library"
+    static let description = IntentDescription("Opens Via’s Library: every book and source in Via — the Bible, the Catechism, the councils, the encyclicals, the Fathers and Doctors, prayers, and saints — on one searchable page.")
+    static var supportedModes: IntentModes { .foreground }
+
+    @Dependency private var launcher: ViaLauncher
+
+    func perform() async throws -> some IntentResult {
+        try await MainActor.run {
+            guard let environment = launcher.environment else { throw ViaIntentError.storeUnavailable }
+            // Learn opens it, so the way back is Learn's, then Home's.
+            environment.isLibraryRequested = true
+            environment.requestedTab = .learn
+        }
+        return .result()
+    }
+}
+
 // MARK: - Focus
 
 /// Turns Quiet Mode on with a Focus the reader chooses — a "Mass" Focus, for
@@ -282,6 +302,15 @@ nonisolated struct ViaShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Mass Mode",
             systemImageName: "moon.stars"
+        )
+        AppShortcut(
+            intent: OpenLibraryIntent(),
+            phrases: [
+                "Open the Library in \(.applicationName)",
+                "Find a book in \(.applicationName)"
+            ],
+            shortTitle: "Library",
+            systemImageName: "books.vertical"
         )
     }
 }

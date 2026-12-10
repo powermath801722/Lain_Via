@@ -34,6 +34,17 @@ extension View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The words of a prayer or of Scripture: serif, at a reading size, with
+    /// room between the lines as on a missal's page. Only how they look is
+    /// set here; the words themselves are never changed.
+    func viaSacredText() -> some View {
+        self
+            .font(.system(.title3, design: .serif))
+            .lineSpacing(6)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+    }
+
     /// Body copy that is allowed to wrap to as many lines as it needs.
     func viaBody() -> some View {
         self

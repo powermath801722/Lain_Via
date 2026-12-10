@@ -149,7 +149,7 @@ struct ReadingPlanDetailView: View {
                 }
             } else {
                 Section {
-                    Label("You’ve finished \(plan.title.lowercased()).", systemImage: "checkmark.seal")
+                    Label(String(localized: "You’ve finished this plan.", comment: "Shown on a reading plan once every day is read."), systemImage: "checkmark.seal")
                 }
             }
 
@@ -174,7 +174,9 @@ struct ReadingPlanDetailView: View {
                                 Text(reading.title).foregroundStyle(.primary)
                             }
                         }
-                        .accessibilityValue(members.isComplete(plan, day: day) ? "Read" : "Not read")
+                        .accessibilityValue(members.isComplete(plan, day: day)
+                            ? String(localized: "status.read", defaultValue: "Read", comment: "Accessibility status of a reading-plan day: already read (past participle, not the verb).")
+                            : String(localized: "Not read", comment: "Accessibility status of a reading: not yet read (past participle)."))
                     }
                 }
             } header: {
@@ -192,8 +194,10 @@ struct ReadingPlanDetailView: View {
         .viaListBackground()
         .navigationTitle(plan.title)
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Start \(plan.title.lowercased()) over?", isPresented: $isConfirmingRestart, titleVisibility: .visible) {
+        .confirmationDialog(Text("Start this plan over?", comment: "Confirmation title before resetting a reading plan; the plan's name is shown below."), isPresented: $isConfirmingRestart, titleVisibility: .visible) {
             Button("Start over", role: .destructive) { members.restart(plan) }
+        } message: {
+            Text(plan.title)
         }
     }
 

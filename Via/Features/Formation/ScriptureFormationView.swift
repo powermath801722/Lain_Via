@@ -103,6 +103,20 @@ struct ScriptureFormationView: View {
                     }
                 }
             }
+
+            // Each book, opened in the NABRE, a tap away.
+            NavigationLink {
+                LibraryView(initialSection: .scripture)
+            } label: {
+                FormationLinkRow(
+                    title: "Open any book",
+                    detail: "Every book of the Bible, in the Library",
+                    symbol: "books.vertical",
+                    tint: theme.tint
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("scripture.library")
         }
     }
 
@@ -165,7 +179,7 @@ private struct BookGroupCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(group.title), \(group.books.count) books")
+            .accessibilityLabel(group.books.count == 1 ? "\(group.title), 1 book" : "\(group.title), \(group.books.count) books")
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
 
             if isExpanded {
@@ -271,7 +285,9 @@ private struct ReadingPlanBlock: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Day \(day.day), \(day.reference). \(day.theme)")
-            .accessibilityValue(isDone ? "Read" : "Not read")
+            .accessibilityValue(isDone
+                ? String(localized: "status.read", defaultValue: "Read", comment: "Accessibility status of a reading-plan day: already read (past participle, not the verb).")
+                : String(localized: "Not read", comment: "Accessibility status of a reading: not yet read (past participle)."))
 
             if let url = day.url {
                 // A labelled, full-size button rather than a small icon.

@@ -25,6 +25,23 @@ struct PracticeView: View {
         (try? environment.practiceEngine.dailyPractices(on: today)) ?? []
     }
 
+    @AppStorage(PenanceAge.storageKey) private var penanceAgeRaw = PenanceAge.unspecified.rawValue
+
+    private var penanceAge: PenanceAge { PenanceAge(rawValue: penanceAgeRaw) ?? .unspecified }
+
+    /// The bishops' conference of the calendar Via follows today.
+    private var penanceConference: PenanceConference {
+        PenanceConference.forCalendar(id: environment.nationalCalendar.id)
+    }
+
+    private var todayPenance: PenanceDay {
+        FastingRules.day(for: today, conference: penanceConference, liturgicalCalendar: environment.liturgicalCalendar)
+    }
+
+    private var fastingView: some View {
+        FastingView(conference: penanceConference, liturgicalCalendar: environment.liturgicalCalendar)
+    }
+
     private var preferences: ReflectionPreferences {
         (try? environment.parishStore.reflectionPreferences()) ?? .default
     }
@@ -38,6 +55,19 @@ struct PracticeView: View {
                 Text("A missed day costs you nothing.")
             }
 
+            // Shown only on a day the Church asks something: fasting,
+            // abstinence, a Friday of penance, or a solemnity that lifts it.
+            if todayPenance.isNotable {
+                Section {
+                    NavigationLink {
+                        fastingView
+                    } label: {
+                        FastingTodaySummary(day: todayPenance, age: penanceAge)
+                    }
+                    .accessibilityIdentifier("practice.fasting.today")
+                }
+            }
+
             Section("Today") {
                 ForEach(practices) { practice in
                     PracticeRow(practice: practice) {
@@ -48,6 +78,7 @@ struct PracticeView: View {
                             archive(practice)
                         }
                     }
+                    .viaPracticeActions(practice) { toggle(practice) }
                 }
 
                 if practices.isEmpty {
@@ -77,7 +108,8 @@ struct PracticeView: View {
                 } label: {
                     innerLifeRow("The Rosary", detail: .verbatim(RosaryMysterySet.suggested(for: today).title + " today"), symbol: "circle.dotted", tint: FormationTheme.prayer.tint)
                 }
-                ForEach(GuidedPrayer.allCases) { guide in
+                // The Examen has its own place below, with its reminder.
+                ForEach(GuidedPrayer.allCases.filter { $0 != .examen }) { guide in
                     NavigationLink {
                         GuidedPrayerView(guide: guide, theme: guide == .lectio ? .scripture : .prayer)
                     } label: {
@@ -96,6 +128,34 @@ struct PracticeView: View {
                 }
             } header: {
                 Text("Pray")
+            }
+
+            // A rule of life, not a habit tracker: the nightly Examen,
+            // confession, and the Church's days of penance. Nothing here is
+            // recorded or counted.
+            Section {
+                NavigationLink {
+                    GuidedPrayerView(guide: .examen, theme: .prayer)
+                } label: {
+                    innerLifeRow("The nightly Examen", detail: "Thanksgiving, light, review, sorrow, resolve", symbol: GuidedPrayer.examen.symbolName, tint: FormationTheme.prayer.tint)
+                }
+                ExamenReminderRow()
+                NavigationLink {
+                    ExaminationOfConscienceView()
+                } label: {
+                    innerLifeRow("Examination of conscience", detail: "By state of life, then on to confession", symbol: "heart.text.square", tint: FormationTheme.sacramentalLife.tint)
+                }
+                .accessibilityIdentifier("practice.conscience")
+                NavigationLink {
+                    fastingView
+                } label: {
+                    innerLifeRow("Fasting and abstinence", detail: .verbatim(todayPenance.title ?? String(localized: "The Church’s days of penance, and the fast before Communion")), symbol: "fork.knife", tint: FormationTheme.virtue.tint)
+                }
+                .accessibilityIdentifier("practice.fasting")
+            } header: {
+                Text("Conscience and penance")
+            } footer: {
+                Text("Nothing here is recorded or counted.")
             }
 
             Section {
@@ -145,7 +205,7 @@ struct PracticeView: View {
                 ViaInfoButton("About Practice", title: "About your rule of life") {
                     ViaInfoSection("Your rule of life", symbol: "checkmark.circle",
                         "The practices you chose, each day. Tap one to record it; tap again to undo.",
-                        "Swipe a practice to remove it. Add more with the plus button or from Suggestions from Learn.")
+                        "Swipe a practice from the left to record it, or from the right to remove it. Add more with the plus button or from Suggestions from Learn.")
                     ViaInfoSection("No scorekeeping", symbol: "heart",
                         "A missed day costs you nothing. Recording is a help to memory, not a measure of holiness.")
                     ViaInfoSection("Private", symbol: "lock",

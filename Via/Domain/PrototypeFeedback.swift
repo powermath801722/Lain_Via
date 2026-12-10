@@ -51,7 +51,7 @@ nonisolated enum PrototypeArea: String, CaseIterable, Identifiable, Codable, Sen
     /// The task, read to the tester exactly as written.
     var testTask: String {
         switch self {
-        case .home: String(localized: "Find today’s liturgical day and open the daily invitation.")
+        case .home: String(localized: "Find today’s liturgical day and pray with its Scripture.")
         case .practice: String(localized: "Record one practice for today, then undo it.")
         case .parish: String(localized: "Start a three-day visit to another parish, then return to your home parish.")
         case .give: String(localized: "Find how much of a gift reaches the parish.")
@@ -64,13 +64,13 @@ nonisolated enum PrototypeArea: String, CaseIterable, Identifiable, Codable, Sen
     /// What should happen, for the observer — never read aloud.
     var expectedSteps: String {
         switch self {
-        case .home: String(localized: "Home → read the Today card → swipe → tap the invitation → guided prayer opens")
+        case .home: String(localized: "Home → read the Today in the Church card → tap it → Lectio Divina opens with the passage")
         case .practice: String(localized: "Practice → tap a practice (shows Recorded) → tap again (record removed)")
         case .parish: String(localized: "Parish → Change parish context → choose a parish and 3 days → the card shows the visit → Return to my home parish")
         case .give: String(localized: "Give → open a request → View funding breakdown → read the fee and net amount")
         case .learn: String(localized: "Learn → a virtue or saint → Add beside a suggested practice (shows Added) → it appears in Practice")
         case .settings: String(localized: "More → Quiet Mode → Home → More → Quiet Mode off")
-        case .seasonalColor: String(localized: "Settings › Prototype testing › Preview → each occasion → browse two tabs")
+        case .seasonalColor: String(localized: "More › Settings › Test with users › Preview → each occasion → browse two tabs", comment: "Expected steps the observer follows for the Seasonal color usability task.")
         }
     }
 }

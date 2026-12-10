@@ -935,6 +935,21 @@ struct StudySourcesList: View {
     var tint: Color = ViaColors.accent
 
     var body: some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+            list
+            // Every other book and source, without going back through Learn.
+            NavigationLink {
+                LibraryView()
+            } label: {
+                Label("Every source, in the Library", systemImage: "books.vertical")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ViaColors.accent)
+            }
+            .accessibilityIdentifier("sources.library")
+        }
+    }
+
+    private var list: some View {
         VStack(spacing: 0) {
             ForEach(Array(sources.enumerated()), id: \.element.id) { offset, source in
                 Group {

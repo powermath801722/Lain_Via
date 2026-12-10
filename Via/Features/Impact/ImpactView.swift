@@ -120,18 +120,31 @@ struct ImpactView: View {
     // MARK: - Totals
 
     private func statsShelf(_ summary: ImpactSummary) -> some View {
+        // Counted labels are whole plural-aware phrases ("1 work of mercy"),
+        // split by CountedFigure so the number can stand large above the noun.
+        func counted(_ count: Int, _ phrase: String) -> (String, String) {
+            let figure = CountedFigure(count: count, phrase: phrase)
+            return (figure.number, figure.label)
+        }
+        let practices = counted(summary.practicesRecorded, String(localized: "\(summary.practicesRecorded) practices recorded", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+        let days = counted(summary.activeDays, String(localized: "\(summary.activeDays) days with a practice", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+        let sessions = counted(summary.formationSessions.count, String(localized: "\(summary.formationSessions.count) prayer and study sessions", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+        let mercies = counted(summary.worksOfMercy, String(localized: "\(summary.worksOfMercy) works of mercy", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+        let reflections = counted(summary.reflectionsWritten, String(localized: "\(summary.reflectionsWritten) reflections written", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+        let thanks = counted(summary.intentionsAnswered, String(localized: "\(summary.intentionsAnswered) intentions with thanks given", comment: "Impact tile: prayer intentions the person marked answered with thanks. The number is shown large above the rest of the phrase."))
         var tiles: [(String, String, String, Color)] = [
-            ("\(summary.practicesRecorded)", "practices recorded", "checkmark.circle", ViaColors.accent),
-            ("\(summary.activeDays)", summary.activeDays == 1 ? "day with a practice" : "days with a practice", "calendar", ViaColors.accent),
-            ("\(summary.formationSessions.count)", "prayer and study sessions", "book", FormationTheme.scripture.tint),
-            ("\(summary.worksOfMercy)", "works of mercy", "heart", FormationTheme.charity.tint),
-            (hoursText(summary.serviceMinutes), "given in service", "clock", FormationTheme.virtue.tint),
-            (summary.giftTotal.map { MoneyFormatter.string(cents: $0.cents, currencyCode: $0.currencyCode) } ?? "—", "directed to needs", "gift", FormationTheme.mission.tint),
-            ("\(summary.reflectionsWritten)", "reflections written", "square.and.pencil", FormationTheme.prayer.tint),
-            ("\(summary.intentionsAnswered)", "intentions with thanks given", "hands.and.sparkles", FormationTheme.charity.tint)
+            (practices.0, practices.1, "checkmark.circle", ViaColors.accent),
+            (days.0, days.1, "calendar", ViaColors.accent),
+            (sessions.0, sessions.1, "book", FormationTheme.scripture.tint),
+            (mercies.0, mercies.1, "heart", FormationTheme.charity.tint),
+            (hoursText(summary.serviceMinutes), String(localized: "given in service", comment: "Impact tile below a number of hours."), "clock", FormationTheme.virtue.tint),
+            (summary.giftTotal.map { MoneyFormatter.string(cents: $0.cents, currencyCode: $0.currencyCode) } ?? "—", String(localized: "directed to needs", comment: "Impact tile below an amount of money given."), "gift", FormationTheme.mission.tint),
+            (reflections.0, reflections.1, "square.and.pencil", FormationTheme.prayer.tint),
+            (thanks.0, thanks.1, "hands.and.sparkles", FormationTheme.charity.tint)
         ]
         if let points = summary.virtuePoints {
-            tiles.insert(("\(points)", "Virtue Points recorded", "leaf", ViaColors.brass), at: 0)
+            let recorded = counted(points, String(localized: "\(points) Virtue Points recorded", comment: "Impact tile. The number is shown large above the rest of the phrase."))
+            tiles.insert((recorded.0, recorded.1, "leaf", ViaColors.brass), at: 0)
         }
 
         return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
@@ -208,7 +221,7 @@ struct ImpactView: View {
             }
 
             if summary.contributions.isEmpty {
-                Text("Nothing recorded \(period.title.lowercased()).")
+                Text(period.nothingRecorded)
                     .viaSupporting()
             } else {
                 VStack(spacing: ViaSpacing.small) {
@@ -375,11 +388,14 @@ struct ImpactSnapshotCard: View {
                         .foregroundStyle(.tertiary)
                 }
                 HStack(spacing: ViaSpacing.large) {
-                    snapshotFigure("\(summary?.practicesRecorded ?? 0)", "practices")
-                    snapshotFigure("\(summary?.formationSessions.count ?? 0)", "sessions")
-                    snapshotFigure("\(summary?.worksOfMercy ?? 0)", "mercies")
+                    let practices = summary?.practicesRecorded ?? 0
+                    let sessions = summary?.formationSessions.count ?? 0
+                    let mercies = summary?.worksOfMercy ?? 0
+                    snapshotFigure(CountedFigure(count: practices, phrase: String(localized: "\(practices) practices", comment: "Impact snapshot figure: practices recorded this month. The number is shown large above the noun.")))
+                    snapshotFigure(CountedFigure(count: sessions, phrase: String(localized: "\(sessions) sessions", comment: "Impact snapshot figure: prayer and study sessions this month. The number is shown large above the noun.")))
+                    snapshotFigure(CountedFigure(count: mercies, phrase: String(localized: "\(mercies) mercies", comment: "Impact snapshot figure: works of mercy this month. The number is shown large above the noun.")))
                     if let points = summary?.virtuePoints {
-                        snapshotFigure("\(points)", "points")
+                        snapshotFigure(CountedFigure(count: points, phrase: String(localized: "\(points) points", comment: "Impact snapshot figure: Virtue Points this month. The number is shown large above the noun.")))
                     }
                 }
                 Text("What you chose to live this month.")
@@ -396,13 +412,13 @@ struct ImpactSnapshotCard: View {
         .buttonStyle(.plain)
     }
 
-    private func snapshotFigure(_ value: LocalizedStringResource, _ label: LocalizedStringResource) -> some View {
+    private func snapshotFigure(_ figure: CountedFigure) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value)
+            Text(figure.number)
                 .font(.system(.title2, design: .serif).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.primary)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(figure.label).font(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -428,7 +444,7 @@ private struct RecordContributionSheet: View {
                 case .service:
                     Section("How long") {
                         Stepper(value: $minutes, in: 15...1_440, step: 15) {
-                            LabeledContent("Time", value: Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+                            LabeledContent(String(localized: "service.duration", defaultValue: "Time", comment: "Label for how long a period of service lasted (a duration, not a time of day)."), value: Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
                         }
                     }
                 case .gift:

@@ -17,14 +17,17 @@ struct PrayerFormationView: View {
     var body: some View {
         FormationPage(title: theme.title) {
             FormationHero(theme: theme, tagline: "The raising of the mind and heart to God")
+
+            // To pray first, then to learn: the Rosary, the guided prayers,
+            // and every prayer are the first thing here, one tap from Home.
+            guidesBlock
+            rhythmBlock
+
             StudyStatusNote()
 
             StudyBlock(eyebrow: "What prayer is", title: "A surge of the heart", tint: theme.tint) {
                 StudyParagraphs(paragraphs: PrayerStudy.introduction, citation: PrayerStudy.introductionCitation)
             }
-
-            rhythmBlock
-            guidesBlock
 
             FormationOrnament()
 
@@ -280,6 +283,17 @@ struct PrayerLibraryView: View {
                                     prayerRow(prayer)
                                 }
                                 .buttonStyle(.plain)
+                                // Press and hold to read the whole prayer, copy it, or share it.
+                                .contextMenu {
+                                    Button("Copy prayer", systemImage: "doc.on.doc") {
+                                        UIPasteboard.general.string = "\(prayer.title)\n\n\(prayer.text)"
+                                    }
+                                    ShareLink(item: "\(prayer.title)\n\n\(prayer.text)") {
+                                        Label("Share this prayer", systemImage: "square.and.arrow.up")
+                                    }
+                                } preview: {
+                                    PrayerPeek(prayer: prayer)
+                                }
                             }
                         }
                     }
@@ -394,6 +408,25 @@ struct PrayerDetailView: View {
     }
 }
 
+/// A prayer's full text, as it shows when its row is pressed and held.
+private struct PrayerPeek: View {
+    let prayer: Prayer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+            Text(prayer.title)
+                .font(.system(.title2, design: .serif))
+            Text(prayer.text)
+                .font(.system(.body, design: .serif))
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(ViaSpacing.large)
+        .frame(width: 340, alignment: .leading)
+        .background(ViaColors.surface)
+    }
+}
+
 // MARK: - Rosary
 
 struct RosaryView: View {
@@ -419,9 +452,26 @@ struct RosaryView: View {
                 items: RosaryMysterySet.allCases,
                 selection: $selection,
                 value: { $0 },
-                title: { $0.title.replacingOccurrences(of: " Mysteries", with: "") },
+                title: { $0.shortTitle },
                 tint: theme.tint
             )
+
+            // To pray first: the start of the Rosary right under the sets.
+            NavigationLink {
+                RosaryPrayerView(set: selection, theme: theme)
+            } label: {
+                // The argument is always a mystery-set title ("Joyful Mysteries"), so the
+                // phrase needs no plural or gender handling beyond the translator note.
+                Label(String(localized: "Pray the \(selection.title)", comment: "Rosary start button. %@ is always a mystery-set title, such as “Joyful Mysteries”."), systemImage: "play.fill")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, ViaSpacing.xSmall)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(theme.tint)
+            .accessibilityIdentifier("rosary.start")
 
             VStack(alignment: .leading, spacing: ViaSpacing.medium) {
                 HStack {
@@ -446,17 +496,6 @@ struct RosaryView: View {
                 RoundedRectangle(cornerRadius: ViaRadius.large).strokeBorder(ViaColors.hairline, lineWidth: 1)
             }
 
-            NavigationLink {
-                RosaryPrayerView(set: selection, theme: theme)
-            } label: {
-                Label("Pray the \(selection.title)", systemImage: "play.fill")
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, ViaSpacing.standard)
-                    .background(theme.tint, in: RoundedRectangle(cornerRadius: ViaRadius.small))
-                    .foregroundStyle(.white)
-            }
-            .buttonStyle(.plain)
 
             StudyBlock(eyebrow: "How to pray it", title: "The shape of the Rosary", tint: theme.tint) {
                 StudyBulletList(items: [
@@ -488,14 +527,18 @@ struct RosaryView: View {
     }
 }
 
-/// Prays the Rosary one step at a time, with a bead counter.
+/// Prays the Rosary one step at a time, along the beads: tap the prayer or
+/// swipe it to go on, or tap any bead to go straight to it.
 struct RosaryPrayerView: View {
     let set: RosaryMysterySet
     let theme: FormationTheme
 
     @State private var index = 0
+    /// Which way the reader last moved, so the prayer slides in from there.
+    @State private var isMovingForward = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.viaReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
 
     @State private var liveActivity = RosaryLiveActivity()
@@ -515,27 +558,58 @@ struct RosaryPrayerView: View {
             progressHeader
             ScrollView {
                 VStack(alignment: .leading, spacing: ViaSpacing.large) {
-                    beadRow
+                    RosaryChaplet(
+                        steps: steps,
+                        index: index,
+                        tint: theme.tint,
+                        onSelect: { jump(to: $0) },
+                        onAdjust: { move(by: $0) },
+                        accessibilityValue: beadDescription
+                    )
+                    // Smaller at the largest text sizes, so the prayer
+                    // itself stays near the top.
+                    .frame(height: dynamicTypeSize.isAccessibilitySize ? 200 : 250)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, ViaSpacing.medium)
+                    // Held apart from the season's drawing behind the page.
+                    .background(ViaColors.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
+                    .accessibilityIdentifier("rosary.beads")
+
                     stepCard
+                        .id(index)
+                        .transition(stepTransition)
                         // Like moving a finger to the next bead: tap the
-                        // prayer to go on.
+                        // prayer, or swipe it, to go on.
                         .contentShape(Rectangle())
                         .onTapGesture { if !isOnLastStep { move(by: 1) } }
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 24)
+                                .onEnded { value in
+                                    let horizontal = value.translation.width
+                                    guard abs(horizontal) > abs(value.translation.height) * 1.5, abs(horizontal) > 50 else { return }
+                                    move(by: horizontal < 0 ? 1 : -1)
+                                }
+                        )
                         .accessibilityAction(named: "Next bead") { move(by: 1) }
+                        .accessibilityAction(named: "Previous bead") { move(by: -1) }
                     if index == 0 {
                         Label("Tap the prayer or Next to move to each bead.", systemImage: "hand.tap")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(ViaSpacing.large)
                 .viaPage()
             }
+            .scrollBounceBehavior(.basedOnSize)
             controls
         }
         .viaScreenBackground()
-        // A light tap with each bead, as the beads pass through the fingers.
-        .viaHaptic(.bead, trigger: index)
+        // A light tap with each bead, as the beads pass through the fingers,
+        // and a firmer one at each decade's large bead.
+        .viaHaptic(.bead, trigger: index) { _, new in steps[min(new, steps.count - 1)].kind != .mystery }
+        .viaHaptic(.decade, trigger: index) { _, new in steps[min(new, steps.count - 1)].kind == .mystery }
         .navigationTitle(set.title)
         .navigationBarTitleDisplayMode(.inline)
         // The place in the Rosary follows the reader onto the Lock Screen.
@@ -544,20 +618,42 @@ struct RosaryPrayerView: View {
         .onDisappear { liveActivity.end(set: set, step: step, isFinished: isOnLastStep) }
     }
 
+    private var stepTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        return .asymmetric(
+            insertion: .push(from: isMovingForward ? .trailing : .leading),
+            removal: .opacity
+        )
+    }
+
     private var stageLabel: String {
-        if let decade = step.decade { return "Decade \(decade) of 5" }
-        return index < steps.count / 2 ? "Opening prayers" : "Closing prayers"
+        if let decade = step.decade {
+            return String(localized: "Decade \(decade) of 5", comment: "Rosary: which of the five decades is being prayed.")
+        }
+        return index < steps.count / 2
+            ? String(localized: "Opening prayers", comment: "Rosary: the prayers on the pendant, before the first decade.")
+            : String(localized: "Closing prayers", comment: "Rosary: the prayers after the fifth decade.")
+    }
+
+    /// What VoiceOver reads for the beads: the stage, and the bead.
+    private var beadDescription: String {
+        if let bead = step.beadNumber {
+            let total = step.decade != nil ? 10 : 3
+            return String(localized: "\(stageLabel), bead \(bead) of \(total)", comment: "VoiceOver value of the Rosary beads: the stage (e.g. “Decade 2 of 5”), then the bead within it.")
+        }
+        return stageLabel
     }
 
     private var progressHeader: some View {
         VStack(alignment: .leading, spacing: ViaSpacing.small) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text(stageLabel).viaEyebrow()
                 Spacer()
                 Text("\(index + 1) of \(steps.count)")
                     .font(.caption.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(index)))
             }
             ProgressView(value: Double(index + 1), total: Double(steps.count))
                 .tint(theme.tint)
@@ -567,129 +663,125 @@ struct RosaryPrayerView: View {
         .background(ViaColors.surface)
     }
 
-    /// Ten beads for a decade, three for the opening Hail Marys.
-    @ViewBuilder
-    private var beadRow: some View {
-        let total = step.decade != nil ? 10 : 3
-        let filled: Int = {
-            if let bead = step.beadNumber { return bead }
-            if step.kind == .gloryBe || step.kind == .fatima { return total }
-            return 0
-        }()
-
-        HStack(spacing: ViaSpacing.small) {
-            if step.decade != nil || step.kind == .hailMary {
-                ForEach(1...total, id: \.self) { bead in
-                    Circle()
-                        .fill(bead <= filled ? theme.tint : theme.tint.opacity(0.15))
-                        .frame(width: bead == filled ? 18 : 14, height: bead == filled ? 18 : 14)
-                }
-            } else {
-                Image(systemName: step.kind == .signOfTheCross || step.kind == .creed ? "cross" : "circle.circle")
-                    .font(.title2)
-                    .foregroundStyle(theme.tint)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 28)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(step.beadNumber.map { "Bead \($0) of \(total)" } ?? stageLabel)
-    }
-
     @ViewBuilder
     private var stepCard: some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            if step.kind == .mystery, let decade = step.decade {
-                let mystery = set.mysteries[decade - 1]
-                Text("The \(ordinal(decade)) \(set.title.replacingOccurrences(of: " Mysteries", with: "")) Mystery")
-                    .viaEyebrow()
+        if step.kind == .mystery, let decade = step.decade {
+            let mystery = set.mysteries[decade - 1]
+            let pane = LiturgicalTheme.resolve(set.liturgicalColor)
+            VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+                HStack(alignment: .center, spacing: ViaSpacing.standard) {
+                    MysteryRoseWindow(set: set, decade: decade, ink: pane.onEmphasisSurface)
+                    Text(set.decadeTitle(decade))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(pane.onEmphasisSurface.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(mystery.title)
                     .font(.system(.largeTitle, design: .serif))
+                    .foregroundStyle(pane.onEmphasisSurface)
                     .fixedSize(horizontal: false, vertical: true)
+                GoldRule()
                 Label(mystery.scripture, systemImage: "book.closed")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(theme.tint)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(pane.onEmphasisSurface.opacity(0.9))
                 Text("Fruit of the mystery: \(mystery.fruit)")
-                    .viaBody()
+                    .font(.system(.body, design: .serif).italic())
+                    .foregroundStyle(pane.onEmphasisSurface)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("Pause and picture the scene before beginning the decade.")
-                    .viaSupporting()
-            } else {
+                    .font(.footnote)
+                    .foregroundStyle(pane.onEmphasisSurface.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(ViaSpacing.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topTrailing) {
+                SacredMark(set.sacredSymbol, size: 30)
+                    .foregroundStyle(LiturgicalTheme.haloGold)
+                    .padding(ViaSpacing.large)
+            }
+            .viaSacredSurface(set.liturgicalColor, gold: true)
+            .accessibilityElement(children: .combine)
+        } else {
+            VStack(alignment: .leading, spacing: ViaSpacing.medium) {
                 Text(step.title)
                     .font(.system(.title, design: .serif))
                     .fixedSize(horizontal: false, vertical: true)
                 if let id = step.prayerID, let prayer = PrayerLibrary.prayer(id: id) {
                     Text(prayer.text)
-                        .font(.system(.body, design: .serif))
-                        .lineSpacing(5)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .viaSacredText()
                 }
             }
+            .padding(ViaSpacing.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
+                    .strokeBorder(ViaColors.hairline, lineWidth: 1)
+            }
+            .accessibilityElement(children: .combine)
         }
-        .padding(ViaSpacing.large)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ViaColors.surface, in: RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
-                .strokeBorder(ViaColors.hairline, lineWidth: 1)
-        }
-        .id(index)
-        .transition(.opacity)
     }
 
     private var controls: some View {
-        HStack(spacing: ViaSpacing.medium) {
-            Button {
-                move(by: -1)
-            } label: {
-                Label("Back", systemImage: "chevron.left")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, ViaSpacing.medium)
-            }
-            .buttonStyle(.bordered)
-            .tint(theme.tint)
-            .disabled(index == 0)
+        GlassEffectContainer(spacing: ViaSpacing.medium) {
+            HStack(spacing: ViaSpacing.medium) {
+                Button {
+                    move(by: -1)
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, ViaSpacing.xSmall)
+                }
+                .buttonStyle(.glass)
+                .disabled(index == 0)
 
-            if index < steps.count - 1 {
-                Button {
-                    move(by: 1)
-                } label: {
-                    Label("Next", systemImage: "chevron.right")
-                        .labelStyle(TrailingIconLabelStyle())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, ViaSpacing.medium)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(theme.tint)
-            } else {
-                Button {
-                    // A Rosary prayed to the end is noted for Impact, once a day.
-                    appEnvironment?.perform {
-                        try appEnvironment?.practiceEngine.recordFormationSession(.rosary, title: set.title)
+                if index < steps.count - 1 {
+                    Button {
+                        move(by: 1)
+                    } label: {
+                        Label("Next", systemImage: "chevron.right")
+                            .labelStyle(TrailingIconLabelStyle())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, ViaSpacing.xSmall)
                     }
-                    dismiss()
-                } label: {
-                    Label("Amen", systemImage: "checkmark")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, ViaSpacing.medium)
+                    .buttonStyle(.glassProminent)
+                } else {
+                    Button {
+                        // A Rosary prayed to the end is noted for Impact, once a day.
+                        appEnvironment?.perform {
+                            try appEnvironment?.practiceEngine.recordFormationSession(.rosary, title: set.title)
+                        }
+                        dismiss()
+                    } label: {
+                        Label("Amen", systemImage: "checkmark")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, ViaSpacing.xSmall)
+                    }
+                    .buttonStyle(.glassProminent)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(theme.tint)
             }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .tint(theme.tint)
         }
         .font(.body.weight(.semibold))
-        .padding(ViaSpacing.large)
+        .padding(.horizontal, ViaSpacing.large)
+        .padding(.vertical, ViaSpacing.medium)
         // Clear of the floating tab bar, so Back and Next are fully tappable.
         .padding(.bottom, ViaTabBar.reservedHeight)
         .background(ViaColors.surface)
     }
 
     private func move(by delta: Int) {
-        let target = min(max(index + delta, 0), steps.count - 1)
-        viaAnimated(reduceMotion: reduceMotion) { index = target }
+        jump(to: index + delta)
     }
 
-    private func ordinal(_ number: Int) -> String {
-        ["First", "Second", "Third", "Fourth", "Fifth"][max(0, min(number - 1, 4))]
+    private func jump(to target: Int) {
+        let target = min(max(target, 0), steps.count - 1)
+        guard target != index else { return }
+        isMovingForward = target > index
+        viaSpring(reduceMotion: reduceMotion) { index = target }
     }
 }
 
@@ -811,7 +903,10 @@ private struct GuidedPrayerSession: View {
     let reading: ScriptureReading?
 
     @State private var page = 0
+    /// A slow, steady breath to pray at, chosen by the reader. Never saved.
+    @State private var breathes = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.viaReduceMotion) private var reduceMotion
     @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
 
     var body: some View {
@@ -820,17 +915,32 @@ private struct GuidedPrayerSession: View {
                 .ignoresSafeArea()
 
             VStack(spacing: ViaSpacing.large) {
-                HStack {
+                HStack(spacing: ViaSpacing.medium) {
                     Text(guide.title)
-                        .font(.caption.weight(.semibold))
-                        .textCase(nil)
-                        .opacity(0.8)
+                        .font(.subheadline.weight(.semibold))
+                        .opacity(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
+                    Toggle(isOn: $breathes.animation(reduceMotion ? nil : ViaMotion.spring)) {
+                        Label("Breathing pace", systemImage: "wind")
+                    }
+                    .toggleStyle(.button)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityIdentifier("guided.breathing")
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
-                        .font(.title3)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
                 }
+                .font(.title3)
                 .foregroundStyle(.white)
+
+                if breathes {
+                    BreathingPace()
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+                }
 
                 TabView(selection: $page) {
                     ForEach(Array(guide.steps.enumerated()), id: \.element.id) { offset, step in
@@ -867,7 +977,7 @@ private struct GuidedPrayerSession: View {
 
                 Button {
                     if page < guide.steps.count - 1 {
-                        withAnimation { page += 1 }
+                        viaSpring(reduceMotion: reduceMotion) { page += 1 }
                     } else {
                         appEnvironment?.perform {
                             try appEnvironment?.practiceEngine.recordFormationSession(.guidedPrayer, title: guide.title)
@@ -886,6 +996,54 @@ private struct GuidedPrayerSession: View {
             }
             .padding(ViaSpacing.large)
             .frame(maxWidth: ViaLayout.readingWidth)
+        }
+    }
+}
+
+/// A slow breath to pray at: in for four seconds, out for six, with a soft
+/// tap at each turn. The circle grows and settles; with Reduce Motion only
+/// the words change.
+struct BreathingPace: View {
+    static let inhale: Double = 4
+    static let exhale: Double = 6
+
+    @State private var isBreathingIn = true
+    @Environment(\.viaReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .title) private var side: CGFloat = 54
+
+    var body: some View {
+        HStack(spacing: ViaSpacing.standard) {
+            ZStack {
+                Circle()
+                    .fill(.white.opacity(0.18))
+                Circle()
+                    .strokeBorder(.white.opacity(0.7), lineWidth: 1.5)
+                    .scaleEffect(reduceMotion ? 1 : (isBreathingIn ? 1 : 0.5))
+            }
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+
+            Text(isBreathingIn ? LocalizedStringKey("Breathe in") : LocalizedStringKey("Breathe out"))
+                .font(.system(.title3, design: .serif))
+                .contentTransition(.opacity)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(ViaSpacing.medium)
+        .glassEffect(.clear, in: RoundedRectangle(cornerRadius: ViaRadius.large, style: .continuous))
+        .viaHaptic(.breath, trigger: isBreathingIn)
+        // One steady description rather than a word read out every few seconds.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Breathing pace: in for four seconds, out for six"))
+        .task {
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: Self.inhale)) { isBreathingIn = true }
+                try? await Task.sleep(for: .seconds(Self.inhale))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: Self.exhale)) { isBreathingIn = false }
+                try? await Task.sleep(for: .seconds(Self.exhale))
+            }
         }
     }
 }

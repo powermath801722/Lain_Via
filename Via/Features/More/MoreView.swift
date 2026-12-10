@@ -5,9 +5,10 @@
 //  What has no home in the five main tabs: the account, the liturgical
 //  calendar, Quiet Mode and Mass Mode, and Settings.
 //
-//  Every screen in Via has exactly one way in. Prayer and the saints live in
-//  Learn; the journal, intentions, and Impact in Practice; the parish in
-//  Parish. More does not repeat them.
+//  Every screen in Via has one home. Prayer and the saints live in Learn;
+//  the journal, intentions, and Impact in Practice; the parish in Parish.
+//  More does not repeat them — only Home's shortcuts and the Library point
+//  across, so the places people go most are one tap away.
 //
 
 import SwiftUI
@@ -151,12 +152,21 @@ struct QuickSettingsSection: View {
             Button {
                 isChoosingParish = true
             } label: {
-                LabeledContent {
-                    Text(parish?.name ?? String(localized: "Choose"))
-                        .lineLimit(1)
-                } label: {
-                    SettingsRowLabel(title: "My parish", symbol: "building.2", tint: FormationTheme.sacramentalLife.tint)
+                // The parish's name under the title, in full, rather than
+                // cut short beside it.
+                HStack {
+                    SettingsRowLabel(
+                        title: "My parish",
+                        symbol: "building.2",
+                        tint: FormationTheme.sacramentalLife.tint,
+                        subtitle: .verbatim(parish?.name ?? String(localized: "Choose"))
+                    )
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
+                .accessibilityElement(children: .combine)
             }
             .tint(.primary)
             .accessibilityIdentifier("more.parish")

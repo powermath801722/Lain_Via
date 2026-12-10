@@ -15,6 +15,8 @@ struct ParishView: View {
     /// Bumped when staff posts change, so the times card reads them again.
     @State private var staffPostsRevision = 0
 
+    @Environment(\.viaReduceMotion) private var reduceMotion
+
     private var today: Date { Date() }
 
     private var activeContext: ActiveParishContext {
@@ -36,7 +38,11 @@ struct ParishView: View {
                 illustration
                 contextCard
                 findCard
-                scheduleCard
+                scheduleCard.id("times")
+                ParishHolyDaysCard(environment: environment, parish: activeParish)
+                    .id("holyDays")
+                ParishSacramentsSection(parish: activeParish)
+                    .id("sacraments")
                 eventsSection.id("events")
                 volunteerSection.id("volunteer")
                 ministriesSection
@@ -51,6 +57,17 @@ struct ParishView: View {
             guard let target else { return }
             withAnimation { proxy.scrollTo(target, anchor: .top) }
             markerTarget = nil
+        }
+        // Home's "Confession times" opens the tab at the parish's times.
+        .onChange(of: environment.requestedParishSection, initial: true) { _, section in
+            guard let section else { return }
+            environment.requestedParishSection = nil
+            Task { @MainActor in
+                // Once the tab is on screen and laid out.
+                viaAnimated(reduceMotion: reduceMotion, duration: ViaMotion.parishStateChange) {
+                    proxy.scrollTo(section, anchor: .top)
+                }
+            }
         }
         }
         .viaScreenBackground()
@@ -253,9 +270,12 @@ struct ParishView: View {
                         .foregroundStyle(.tertiary)
                 }
                 HStack(spacing: ViaSpacing.small) {
-                    monthStat("\(summary?.practicesRecorded ?? 0)", "practices", symbol: "checkmark.circle")
-                    monthStat("\(summary?.formationSessions.count ?? 0)", "prayers", symbol: "book")
-                    monthStat("\(summary?.intentionsAnswered ?? 0)", "thanks given", symbol: "hands.and.sparkles")
+                    let practices = summary?.practicesRecorded ?? 0
+                    let prayers = summary?.formationSessions.count ?? 0
+                    let thanks = summary?.intentionsAnswered ?? 0
+                    monthStat(CountedFigure(count: practices, phrase: String(localized: "\(practices) practices", comment: "Impact snapshot figure: practices recorded this month. The number is shown large above the noun.")), symbol: "checkmark.circle")
+                    monthStat(CountedFigure(count: prayers, phrase: String(localized: "\(prayers) prayers", comment: "Parish month figure: prayer and study sessions this month. The number is shown large above the noun.")), symbol: "book")
+                    monthStat(CountedFigure(count: thanks, phrase: String(localized: "\(thanks) thanks given", comment: "Parish month figure: prayer intentions marked answered with thanks this month. The number is shown large above the rest of the phrase.")), symbol: "hands.and.sparkles")
                 }
                 Text("Only you can see this.")
                     .font(.caption)
@@ -270,11 +290,11 @@ struct ParishView: View {
         .accessibilityHint("Opens your Impact for the month")
     }
 
-    private func monthStat(_ value: String, _ label: LocalizedStringResource, symbol: String) -> some View {
+    private func monthStat(_ figure: CountedFigure, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Image(systemName: symbol).font(.caption).foregroundStyle(ViaColors.accent)
-            Text(value).font(.system(.title2, design: .serif).weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(figure.number).font(.system(.title2, design: .serif).weight(.semibold)).monospacedDigit()
+            Text(figure.label).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(ViaSpacing.medium)
@@ -500,6 +520,8 @@ struct ParishInfo: View {
         ViaInfoSection("Mass and confession times", symbol: "clock",
             "Times change, so confirm them with the parish before you travel.",
             "Parish staff can post times. Posts are marked Unverified until Via for Parishes can confirm who posted them, and for now they stay on this device.")
+        ViaInfoSection("Holy days and sacraments", symbol: "calendar.badge.exclamationmark",
+            "Holy days follow your country’s bishops’ conference. The sample parishes’ holy-day Mass times, phone numbers, and emails are samples and reach no one.")
         ViaInfoSection("Bulletins and announcements", symbol: "newspaper",
             .verbatim(ParishDirectoryLinks.announcementsNote))
         ViaInfoSection("Visiting another parish", symbol: "suitcase.rolling",

@@ -24,7 +24,7 @@ nonisolated enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .automatic: String(localized: "Automatic")
-        case .light: String(localized: "Light")
+        case .light: String(localized: "Light", comment: "Appearance option: light color scheme.")
         case .dark: String(localized: "Dark")
         }
     }
@@ -104,7 +104,7 @@ nonisolated enum HapticStrength: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .light: String(localized: "Light")
+        case .light: String(localized: "haptics.strength.light", defaultValue: "Light", comment: "Haptic strength option: a gentle, soft vibration (not the light color appearance).")
         case .standard: String(localized: "Standard")
         case .strong: String(localized: "Strong")
         }
@@ -119,6 +119,11 @@ nonisolated enum ViaHaptic: Sendable {
     case recorded
     /// Something finished: the day's practices, a course session.
     case success
+    /// Reaching a decade's large bead, where its mystery is announced: a
+    /// little firmer than a bead, so the fingers feel the new decade.
+    case decade
+    /// The turn between breathing in and breathing out in a guided prayer.
+    case breath
 }
 
 /// The haptics settings the whole app reads.
@@ -149,6 +154,19 @@ nonisolated struct HapticSettings: Equatable, Sendable {
             return switch strength {
             case .light: .impact(flexibility: .soft, intensity: 0.6)
             case .standard, .strong: .success
+            }
+        case .decade:
+            guard prayerBeads else { return nil }
+            return switch strength {
+            case .light: .impact(flexibility: .soft, intensity: 0.6)
+            case .standard: .impact(weight: .medium, intensity: 0.7)
+            case .strong: .impact(weight: .heavy, intensity: 0.8)
+            }
+        case .breath:
+            return switch strength {
+            case .light: .impact(flexibility: .soft, intensity: 0.3)
+            case .standard: .impact(flexibility: .soft, intensity: 0.5)
+            case .strong: .impact(flexibility: .soft, intensity: 0.75)
             }
         }
     }

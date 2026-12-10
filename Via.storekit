@@ -37,7 +37,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Courses, Advent and Lent retreats, and reading plans.",
+              "description": "Catechism courses, retreats, and reading plans.",
               "displayName": "Via Formation",
               "locale": "en_US"
             }
@@ -64,7 +64,7 @@
           },
           "localizations": [
             {
-              "description": "Courses, Advent and Lent retreats, and reading plans.",
+              "description": "Catechism courses, retreats, and reading plans.",
               "displayName": "Via Formation",
               "locale": "en_US"
             }
@@ -86,7 +86,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Everything in Formation, the Catechism in a year, and preparation guides.",
+              "description": "Formation, The generous life, and a rule of life.",
               "displayName": "Via Formation Plus",
               "locale": "en_US"
             }
@@ -113,7 +113,7 @@
           },
           "localizations": [
             {
-              "description": "Everything in Formation, the Catechism in a year, and preparation guides.",
+              "description": "Formation, The generous life, and a rule of life.",
               "displayName": "Via Formation Plus",
               "locale": "en_US"
             }
@@ -135,7 +135,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Via Formation for up to six people.",
+              "description": "Formation and children's and teens' tracks for six.",
               "displayName": "Via Family",
               "locale": "en_US"
             }
@@ -162,7 +162,7 @@
           },
           "localizations": [
             {
-              "description": "Via Formation for up to six people.",
+              "description": "Formation and children's and teens' tracks for six.",
               "displayName": "Via Family",
               "locale": "en_US"
             }
@@ -184,7 +184,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Via Formation Plus for up to six people.",
+              "description": "Formation Plus, family tracks, a family rule, for six.",
               "displayName": "Via Family Plus",
               "locale": "en_US"
             }
@@ -211,7 +211,7 @@
           },
           "localizations": [
             {
-              "description": "Via Formation Plus for up to six people.",
+              "description": "Formation Plus, family tracks, a family rule, for six.",
               "displayName": "Via Family Plus",
               "locale": "en_US"
             }
@@ -233,7 +233,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Via Formation for up to twelve people.",
+              "description": "Family tracks and godparent courses for twelve.",
               "displayName": "Via Extended Family",
               "locale": "en_US"
             }
@@ -260,7 +260,7 @@
           },
           "localizations": [
             {
-              "description": "Via Formation for up to twelve people.",
+              "description": "Family tracks and godparent courses for twelve.",
               "displayName": "Via Extended Family",
               "locale": "en_US"
             }
@@ -282,7 +282,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Via Formation Plus for up to twelve people.",
+              "description": "Formation Plus and a three-generation retreat, for 12.",
               "displayName": "Via Extended Family Plus",
               "locale": "en_US"
             }
@@ -309,7 +309,7 @@
           },
           "localizations": [
             {
-              "description": "Via Formation Plus for up to twelve people.",
+              "description": "Formation Plus and a three-generation retreat, for 12.",
               "displayName": "Via Extended Family Plus",
               "locale": "en_US"
             }

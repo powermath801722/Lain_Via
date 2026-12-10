@@ -37,7 +37,15 @@ nonisolated struct ViaWidgetSnapshot: Codable, Equatable, Sendable {
     /// A few practices not yet recorded, for the larger widget.
     var remainingPractices: [String]
 
-    static let appGroup = "group.com.example.Via"
+    /// "group." plus the app's bundle identifier, as in the entitlements
+    /// (`group.$(VIA_APP_BUNDLE_ID)`), so any signing team can build Via.
+    /// The widget's identifier is the app's with ".ViaWidgets" added.
+    static let appGroup: String = {
+        let identifier = Bundle.main.bundleIdentifier ?? "com.JacobLain.Via"
+        let suffix = ".ViaWidgets"
+        let app = identifier.hasSuffix(suffix) ? String(identifier.dropLast(suffix.count)) : identifier
+        return "group." + app
+    }()
     private static let key = "widget.snapshot"
 
     /// The day covering `date`, if the snapshot reaches that far.

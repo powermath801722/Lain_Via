@@ -90,6 +90,29 @@ nonisolated struct FormationSession: Identifiable, Equatable, Sendable {
     let completedAt: Date
 }
 
+// MARK: - Counted figures
+
+/// A count shown large above its noun, as on the Impact tiles.
+///
+/// The phrase comes from one plural-aware localized string ("3 practices"),
+/// so the noun agrees with the count in every language; the number is then
+/// lifted out so it can be styled on its own line.
+nonisolated struct CountedFigure: Equatable, Sendable {
+    let number: String
+    let label: String
+
+    init(count: Int, phrase: String) {
+        let candidates = [String(count), count.formatted()]
+        if let range = candidates.lazy.compactMap({ phrase.range(of: $0) }).first {
+            number = String(phrase[range])
+            label = phrase.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
+        } else {
+            number = count.formatted()
+            label = phrase
+        }
+    }
+}
+
 // MARK: - Periods
 
 nonisolated enum ImpactPeriod: String, CaseIterable, Identifiable, Sendable {
@@ -115,6 +138,16 @@ nonisolated enum ImpactPeriod: String, CaseIterable, Identifiable, Sendable {
         case .month: String(localized: "Month")
         case .season: String(localized: "Season")
         case .year: String(localized: "Year")
+        }
+    }
+
+    /// Shown when the ledger is empty for this period.
+    var nothingRecorded: String {
+        switch self {
+        case .week: String(localized: "Nothing recorded this week.", comment: "Impact ledger, empty for the current week.")
+        case .month: String(localized: "Nothing recorded this month.", comment: "Impact ledger, empty for the current month.")
+        case .season: String(localized: "Nothing recorded this season.", comment: "Impact ledger, empty for the current liturgical season.")
+        case .year: String(localized: "Nothing recorded this year.", comment: "Impact ledger, empty for the current year.")
         }
     }
 

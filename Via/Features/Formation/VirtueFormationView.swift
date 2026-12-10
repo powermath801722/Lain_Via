@@ -37,7 +37,7 @@ struct VirtueFormationView: View {
         if results.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
-            Text("\(results.count) \(results.count == 1 ? "virtue" : "virtues")")
+            Text("\(results.count) virtues", comment: "Number of virtues matching a search.")
                 .viaEyebrow()
             VStack(spacing: ViaSpacing.small) {
                 ForEach(results) { virtue in

@@ -116,6 +116,44 @@ enum PrayerReminders {
         }
     }
 
+    /// The reader's reminder for one prayer, such as the nightly Examen, if
+    /// they have set one.
+    static func time(for prayer: PrayerReminder, in defaults: UserDefaults = .standard) -> PrayerTime? {
+        times(in: defaults).first { $0.prayer == prayer }
+    }
+
+    /// Sets the one reminder for a prayer at the time the reader chose, or
+    /// removes it when `minutes` is nil. Other reminders are left alone, and
+    /// the days and switch of an existing reminder are kept.
+    @discardableResult
+    static func setTime(
+        for prayer: PrayerReminder,
+        minutes: Int?,
+        in defaults: UserDefaults = .standard
+    ) -> [PrayerTime] {
+        var all = times(in: defaults)
+        if let minutes {
+            let clamped = min(max(minutes, 0), 24 * 60 - 1)
+            if let index = all.firstIndex(where: { $0.prayer == prayer }) {
+                all[index].minutes = clamped
+            } else {
+                all.append(PrayerTime(prayer: prayer, minutes: clamped))
+            }
+        } else {
+            all.removeAll { $0.prayer == prayer }
+        }
+        save(all, in: defaults)
+        return times(in: defaults)
+    }
+
+    /// Pauses or resumes the reminder for a prayer without forgetting its time.
+    static func setOn(_ isOn: Bool, for prayer: PrayerReminder, in defaults: UserDefaults = .standard) {
+        var all = times(in: defaults)
+        guard let index = all.firstIndex(where: { $0.prayer == prayer }) else { return }
+        all[index].isOn = isOn
+        save(all, in: defaults)
+    }
+
     /// The notification requests for a set of prayer times: one per day for
     /// a time that repeats on some days, one daily request for every day.
     static func requests(for times: [PrayerTime]) -> [UNNotificationRequest] {

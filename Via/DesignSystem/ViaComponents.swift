@@ -153,6 +153,28 @@ struct PracticeRow: View {
     }
 }
 
+extension View {
+    /// Record or undo a practice by swiping its row from the leading edge, or
+    /// from its context menu — the same as tapping it, for readers who reach
+    /// for a swipe as they do in Reminders.
+    func viaPracticeActions(_ practice: DailyPractice, toggle: @escaping () -> Void) -> some View {
+        let title: LocalizedStringResource = practice.isCompleted
+            ? LocalizedStringResource("Undo", comment: "Swipe or menu action on a practice recorded today: removes today's record.")
+            : LocalizedStringResource("Record", comment: "Swipe or menu action on a practice: records it for today.")
+        let action = Button(action: toggle) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: practice.isCompleted ? "arrow.uturn.backward" : "checkmark")
+            }
+        }
+        return swipeActions(edge: .leading, allowsFullSwipe: true) {
+            action.tint(practice.isCompleted ? .gray : ViaColors.success)
+        }
+        .contextMenu { action }
+    }
+}
+
 /// A funding request summary.
 struct FundingCard: View {
     let request: FundingRequest

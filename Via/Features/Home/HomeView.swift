@@ -3,7 +3,9 @@
 //  Lain_Via_Catholic_App_Design_2026
 //
 //  Three distinct zones: today's invitation, the next few practices, and the
-//  living parish. Not a long stack of identical rounded cards.
+//  living parish. Not a long stack of identical rounded cards. Above them, a
+//  small grid of shortcuts sorts the rest of Via into ten places, each one
+//  tap away (`HomeShortcutGrid`).
 //
 
 import SwiftUI
@@ -40,16 +42,29 @@ struct HomeView: View {
         (try? environment.practiceEngine.dailyPractices(on: today)) ?? []
     }
 
+    @Namespace private var transitions
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.xLarge) {
-                masthead
+                // Today in the Church first: the day, its Scripture, the
+                // prayer of the hour and today's witness. The shortcuts
+                // follow, so at the largest text sizes the day is still the
+                // first thing on the screen.
+                VStack(alignment: .leading, spacing: ViaSpacing.large) {
+                    masthead
+                    todayHero
+                    momentsRow
+                }
                 if let profile = (try? environment.accountStore.profile()) ?? nil,
                    let patron = environment.memberStore.patronFeastToday(today) {
                     PatronFeastCard(saint: patron, name: profile.displayName.split(separator: " ").first.map(String.init))
                 }
-                todayShelf
-                prayTodayZone
+                VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+                    ViaSectionLabel(text: "Shortcuts")
+                    HomeShortcutGrid(environment: environment)
+                }
                 practiceZone
                 parishZone
                 if !isQuiet {
@@ -59,6 +74,8 @@ struct HomeView: View {
             .padding(ViaSpacing.large)
             .viaPage()
         }
+        // Practices swipe to record, as in a list.
+        .swipeActionsContainer()
         .viaScreenBackground()
         .navigationTitle("Via")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,99 +90,70 @@ struct HomeView: View {
 
             Text(greeting)
                 .viaDisplay()
-
-            // Today's celebration in its own color, over the season's theme.
-            if let liturgicalDay, liturgicalDay.hasFeastColor {
-                FeastMarker(day: liturgicalDay)
-                    .padding(.top, ViaSpacing.xSmall)
-            }
+            // Today's celebration and its color are on the pane below.
         }
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Today, side by side
+    // MARK: - Today in the Church
 
-    /// The day in the Church, today's invitation, and a witness, stacked full
-    /// width so the page only scrolls one way.
-    private var todayShelf: some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            ViaSectionLabel(text: "Today")
-            VStack(spacing: ViaSpacing.medium) {
-                if let liturgicalDay {
-                    LiturgicalDayHero(day: liturgicalDay)
-                }
-
-                if let invitation = DailyInvitationLibrary.invitation(for: today) {
-                    NavigationLink {
-                        GuidedPrayerView(
-                            guide: .lectio,
-                            theme: .scripture,
-                            reading: invitation.passageText.map {
-                                ScriptureReading(reference: invitation.scriptureReference, text: $0)
-                            }
-                        )
-                    } label: {
-                        invitationCard(invitation)
+    /// The day on stained glass, with its Scripture; the whole pane opens
+    /// Lectio Divina with the passage, zooming out of the card.
+    @ViewBuilder
+    private var todayHero: some View {
+        let invitation = DailyInvitationLibrary.invitation(for: today)
+        if let liturgicalDay {
+            NavigationLink {
+                GuidedPrayerView(
+                    guide: .lectio,
+                    theme: .scripture,
+                    reading: invitation.flatMap { invitation in
+                        invitation.passageText.map {
+                            ScriptureReading(reference: invitation.scriptureReference, text: $0)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Pray with this verse using Lectio Divina")
-                }
-
-                if let saint = SaintLibrary.witness(for: liturgicalDay, date: today) {
-                    NavigationLink {
-                        SaintDetailView(saint: saint)
-                    } label: {
-                        SaintHeroCard(saint: saint, eyebrow: "A witness for today")
-                            .frame(maxWidth: .infinity, minHeight: 220)
+                )
+                .viaZoomDestination(id: "today", in: transitions, reduceMotion: reduceMotion)
+            } label: {
+                TodayInTheChurchHero(day: liturgicalDay, invitation: invitation)
+                    .matchedTransitionSource(id: "today", in: transitions)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Pray with this verse using Lectio Divina")
+            .accessibilityIdentifier("home.today")
+            .contextMenu {
+                if let invitation {
+                    ShareLink(item: [invitation.passageText, invitation.scriptureReference].compactMap(\.self).joined(separator: "\n")) {
+                        Label("Share this verse", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
     }
 
-    private func invitationCard(_ invitation: DailyInvitation) -> some View {
-        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            // The eyebrow's weight, in the card's own ink: the shared muted
-            // gray is for pages and fell to low contrast on the deep block.
-            Text("Today's invitation")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(ViaColors.onEmphasisSurface.opacity(0.85))
-            Text(invitation.headline)
-                .font(.system(.title, design: .serif))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(invitation.body)
-                .viaBody()
-            Spacer(minLength: 0)
-            HStack {
-                Text(invitation.scriptureReference)
-                    .font(.subheadline.weight(.medium))
-                Spacer()
-                Label("Pray with it", systemImage: "text.book.closed")
-                    .font(.caption.weight(.semibold))
-                    .opacity(0.85)
+    // MARK: - The prayer of this hour, and today's witness
+
+    /// Side by side at the usual sizes; one above the other when the text
+    /// is large, so neither card squeezes its words.
+    private var momentsRow: some View {
+        let layout = dynamicTypeSize > .large
+            ? AnyLayout(VStackLayout(spacing: ViaSpacing.medium))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: ViaSpacing.medium))
+        return GlassEffectContainer(spacing: ViaSpacing.medium) {
+            layout {
+                prayNowCard
+                witnessCard
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(ViaColors.onEmphasisSurface)
-        .padding(ViaSpacing.large)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(ViaColors.emphasisSurface, in: RoundedRectangle(cornerRadius: ViaRadius.xLarge))
-        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Pray today
-
-    /// The prayer of this hour, and the Church's readings for today's Mass,
-    /// each one tap away.
-    private var prayTodayZone: some View {
+    @ViewBuilder
+    private var prayNowCard: some View {
         let hour = Calendar.current.component(.hour, from: today)
-        let moment = PrayerStudy.rhythm.first { $0.isCurrent(hour: hour) }
-
-        return VStack(alignment: .leading, spacing: ViaSpacing.medium) {
-            ViaSectionLabel(text: "Pray today")
-
-            if let moment {
-                NavigationLink {
+        if let moment = PrayerStudy.rhythm.first(where: { $0.isCurrent(hour: hour) }) {
+            NavigationLink {
+                Group {
                     if let guide = moment.guide {
                         GuidedPrayerView(guide: guide, theme: .prayer)
                     } else if let id = moment.prayerID, let prayer = PrayerLibrary.prayer(id: id) {
@@ -173,30 +161,37 @@ struct HomeView: View {
                     } else {
                         PrayerFormationView()
                     }
-                } label: {
-                    FormationLinkRow(
-                        title: .verbatim(moment.title),
-                        detail: .verbatim(moment.detail),
-                        symbol: moment.symbolName,
-                        tint: FormationTheme.prayer.tint
-                    )
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.prayNow")
+                .viaZoomDestination(id: "prayNow", in: transitions, reduceMotion: reduceMotion)
+            } label: {
+                HomeMomentCard(eyebrow: "Pray today", title: moment.title, detail: moment.detail) {
+                    Image(systemName: moment.symbolName)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(FormationTheme.prayer.tint)
+                        .frame(height: 30)
+                        .accessibilityHidden(true)
+                }
+                .matchedTransitionSource(id: "prayNow", in: transitions)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.prayNow")
+        }
+    }
 
-            if let url = Self.massReadingsURL(for: today) {
-                Link(destination: url) {
-                    FormationLinkRow(
-                        title: "Today’s Mass readings",
-                        detail: "The readings for today, from the USCCB",
-                        symbol: "book.pages",
-                        tint: FormationTheme.scripture.tint
-                    )
+    @ViewBuilder
+    private var witnessCard: some View {
+        if let saint = SaintLibrary.witness(for: liturgicalDay, date: today) {
+            NavigationLink {
+                SaintDetailView(saint: saint)
+                    .viaZoomDestination(id: "witness", in: transitions, reduceMotion: reduceMotion)
+            } label: {
+                HomeMomentCard(eyebrow: "A witness for today", title: saint.name, detail: "“\(saint.epithet)”", italicDetail: true) {
+                    SaintWindow(saint: saint)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.massReadings")
+                .matchedTransitionSource(id: "witness", in: transitions)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.witness")
         }
     }
 
@@ -238,8 +233,9 @@ struct HomeView: View {
                 .padding(.vertical, ViaSpacing.small)
                 .background(
                     ViaColors.surface,
-                    in: RoundedRectangle(cornerRadius: ViaRadius.small)
+                    in: RoundedRectangle(cornerRadius: ViaRadius.medium, style: .continuous)
                 )
+                .viaPracticeActions(practice) { toggle(practice) }
             }
 
             ViaPrimaryButton(

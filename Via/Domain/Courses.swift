@@ -12,15 +12,26 @@
 //  presented as the Church's (Charter 4).
 //
 //  Which plan includes what:
-//  • Everyone, free: Sunday preparation — praying the readings is prayer.
-//  • Via Formation and every plan above it: the courses (among them Reading
-//    Vatican II and the popes on the Church's social teaching) and the Advent
-//    and Lenten retreats.
+//  • Everyone, free: Sunday preparation, and every course on prayer or the
+//    sacraments — The Mass, part by part; The seven sacraments; Learning to
+//    pray; and the general confession guide. Prayer and the sacraments are
+//    never behind a plan (`MembershipPolicy.neverGated`).
+//  • Via Formation and every plan above it: the courses (among them The
+//    Creed and Life in Christ, Reading Vatican II, and the popes on the
+//    Church's social teaching) and the Advent and Lenten retreats.
 //  • Formation Plus and above: Canon Law for the lay faithful, the Fathers
-//    and Doctors on prayer, and the guides for spiritual direction and for a
-//    general confession.
+//    and Doctors on prayer, The generous life retreat, and the guides for
+//    spiritual direction and a rule of life.
 //  • The family plans and organizations: the tracks for children and teens,
-//    among them shorter versions of the source courses.
+//    among them the Creed and the commandments.
+//  • Family Plus and Extended Family Plus: a family rule of life.
+//  • Extended Family (both): the godparents' and grandparents' tracks;
+//    Extended Family Plus adds a retreat for three generations.
+//  • Organizations each have their own: classroom units (Education), small-
+//    group guides and a catechist's kit (Parishes), and formation pathways
+//    (Dioceses, and a provincial one for Archdioceses). Organizations include
+//    every personal course too, and a diocese includes its parishes' and
+//    schools' content.
 //
 //  A session on a Church document also opens that document — the council,
 //  the encyclical, the canons, or the Doctor's own writing — beside the
@@ -40,20 +51,25 @@ nonisolated struct CourseSession: Identifiable, Hashable, Sendable {
     let practice: SuggestedPractice
     /// The Church document the session reads, when it reads one.
     var source: PrimarySource? = nil
+    /// For whoever leads it with a class or group: the plan, step by step.
+    var leaderNotes: [String] = []
 
     var id: String { title }
 }
 
 nonisolated struct FormationCourse: Identifiable, Hashable, Sendable {
     enum Kind: String, CaseIterable, Sendable {
-        case course, retreat, guide, track
+        case course, retreat, guide, track, unit, groupGuide, pathway
 
         var title: String {
             switch self {
             case .course: String(localized: "Courses")
-            case .retreat: String(localized: "Seasonal retreats")
-            case .guide: String(localized: "Preparation guides")
+            case .retreat: String(localized: "Retreats")
+            case .guide: String(localized: "Guides")
             case .track: String(localized: "For families")
+            case .unit: String(localized: "Classroom units")
+            case .groupGuide: String(localized: "Parish groups and catechists")
+            case .pathway: String(localized: "Formation pathways")
             }
         }
 
@@ -64,11 +80,53 @@ nonisolated struct FormationCourse: Identifiable, Hashable, Sendable {
             case .retreat: String(localized: "Week")
             case .guide: String(localized: "Step")
             case .track: String(localized: "Week")
+            case .unit: String(localized: "Lesson")
+            case .groupGuide: String(localized: "Meeting")
+            case .pathway: String(localized: "Stage")
+            }
+        }
+
+        /// Progress through a course, such as "2 of 8 sessions · Six weeks".
+        /// Whole strings per kind so each language can pluralize the noun.
+        func progress(finished: Int, total: Int, note: String) -> String {
+            switch self {
+            case .course:
+                String(localized: "\(finished) of \(total) sessions · \(note)", comment: "Course progress. First number: sessions finished; second: total sessions (pluralize the noun by it); %@: a short course note.")
+            case .retreat, .track:
+                String(localized: "\(finished) of \(total) weeks · \(note)", comment: "Retreat progress. First number: weeks finished; second: total weeks (pluralize the noun by it); %@: a short note.")
+            case .guide:
+                String(localized: "\(finished) of \(total) steps · \(note)", comment: "Preparation-guide progress. First number: steps finished; second: total steps (pluralize the noun by it); %@: a short note.")
+            case .unit:
+                String(localized: "\(finished) of \(total) lessons · \(note)", comment: "Classroom-unit progress. First number: lessons finished; second: total lessons (pluralize the noun by it); %@: a short note.")
+            case .groupGuide:
+                String(localized: "\(finished) of \(total) meetings · \(note)", comment: "Small-group guide progress. First number: meetings finished; second: total meetings (pluralize the noun by it); %@: a short note.")
+            case .pathway:
+                String(localized: "\(finished) of \(total) stages · \(note)", comment: "Formation-pathway progress. First number: stages finished; second: total stages (pluralize the noun by it); %@: a short note.")
+            }
+        }
+
+        /// The button that marks one session finished.
+        var markFinishedTitle: String {
+            switch self {
+            case .course: String(localized: "Mark this session finished", comment: "Button at the end of a course session.")
+            case .retreat, .track: String(localized: "Mark this week finished", comment: "Button at the end of a retreat or family-track week.")
+            case .guide: String(localized: "Mark this step finished", comment: "Button at the end of a preparation-guide step.")
+            case .unit: String(localized: "Mark this lesson finished", comment: "Button at the end of a classroom-unit lesson.")
+            case .groupGuide: String(localized: "Mark this meeting finished", comment: "Button at the end of a small-group meeting.")
+            case .pathway: String(localized: "Mark this stage finished", comment: "Button at the end of a formation-pathway stage.")
             }
         }
     }
 
-    enum Library: Sendable { case formation, formationPlus, family }
+    /// The plan whose library first holds a course.
+    enum Library: Sendable, CaseIterable {
+        case free, formation, formationPlus, family, familyPlus, extendedFamily, extendedFamilyPlus
+        case education, parish, diocese, archdiocese
+    }
+
+    /// What a course is about. Prayer and the sacraments are never gated, so
+    /// a course on either is always in the free library.
+    enum Subject: Sendable { case study, prayer, sacraments }
 
     let id: String
     let kind: Kind
@@ -79,13 +137,22 @@ nonisolated struct FormationCourse: Identifiable, Hashable, Sendable {
     let note: String
     let symbolName: String
     let sessions: [CourseSession]
+    var subject: Subject = .study
 
     /// The plan that first includes this course.
     var requiredTier: MembershipTier {
         switch library {
+        case .free: .free
         case .formation: .formation
         case .formationPlus: .formationPlus
         case .family: .family
+        case .familyPlus: .familyPlus
+        case .extendedFamily: .extendedFamily
+        case .extendedFamilyPlus: .extendedFamilyPlus
+        case .education: .education
+        case .parish: .parish
+        case .diocese: .diocese
+        case .archdiocese: .archdiocese
         }
     }
 }
@@ -99,21 +166,63 @@ extension MembershipTier {
         }
     }
 
+    /// The godparents' and grandparents' tracks: both Extended Family plans
+    /// and every organization.
+    nonisolated var includesExtendedFamily: Bool {
+        switch self {
+        case .extendedFamily, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese: true
+        case .free, .formation, .formationPlus, .family, .familyPlus: false
+        }
+    }
+
     nonisolated func includes(_ course: FormationCourse) -> Bool {
         switch course.library {
+        case .free: true
         case .formation: includesFormation
         case .formationPlus: includesFormationPlus
         case .family: includesFamily
+        // The family plans with the Plus library, and organizations.
+        case .familyPlus: includesFamily && includesFormationPlus
+        case .extendedFamily: includesExtendedFamily
+        case .extendedFamilyPlus: includesExtendedFamily && includesFormationPlus
+        // A diocese includes Via Education for its schools and Via for
+        // Parishes for its parishes; an archdiocese includes a diocese's.
+        case .education: [.education, .diocese, .archdiocese].contains(self)
+        case .parish: [.parish, .diocese, .archdiocese].contains(self)
+        case .diocese: [.diocese, .archdiocese].contains(self)
+        case .archdiocese: self == .archdiocese
         }
+    }
+
+    /// The courses this plan includes.
+    nonisolated var courses: [FormationCourse] {
+        CourseLibrary.all.filter { includes($0) }
+    }
+
+    /// The courses that first appear with this plan — what it adds.
+    nonisolated var ownCourses: [FormationCourse] {
+        CourseLibrary.all.filter { $0.requiredTier == self }
     }
 }
 
 nonisolated enum CourseLibrary {
 
     static let all: [FormationCourse] = [
-        interiorLife, theMass, readingVaticanII, socialTeaching, advent, lent,
-        canonLawForTheLaity, fathersAndDoctorsOnPrayer, spiritualDirection, generalConfession,
-        childrenAtHome, childrenTeachersOfTheFaith, teensWhoIsJesus, teensWhereTheChurchSaysIt
+        // Free: prayer and the sacraments.
+        theMass, sevenSacraments, learningToPray, generalConfession,
+        // Via Formation.
+        theCreed, lifeInChrist, interiorLife, readingVaticanII, socialTeaching, advent, lent,
+        // Via Formation Plus.
+        canonLawForTheLaity, fathersAndDoctorsOnPrayer, generousLifeRetreat, spiritualDirection, ruleOfLife,
+        // Families.
+        childrenAtHome, childrenCreed, childrenCommandments, childrenTeachersOfTheFaith,
+        teensWhoIsJesus, teensCreed, teensCommandments, teensWhereTheChurchSaysIt,
+        familyRuleOfLife,
+        godparents, grandparents, threeGenerations,
+        // Organizations.
+        creedUnit, lifeInChristUnit, holinessUnit,
+        generousLifeGroups, creedGroups, catechistKit,
+        diocesanPathway, provincialPathway
     ]
 
     static func courses(of kind: FormationCourse.Kind) -> [FormationCourse] {
@@ -124,19 +233,20 @@ nonisolated enum CourseLibrary {
         all.first { $0.id == id }
     }
 
-    private static func session(
+    /// One session, written compactly.
+    static func session(
         _ title: String, _ scripture: String, _ catechism: String,
         _ questions: [String], practice: String, _ detail: String, _ category: PracticeCategory,
-        reading source: PrimarySource? = nil
+        reading source: PrimarySource? = nil, leader leaderNotes: [String] = []
     ) -> CourseSession {
         CourseSession(
             title: title, scripture: scripture, catechism: catechism, questions: questions,
             practice: SuggestedPractice(title: practice, detail: detail, category: category),
-            source: source
+            source: source, leaderNotes: leaderNotes
         )
     }
 
-    private static func doc(_ id: String) -> PrimarySource? { PrimarySources.source(id: id) }
+    static func doc(_ id: String) -> PrimarySource? { PrimarySources.source(id: id) }
 
     // MARK: Courses
 
@@ -169,7 +279,7 @@ nonisolated enum CourseLibrary {
     )
 
     static let theMass = FormationCourse(
-        id: "course.theMass", kind: .course, library: .formation,
+        id: "course.theMass", kind: .course, library: .free,
         title: "The Mass, part by part",
         summary: "Five sessions walking through the Mass, from the opening rites to the sending forth.",
         note: "Good before First Communion or when returning to Mass.",
@@ -190,7 +300,8 @@ nonisolated enum CourseLibrary {
             session("We are sent", "Matthew 28:16–20", "CCC 1332",
                     ["Where am I sent this week?", "Whom could I bring Christ to?"],
                     practice: "Carry one line home", "Take one line from Mass into the week", .service)
-        ]
+        ],
+        subject: .sacraments
     )
 
     static let readingVaticanII = FormationCourse(
@@ -426,7 +537,7 @@ nonisolated enum CourseLibrary {
     )
 
     static let generalConfession = FormationCourse(
-        id: "guide.generalConfession", kind: .guide, library: .formationPlus,
+        id: "guide.generalConfession", kind: .guide, library: .free,
         title: "Preparing for a general confession",
         summary: "A slow, honest review of your life before the sacrament of Reconciliation.",
         note: "Four steps, over a week or two.",
@@ -444,7 +555,8 @@ nonisolated enum CourseLibrary {
             session("Going to confession", "James 5:16", "CCC 1455–1460",
                     ["When will I go?", "What penance and new start am I ready for?"],
                     practice: "Make an appointment", "Ask a priest for time for a general confession", .prayer)
-        ]
+        ],
+        subject: .sacraments
     )
 
     // MARK: Family tracks

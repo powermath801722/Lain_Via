@@ -90,6 +90,55 @@ final class Lain_Via_Catholic_App_Design_2026UITests: XCTestCase {
                       "Charter did not open")
     }
 
+    /// The navigation bar slides away on scrolling down a long page and
+    /// stays away on a small scroll back up, with a floating back button in
+    /// its place; back at the top, the bar and its Home button return. The
+    /// floating button goes to Home from a tab's first screen.
+    @MainActor
+    func testBarStaysHiddenUntilTheTopWithAFloatingBackButton() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("-ViaUITesting")
+        app.launch()
+
+        let learn = app.buttons["tab.learn"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 5))
+        learn.tap()
+
+        let barHome = app.buttons["tab.backToHome"]
+        let floatingBack = app.buttons["floating.back"]
+        XCTAssertTrue(barHome.waitForExistence(timeout: 5), "Learn opens without its Home button")
+        XCTAssertFalse(floatingBack.exists, "The floating back button shows with the bar")
+
+        // Down the page: the bar goes, the floating button comes.
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertTrue(barHome.waitForNonExistence(timeout: 5), "The bar did not hide on scrolling down")
+        XCTAssertTrue(floatingBack.waitForExistence(timeout: 5), "No floating back button while the bar is hidden")
+        XCTAssertEqual(floatingBack.label, "Back to Home")
+
+        // A little way back up, mid-page: the bar stays away.
+        let window = app.windows.firstMatch
+        let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertFalse(barHome.exists, "The bar came back on a small scroll up, mid-page")
+        XCTAssertTrue(floatingBack.exists, "The floating back button went away mid-page")
+
+        // Back at the top: the bar and its Home button return.
+        for _ in 0..<6 where !barHome.exists {
+            app.swipeDown()
+        }
+        XCTAssertTrue(barHome.waitForExistence(timeout: 5), "The bar did not return at the top")
+        XCTAssertTrue(floatingBack.waitForNonExistence(timeout: 5), "The floating back button stayed with the bar")
+
+        // Down again, and the floating button goes Home.
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertTrue(floatingBack.waitForExistence(timeout: 5))
+        floatingBack.tap()
+        XCTAssertTrue(app.buttons["tab.home"].isSelected, "The floating back button did not go to Home")
+    }
+
     /// The first control whose label starts with `text` — list rows combine a
     /// title and its subtitle into one label.
     private func startingWith(_ text: String, in app: XCUIApplication) -> XCUIElement {

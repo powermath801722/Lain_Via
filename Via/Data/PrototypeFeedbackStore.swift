@@ -4,7 +4,7 @@
 //
 //  Usability responses, kept in `UserDefaults` as JSON, apart from the
 //  reader's own SwiftData records. Nothing is uploaded; the observer exports
-//  a CSV from Settings › Prototype testing.
+//  a CSV from More › Settings › Test with users.
 //
 
 import Foundation

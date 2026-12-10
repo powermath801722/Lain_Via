@@ -210,3 +210,27 @@ struct SettingsTests {
         #expect(grouped.count + SettingsPane.shownInMore.count == SettingsPane.allCases.count)
     }
 }
+
+@Suite("Localization-safe phrasing")
+struct LocalizationPhrasingTests {
+
+    /// Each decade's eyebrow is one whole string, never assembled from parts.
+    @Test func rosaryDecadeTitlesAreWholeStrings() {
+        #expect(RosaryMysterySet.joyful.decadeTitle(1) == "The First Joyful Mystery")
+        #expect(RosaryMysterySet.glorious.decadeTitle(5) == "The Fifth Glorious Mystery")
+        #expect(RosaryMysterySet.sorrowful.shortTitle == "Sorrowful")
+        let titles = RosaryMysterySet.allCases.flatMap { set in (1...5).map { set.decadeTitle($0) } }
+        #expect(Set(titles).count == 20)
+    }
+
+    /// A counted phrase splits into its number and the rest, so the number can
+    /// stand large while the noun still agrees with it.
+    @Test func countedFigureSplitsNumberFromNoun() {
+        let one = CountedFigure(count: 1, phrase: "1 work of mercy")
+        #expect(one.number == "1")
+        #expect(one.label == "work of mercy")
+        let many = CountedFigure(count: 12, phrase: "12 prácticas")
+        #expect(many.number == "12")
+        #expect(many.label == "prácticas")
+    }
+}

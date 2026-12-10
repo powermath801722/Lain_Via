@@ -645,3 +645,31 @@ nonisolated extension OrganizationDirectory {
         )
     ]
 }
+
+// MARK: - The works of mercy this week
+
+nonisolated extension CharityStudy {
+    /// One small, concrete way to live each work of mercy this week, keyed by
+    /// the work's title. Most need no money at all (CCC 2447).
+    static let mercyThisWeek: [String: String] = [
+        "Feed the hungry": "Bring two items from your parish pantry list to Mass on Sunday.",
+        "Give drink to the thirsty": "Leave cold water out for a delivery driver or the mail carrier.",
+        "Clothe the naked": "Choose one good coat or pair of shoes to give away, not only what is worn out.",
+        "Shelter the homeless": "Learn the name of a shelter near you, and ask what it needs.",
+        "Visit the sick": "Call or visit someone who is ill or homebound.",
+        "Visit the imprisoned": "Pray for someone in prison by name, or write to a prison ministry about how to help.",
+        "Bury the dead": "Go to a funeral at your parish, or send a note to someone grieving.",
+        "Instruct the ignorant": "Share one thing you learned about the faith this week, gently.",
+        "Counsel the doubtful": "Make time to listen to a friend who is unsure, without hurrying to answer.",
+        "Admonish sinners": "Before correcting anyone, pray for them, and speak privately and kindly.",
+        "Bear wrongs patiently": "Let one slight pass this week without a reply.",
+        "Forgive offenses willingly": "Name one person to forgive in your prayer tonight.",
+        "Comfort the afflicted": "Send a message to someone who is having a hard time.",
+        "Pray for the living and the dead": "Pray for someone who has died, and for someone who has no one to pray for them."
+    ]
+
+    /// This week's way to live a work of mercy, or its usual example.
+    static func thisWeek(_ work: WorkOfMercy) -> String {
+        mercyThisWeek[work.title] ?? work.example
+    }
+}

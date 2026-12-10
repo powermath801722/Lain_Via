@@ -55,6 +55,17 @@ struct PrimarySourcesView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
                 .accessibilityIdentifier("sources.collection")
+
+                // Every collection at once, searchable, with the Bible,
+                // the saints, the prayers, and the plans besides.
+                NavigationLink {
+                    LibraryView()
+                } label: {
+                    Label("Search them all in the Library", systemImage: "magnifyingglass")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ViaColors.accent)
+                }
+                .accessibilityIdentifier("sources.library")
             }
 
             switch collection {

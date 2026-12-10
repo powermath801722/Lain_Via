@@ -49,7 +49,8 @@ struct CoursesView: View {
                             "The Catechism on it",
                             "For the Church’s documents, the document itself",
                             "Questions to pray with",
-                            "One practice to try"
+                            "One practice to try",
+                            "For classes, groups, and pathways, notes for the leader"
                         )
                     }
                     ViaInfoWhy(.teachingIsReviewed, "Every session sends you to the Church’s own texts, so the sources, not Via, have the last word.")
@@ -140,7 +141,7 @@ struct CoursesView: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     if isIncluded {
-                        Text("\(finished) of \(course.sessions.count) \(course.kind.sessionName.lowercased())s · \(course.note)")
+                        Text(course.kind.progress(finished: finished, total: course.sessions.count, note: course.note))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(FormationTheme.prayer.tint)
                     } else {
@@ -301,10 +302,17 @@ struct CourseSessionView: View {
                 SuggestedPracticeList(practices: [session.practice], tint: FormationTheme.virtue.tint)
             }
 
+            // Classroom units, parish groups, and pathways: how to lead it.
+            if !session.leaderNotes.isEmpty {
+                StudyBlock(eyebrow: "For the leader", title: "Leader’s notes", tint: ViaColors.brass) {
+                    StudyBulletList(items: session.leaderNotes, tint: ViaColors.brass, symbol: "checklist", symbolScale: .caption)
+                }
+            }
+
             Button {
                 toggleDone()
             } label: {
-                Label(isDone ? "Finished — tap to undo" : "Mark this \(course.kind.sessionName.lowercased()) finished",
+                Label(isDone ? String(localized: "Finished — tap to undo") : course.kind.markFinishedTitle,
                       systemImage: isDone ? "checkmark.circle.fill" : "checkmark.circle")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)

@@ -461,6 +461,44 @@ nonisolated enum RosaryMysterySet: String, CaseIterable, Identifiable, Sendable 
         }
     }
 
+    /// The set's name alone, for the set picker chips.
+    var shortTitle: String {
+        switch self {
+        case .joyful: String(localized: "Joyful", comment: "Rosary set picker chip: short name of the Joyful Mysteries.")
+        case .luminous: String(localized: "Luminous", comment: "Rosary set picker chip: short name of the Luminous Mysteries.")
+        case .sorrowful: String(localized: "Sorrowful", comment: "Rosary set picker chip: short name of the Sorrowful Mysteries.")
+        case .glorious: String(localized: "Glorious", comment: "Rosary set picker chip: short name of the Glorious Mysteries.")
+        }
+    }
+
+    /// The eyebrow above a decade's mystery, such as "The First Joyful Mystery".
+    /// One whole string per set and decade so each language can order and
+    /// agree the ordinal and adjective itself.
+    func decadeTitle(_ decade: Int) -> String {
+        switch (self, max(1, min(decade, 5))) {
+        case (.joyful, 1): return String(localized: "The First Joyful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.joyful, 2): return String(localized: "The Second Joyful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.joyful, 3): return String(localized: "The Third Joyful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.joyful, 4): return String(localized: "The Fourth Joyful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.joyful, _): return String(localized: "The Fifth Joyful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.luminous, 1): return String(localized: "The First Luminous Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.luminous, 2): return String(localized: "The Second Luminous Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.luminous, 3): return String(localized: "The Third Luminous Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.luminous, 4): return String(localized: "The Fourth Luminous Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.luminous, _): return String(localized: "The Fifth Luminous Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.sorrowful, 1): return String(localized: "The First Sorrowful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.sorrowful, 2): return String(localized: "The Second Sorrowful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.sorrowful, 3): return String(localized: "The Third Sorrowful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.sorrowful, 4): return String(localized: "The Fourth Sorrowful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.sorrowful, _): return String(localized: "The Fifth Sorrowful Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.glorious, 1): return String(localized: "The First Glorious Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.glorious, 2): return String(localized: "The Second Glorious Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.glorious, 3): return String(localized: "The Third Glorious Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.glorious, 4): return String(localized: "The Fourth Glorious Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        case (.glorious, _): return String(localized: "The Fifth Glorious Mystery", comment: "Rosary: eyebrow above the mystery announced before a decade.")
+        }
+    }
+
     /// The days John Paul II proposed in Rosarium Virginis Mariae 38.
     var traditionalDays: String {
         switch self {
@@ -574,27 +612,39 @@ nonisolated enum RosaryGuide {
             steps.append(RosaryStep(index: steps.count, kind: kind, decade: decade, beadNumber: bead, title: title, prayerID: prayer))
         }
 
-        add(.signOfTheCross, "Sign of the Cross", prayer: "prayer.sign-of-the-cross")
-        add(.creed, "Apostles’ Creed", prayer: "prayer.apostles-creed")
-        add(.ourFather, "Our Father", prayer: "prayer.our-father")
-        for (bead, intention) in ["for an increase of faith", "for an increase of hope", "for an increase of charity"].enumerated() {
-            add(.hailMary, "Hail Mary — \(intention)", bead: bead + 1, prayer: "prayer.hail-mary")
+        // The names of the prayers only, in the reader's language; the
+        // prayers' texts come from `PrayerLibrary` and are never changed here.
+        let signOfTheCross = String(localized: "Sign of the Cross", comment: "Rosary step: the name of the prayer.")
+        let ourFather = String(localized: "Our Father", comment: "Rosary step: the name of the prayer.")
+        let hailMary = String(localized: "Hail Mary", comment: "Rosary step: the name of the prayer.")
+        let gloryBe = String(localized: "Glory Be", comment: "Rosary step: the name of the prayer (the doxology).")
+
+        add(.signOfTheCross, signOfTheCross, prayer: "prayer.sign-of-the-cross")
+        add(.creed, String(localized: "Apostles’ Creed", comment: "Rosary step: the name of the prayer."), prayer: "prayer.apostles-creed")
+        add(.ourFather, ourFather, prayer: "prayer.our-father")
+        let openingHailMarys = [
+            String(localized: "Hail Mary — for an increase of faith", comment: "Rosary step: the first of the three opening Hail Marys and its intention."),
+            String(localized: "Hail Mary — for an increase of hope", comment: "Rosary step: the second of the three opening Hail Marys and its intention."),
+            String(localized: "Hail Mary — for an increase of charity", comment: "Rosary step: the third of the three opening Hail Marys and its intention.")
+        ]
+        for (bead, title) in openingHailMarys.enumerated() {
+            add(.hailMary, title, bead: bead + 1, prayer: "prayer.hail-mary")
         }
-        add(.gloryBe, "Glory Be", prayer: "prayer.glory-be")
+        add(.gloryBe, gloryBe, prayer: "prayer.glory-be")
 
         for (offset, mystery) in set.mysteries.enumerated() {
             let decade = offset + 1
             add(.mystery, mystery.title, decade: decade, prayer: nil)
-            add(.ourFather, "Our Father", decade: decade, prayer: "prayer.our-father")
+            add(.ourFather, ourFather, decade: decade, prayer: "prayer.our-father")
             for bead in 1...10 {
-                add(.hailMary, "Hail Mary", decade: decade, bead: bead, prayer: "prayer.hail-mary")
+                add(.hailMary, hailMary, decade: decade, bead: bead, prayer: "prayer.hail-mary")
             }
-            add(.gloryBe, "Glory Be", decade: decade, prayer: "prayer.glory-be")
-            add(.fatima, "Fatima Prayer", decade: decade, prayer: "prayer.fatima")
+            add(.gloryBe, gloryBe, decade: decade, prayer: "prayer.glory-be")
+            add(.fatima, String(localized: "Fatima Prayer", comment: "Rosary step: the name of the prayer said after each decade (“O my Jesus”)."), decade: decade, prayer: "prayer.fatima")
         }
 
-        add(.hailHolyQueen, "Hail, Holy Queen", prayer: "prayer.hail-holy-queen")
-        add(.signOfTheCross, "Sign of the Cross", prayer: "prayer.sign-of-the-cross")
+        add(.hailHolyQueen, String(localized: "Hail, Holy Queen", comment: "Rosary step: the name of the prayer (Salve Regina)."), prayer: "prayer.hail-holy-queen")
+        add(.signOfTheCross, signOfTheCross, prayer: "prayer.sign-of-the-cross")
         return steps
     }
 
@@ -702,19 +752,27 @@ nonisolated enum GuidedPrayer: String, CaseIterable, Identifiable, Sendable {
     var steps: [StudySection] {
         switch self {
         case .examen:
+            // St. Ignatius's five points, in his order (Spiritual Exercises
+            // 43): thanksgiving, light, review, sorrow, and resolve.
             [
-                StudySection(title: "Become aware of God’s presence", paragraphs: [
-                    "Pause. Make the Sign of the Cross, and ask the Holy Spirit to help you see the day as God sees it:",
+                StudySection(title: "Give thanks", paragraphs: [
+                    "Make the Sign of the Cross. You are in God’s presence, and he is glad you came.",
+                    "Thank him for the gifts of this day — people, moments, small mercies — one by one."
+                ]),
+                StudySection(title: "Ask for light", paragraphs: [
+                    "Ask the Holy Spirit to help you see the day as God sees it, truthfully and without fear:",
                     Self.text("prayer.come-holy-spirit")
                 ]),
-                StudySection(title: "Review the day with gratitude", paragraphs: ["Walk through the day hour by hour. Notice the gifts — people, moments, small mercies — and give thanks for them."]),
-                StudySection(title: "Pay attention to your emotions", paragraphs: ["Where did you feel peace, joy, or love? Where did you feel restless, angry, or far from God? What might God be saying through them?"]),
-                StudySection(title: "Choose one moment and pray from it", paragraphs: [
-                    "Pick one moment that stands out. Speak to God about it honestly — with thanks, with sorrow, or with a request. If you need to ask forgiveness:",
+                StudySection(title: "Review the day", paragraphs: [
+                    "Walk through the day from waking until now, hour by hour: your thoughts, then your words, then what you did and left undone.",
+                    "Where was God at work? Where did you turn toward him, and where away? Notice, without judging yourself harshly."
+                ]),
+                StudySection(title: "Ask forgiveness", paragraphs: [
+                    "Tell God simply what you are sorry for. He is a Father who runs to meet his child (Luke 15:20). You may pray:",
                     Self.text("prayer.act-of-contrition")
                 ]),
-                StudySection(title: "Look toward tomorrow", paragraphs: [
-                    "Ask for the grace you will need tomorrow. End with the Our Father:",
+                StudySection(title: "Resolve with his grace", paragraphs: [
+                    "Choose one small thing to do differently tomorrow, and ask for the grace to do it. End with the Our Father:",
                     Self.text("prayer.our-father")
                 ])
             ]

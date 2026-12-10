@@ -7,7 +7,8 @@
 //  tab but Home has a back button to Home on its first screen; pages pushed
 //  within a tab have the system back button. The tab bar always stays in
 //  full; the navigation bar slides away as the reader scrolls down a page
-//  and returns, back button and all, on any scroll up
+//  and returns, back button and all, back at the top. While it is away, a
+//  floating glass back button does the same thing
 //  (`viaHidesNavigationBarOnScroll()`).
 //
 
@@ -114,6 +115,11 @@ struct ViaRootView: View {
                     // Tapping the tab you're on goes back to its first screen,
                     // as in Apple's apps: a new identity rebuilds the stack.
                     .id(stackResets[tab, default: 0])
+                    // The floating back button on a tab's first screen goes
+                    // to Home, as the bar's does — on every tab but Home.
+                    .environment(\.viaTabOffersHome, tab != .home)
+                    // Switching back to a tab shows its bar again.
+                    .environment(\.viaTabIsSelected, isSelected)
                     // Every scroll view and list in the tab — and on every page
                     // pushed inside it — ends its content above the floating
                     // bar, so the last line is never hidden beneath it. The

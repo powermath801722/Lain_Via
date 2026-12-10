@@ -917,10 +917,8 @@ struct LiturgicalDayHero: View {
                     .textCase(nil)
                     .opacity(0.85)
                 Spacer()
-                LatinCross(thickness: 0.3, transomPosition: 0.33)
-                    .fill(ViaColors.brass)
-                    .frame(width: 14, height: 22)
-                    .accessibilityHidden(true)
+                SacredMark(day.occasion.sacredSymbol, size: 22, relativeTo: .caption)
+                    .foregroundStyle(LiturgicalTheme.haloGold)
             }
             Text(day.title)
                 .font(.system(.title, design: .serif))
@@ -954,19 +952,9 @@ struct LiturgicalDayHero: View {
         .foregroundStyle(theme.onEmphasisSurface)
         .padding(ViaSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The arch is drawn behind the words, so at large sizes the text
-        // runs over a faint outline rather than under a line drawn across it.
-        .background(alignment: .bottomTrailing) {
-            ZStack(alignment: .bottomTrailing) {
-                RoundedRectangle(cornerRadius: ViaRadius.xLarge, style: .continuous)
-                    .fill(theme.emphasisSurface)
-                ArchedOpening()
-                    .strokeBorder(theme.onEmphasisSurface.opacity(0.12), lineWidth: 1.5)
-                    .frame(width: 70, height: 104)
-                    .padding(ViaSpacing.medium)
-            }
-            .accessibilityHidden(true)
-        }
+        // Stained glass in the day's color, its leading faint behind the
+        // words; gold-edged on solemnities.
+        .viaSacredSurface(day.color, gold: day.isMarkedInGold)
         .accessibilityElement(children: .combine)
     }
 

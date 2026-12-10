@@ -82,16 +82,16 @@ nonisolated enum MembershipTier: String, CaseIterable, Identifiable, Codable, Se
     var tagline: String {
         switch self {
         case .free: String(localized: "Everything you need to pray, practice, and find your parish.")
-        case .formation: String(localized: "Deeper study: courses, seasonal retreats, and reading plans.")
-        case .formationPlus: String(localized: "The complete library, with the Catechism in a year and preparation guides.")
-        case .family: String(localized: "Via Formation for up to six people through Family Sharing.")
+        case .formation: String(localized: "Deeper study: courses on the Catechism, retreats, and reading plans.")
+        case .formationPlus: String(localized: "The complete library: The generous life, a rule of life, and the Catechism in a year.")
+        case .family: String(localized: "Via Formation and tracks on the Creed and the commandments for children and teens, for up to six people.")
         case .familyPlus: String(localized: "Via Formation Plus for up to six people through Family Sharing.")
         case .extendedFamily: String(localized: "Via Formation for grandparents, godparents, and cousins — up to twelve people across households.")
         case .extendedFamilyPlus: String(localized: "Via Formation Plus for up to twelve people across households.")
         case .education: String(localized: "For Catholic schools, religious education, and sacramental preparation programs.")
-        case .parish: String(localized: "Tools for parish staff to publish and verify their own information.")
-        case .diocese: String(localized: "Every parish in a diocese, verified and supported from one place.")
-        case .archdiocese: String(localized: "An archdiocese and the suffragan dioceses of its province.")
+        case .parish: String(localized: "Small groups, a catechist’s kit, and tools for parish staff.")
+        case .diocese: String(localized: "A formation pathway for every parish, with Via for Parishes and Via Education.")
+        case .archdiocese: String(localized: "An archdiocese and its province, walking through the Creed together.")
         }
     }
 
@@ -111,7 +111,8 @@ nonisolated enum MembershipTier: String, CaseIterable, Identifiable, Codable, Se
         }
     }
 
-    /// What this tier adds over the one below it.
+    /// What this tier adds over the one below it. Every line is something
+    /// Via has today; anything not yet built is in `comingFeatures`.
     var features: [String] {
         switch self {
         case .free:
@@ -122,6 +123,8 @@ nonisolated enum MembershipTier: String, CaseIterable, Identifiable, Codable, Se
                 String(localized: "Liturgical calendar and saint of the day"),
                 String(localized: "Worldwide parish search and temporary visits"),
                 String(localized: "Study notes on virtues, sacraments, charity, and mission"),
+                String(localized: "The Catechism, topic by topic, in its four parts, and The generous life"),
+                String(localized: "Courses on prayer and the sacraments: The Mass, part by part; The seven sacraments; Learning to pray; and a guide to a general confession"),
                 String(localized: "Mass Mode and Quiet Mode"),
                 String(localized: "With an account: a patron saint, greeted on their feast, and saved prayers"),
                 String(localized: "Prepare for Sunday: the coming Sunday’s readings, prayed ahead")
@@ -129,88 +132,76 @@ nonisolated enum MembershipTier: String, CaseIterable, Identifiable, Codable, Se
         case .formation:
             [
                 String(localized: "Reading plans: the Gospels in 90 days and the New Testament in a year"),
-                String(localized: "Courses: The Interior Life (6 sessions) and The Mass, part by part (5 sessions)"),
+                String(localized: "Courses on the Catechism: The Creed, article by article (8 sessions) and Life in Christ (8 sessions)"),
+                String(localized: "Courses: The Interior Life, Reading Vatican II, and the popes on the Church’s social teaching"),
                 String(localized: "Seasonal retreats for Advent (4 weeks) and Lent (6 weeks)"),
                 String(localized: "Everything works offline")
             ]
         case .formationPlus:
             [
                 String(localized: "Everything in Via Formation"),
+                String(localized: "The generous life: a six-week retreat on going beyond the minimum"),
+                String(localized: "Writing a rule of life: a five-step guide"),
                 String(localized: "The Catechism in a year, about eight paragraphs a day"),
-                String(localized: "Preparing for spiritual direction: a five-step guide"),
-                String(localized: "Preparing for a general confession: a four-step guide"),
-                String(localized: "New courses and retreats first, as they are added")
+                String(localized: "Courses: Canon Law for the lay faithful, and the Fathers and Doctors on prayer"),
+                String(localized: "Preparing for spiritual direction: a five-step guide")
             ]
         case .family:
             [
                 String(localized: "Everything in Via Formation"),
                 String(localized: "Shared with up to six people through Family Sharing"),
-                String(localized: "Faith at home: eight weeks of Bible stories for children"),
-                String(localized: "For teens: Who do you say I am? — six weeks with Jesus in the Gospels"),
+                String(localized: "For children: the Creed (8 weeks), the commandments (6 weeks), Bible stories (8 weeks), and saints who taught the Church"),
+                String(localized: "For teens: Why I believe, the commandments, Who do you say I am?, and Where does the Church say that?"),
                 String(localized: "Separate, private journals for each person")
             ]
         case .familyPlus:
             [
                 String(localized: "Everything in Via Family"),
-                String(localized: "Everything in Via Formation Plus, for each of the six: the spiritual direction and general confession guides"),
-                String(localized: "The children’s and teens’ tracks, plus every course and retreat"),
-                String(localized: "Live study cohorts for parents, and separate ones for teens")
+                String(localized: "Everything in Via Formation Plus, for each of the six: The generous life, a rule of life, and spiritual direction"),
+                String(localized: "A family rule of life: five steps for your household")
             ]
         case .extendedFamily:
             [
                 String(localized: "Everything in Via Family"),
                 String(localized: "Up to twelve people, in more than one household, by invitation"),
-                String(localized: "Every course, retreat, and family track, for each of the twelve"),
-                String(localized: "Godparent tracks that accompany a godchild through the year"),
-                String(localized: "A shared family calendar of baptism days, name days, and anniversaries"),
-                String(localized: "Shared intentions that each person chooses to add — never anyone’s journal")
+                String(localized: "For godparents: Walking with a godchild, six sessions through the year"),
+                String(localized: "For grandparents: Handing on the faith, six weeks")
             ]
         case .extendedFamilyPlus:
             [
                 String(localized: "Everything in Via Extended Family"),
-                String(localized: "Everything in Via Formation Plus, for each of the twelve: the spiritual direction and general confession guides"),
-                String(localized: "Live study cohorts for parents, godparents, and teens")
+                String(localized: "Everything in Via Formation Plus, for each of the twelve, with a family rule of life"),
+                String(localized: "Three generations: a four-week retreat for the whole family")
             ]
         case .education:
             [
-                String(localized: "Classroom and cohort licenses for students and catechists"),
                 String(localized: "Every course, retreat, guide, and family track, for every student and catechist"),
-                String(localized: "Curricula for First Communion, Confirmation, and RCIA/OCIA"),
-                String(localized: "Catechist dashboards that show progress through lessons, never prayer or journals"),
-                String(localized: "Lesson plans aligned to diocesan standards"),
-                String(localized: "Managed through Apple School Manager")
+                String(localized: "Classroom units with lesson plans and discussion questions: The Creed, Life in Christ, and Called to holiness"),
+                String(localized: "Sacrament preparation stays free for every family, in Learn")
             ]
         case .parish:
             [
-                String(localized: "Publish and update Mass and confession times"),
-                String(localized: "Parish-confirmed verification for your listing"),
-                String(localized: "Post events, volunteer needs, and bulletins"),
-                String(localized: "Submit funding requests for review"),
+                String(localized: "Post Mass, confession, and adoration times, shown as unverified"),
+                String(localized: "Small-group guides: The generous life (6 meetings) and The Creed (4 meetings)"),
+                String(localized: "The catechist’s kit: seven steps for parish catechists"),
                 String(localized: "Via Formation Plus for parish staff and ministry leaders: every course, retreat, guide, and family track")
             ]
         case .diocese:
             [
                 String(localized: "Everything in Via for Parishes, for every parish in the diocese"),
-                String(localized: "Every course, retreat, guide, and family track, for every parish’s staff and families"),
-                String(localized: "Diocese-confirmed verification for every parish listing"),
-                String(localized: "Diocesan news, events, and appeals in one place"),
                 String(localized: "Via Education for diocesan schools and religious education"),
-                String(localized: "A dedicated support contact and onboarding for parish staff")
+                String(localized: "From welcome to mission: a six-stage formation pathway for every parish")
             ]
         case .archdiocese:
             [
                 String(localized: "Everything in Via for Dioceses, for the archdiocese"),
-                String(localized: "Every course, retreat, guide, and family track, across the province"),
-                String(localized: "Coordinated listings across the suffragan dioceses of the province"),
-                String(localized: "Province-wide calendars, events, and pastoral letters"),
-                String(localized: "Review of formation content by the archdiocese’s own theologians"),
-                String(localized: "Priority support and a named account team")
+                String(localized: "The Creed through the Church’s year: a six-stage pathway for the whole province")
             ]
         }
     }
 
-    /// What this tier will add once it is written and reviewed — shown as
-    /// "Coming", never as available.
+    /// What this tier will add once it is written, reviewed, or built — shown
+    /// as "Coming", never as available.
     var comingFeatures: [String] {
         switch self {
         case .formation:
@@ -218,7 +209,29 @@ nonisolated enum MembershipTier: String, CaseIterable, Identifiable, Codable, Se
         case .formationPlus:
             [String(localized: "The archives: reading plans through the Church Fathers, the councils’ documents, and the encyclicals pope by pope, with a full timeline"),
              String(localized: "Live, small-group study led by trained catechists")]
-        default:
+        case .familyPlus:
+            [String(localized: "Live study cohorts for parents, and separate ones for teens")]
+        case .extendedFamily:
+            [String(localized: "A shared family calendar of baptism days, name days, and anniversaries"),
+             String(localized: "Shared intentions that each person chooses to add — never anyone’s journal")]
+        case .extendedFamilyPlus:
+            [String(localized: "Live study cohorts for parents, godparents, and teens")]
+        case .education:
+            [String(localized: "Classroom and cohort licenses, managed through Apple School Manager"),
+             String(localized: "Catechist dashboards that show progress through lessons, never prayer or journals")]
+        case .parish:
+            [String(localized: "Parish-confirmed verification for your listing"),
+             String(localized: "Post events, volunteer needs, and bulletins"),
+             String(localized: "Submit funding requests for review")]
+        case .diocese:
+            [String(localized: "Diocese-confirmed verification for every parish listing"),
+             String(localized: "Diocesan news, events, and appeals in one place"),
+             String(localized: "A dedicated support contact and onboarding for parish staff")]
+        case .archdiocese:
+            [String(localized: "Coordinated listings across the suffragan dioceses of the province"),
+             String(localized: "Province-wide calendars, events, and pastoral letters"),
+             String(localized: "Review of formation content by the archdiocese’s own theologians")]
+        case .free, .family:
             []
         }
     }

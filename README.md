@@ -56,21 +56,9 @@ illustrative, and no real money moves.
 
 ## Demo
 
-A captioned tour of the current design in eleven short chapters (a little over ten minutes in all), recorded in the iOS Simulator on December 4, 2026, in Advent. Each caption says what the screen is, how to reach it, and why it works the way it does. Every chapter plays on GitHub. The captions are burned in by `Tools/demo/caption.swift` from the caption files in `Tools/demo/`.
+Watch the demo video on YouTube: **[Via Demo Video](https://youtu.be/4yO7FtFUeN8)**
 
-| Chapter | What it shows | Length | Watch |
-| --- | --- | --- | --- |
-| 01. Welcome and onboarding | The welcome, your country and its calendar, your home parish, and an optional account. | 34 s | [docs/demo/01-welcome-and-onboarding.mp4](docs/demo/01-welcome-and-onboarding.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/01-welcome-and-onboarding.mp4) |
-| 02. Home | Today in the Church, today's invitation, a witness for today, and the top bar hiding as you read. | 46 s | [docs/demo/02-home.mp4](docs/demo/02-home.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/02-home.mp4) |
-| 03. Practice and prayer | Your rule of life, an ⓘ sheet, the Rosary bead by bead, and prayer reminders. | 57 s | [docs/demo/03-practice-and-prayer.mp4](docs/demo/03-practice-and-prayer.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/03-practice-and-prayer.mp4) |
-| 04. Parish | Your parish, Mass and confession times, a volunteer role, and finding a parish anywhere in the world. | 51 s | [docs/demo/04-parish.mp4](docs/demo/04-parish.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/04-parish.mp4) |
-| 05. Give | Funding requests and filters, a request's details and fee split, and How giving works. | 56 s | [docs/demo/05-give.mp4](docs/demo/05-give.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/05-give.mp4) |
-| 06. Learn | The six themes, courses and retreats, reading plans, the Doctors, and the Church's own texts. | 64 s | [docs/demo/06-learn.mp4](docs/demo/06-learn.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/06-learn.mp4) |
-| 07. Saints | The Cloud of Witnesses, a saint page, Catholic Online, All saints A to Z, and Saints of the nations. | 90 s | [docs/demo/07-saints.mp4](docs/demo/07-saints.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/07-saints.mp4) |
-| 08. Calendar | The month in color, a day, Around the world, a remembered feast day, and the traveling calendar. | 82 s | [docs/demo/08-calendar.mp4](docs/demo/08-calendar.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/08-calendar.mp4) |
-| 09. Mass Mode and Quiet Mode | Mass Mode on the season's background, the Anima Christi, and Quiet Mode hiding appeals. | 59 s | [docs/demo/09-mass-and-quiet-mode.mp4](docs/demo/09-mass-and-quiet-mode.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/09-mass-and-quiet-mode.mp4) |
-| 10. Settings and personalization | Display, text, and haptics: Dark Mode, Warm ink, accent, and haptics; then your country. | 52 s | [docs/demo/10-settings-and-personalization.mp4](docs/demo/10-settings-and-personalization.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/10-settings-and-personalization.mp4) |
-| 11. Navigation | The top bar that hides on scroll down and returns on scroll up, and the way back to Home. | 40 s | [docs/demo/11-navigation.mp4](docs/demo/11-navigation.mp4) · [on GitHub](https://github.com/powermath801722/Lain_Via/blob/main/docs/demo/11-navigation.mp4) |
+[![Via Demo Video on YouTube](https://img.youtube.com/vi/4yO7FtFUeN8/maxresdefault.jpg)](https://youtu.be/4yO7FtFUeN8)
 
 ## Walkthrough
 
@@ -78,10 +66,14 @@ How to reach each part of Via, what it is, and why it works the way it does. The
 reasons come from the [Catholic Product Charter](CatholicProductCharter.md).
 
 **Getting around.** Six tabs sit at the bottom: Home, Practice, Parish, Give, Learn,
-and More. The top bar works like Safari's: it slides away as you scroll down a page
-and comes back, with its back button, the moment you scroll up. Every tab but Home
-has a Home button on its first screen, and tapping the tab you are on returns to its
-first screen. *Why:* reading gets the whole screen, and there is always a way back.
+and More. The top bar slides away as you scroll down a page and stays away until
+you are back at the top; meanwhile a small round glass back button floats at the
+top left. Every tab but Home has a Home button on its first screen, and tapping the
+tab you are on returns to its first screen. Home's shortcuts (Pray, Mass readings,
+Calendar, Saints, Library, Find a parish, Confession times, Reminders, Give, Learn)
+reach the rest of Via in one tap, and the **Library** gathers every book and source
+on one searchable page. *Why:* reading gets the whole screen, there is always a way
+back, and nothing takes a hunt through several pages.
 
 **Information sheets (ⓘ).** Many pages have an ⓘ button in the top bar instead of
 long explanations. It opens a short sheet that ends with *Why Via does this* and the

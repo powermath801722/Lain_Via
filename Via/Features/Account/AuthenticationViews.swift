@@ -95,19 +95,23 @@ struct AuthenticationForm: View {
                 .listRowInsets(.vertical, 0)
             }
 
-            Section {
-                SignInWithAppleButton(isCreating ? .signUp : .signIn) { request in
-                    request.requestedScopes = [.fullName, .email]
-                } onCompletion: { result in
-                    handleApple(result)
+            // Only when the app is signed by a team that has the capability;
+            // without it the button can only fail.
+            if AppCapabilities.signInWithApple {
+                Section {
+                    SignInWithAppleButton(isCreating ? .signUp : .signIn) { request in
+                        request.requestedScopes = [.fullName, .email]
+                    } onCompletion: { result in
+                        handleApple(result)
+                    }
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    .frame(height: 50)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("auth.apple")
+                } footer: {
+                    Text("Apple can hide your email from Via. Via never sees your Apple Account password.")
                 }
-                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                .frame(height: 50)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .accessibilityIdentifier("auth.apple")
-            } footer: {
-                Text("Apple can hide your email from Via. Via never sees your Apple Account password.")
             }
 
             Section {

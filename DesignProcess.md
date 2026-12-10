@@ -157,8 +157,11 @@ feedback. Nothing is uploaded.
 
 ```
 Launch ─► Onboarding: welcome ─► bishops' conference ─► home parish ─► optional account
-Home ────┬─► Today: the day in the Church · today's invitation ─► Lectio Divina (with the passage) · a witness ─► Saint
-         ├─► Pray today: the prayer of this hour · today's Mass readings (USCCB)
+Home ────┬─► Shortcuts (one tap each): Pray ─► Prayer · Mass readings (USCCB) · Calendar · Saints
+         │     · Library · Find a parish · Reminders to pray — opened over Home, back to it
+         │     · Confession times ─► Parish tab, at its times · Give ─► Give tab · Learn ─► Learn tab
+         ├─► Today: the day in the Church · today's invitation ─► Lectio Divina (with the passage) · a witness ─► Saint
+         ├─► Pray today: the prayer of this hour
          └─► Your practices ─► Practice · Your parish ─► Parish · A need near you ─► Give
 Practice ─► Today's practices (record / undo / new) · This week · Impact
          ├─► Pray: Rosary · Examen · Lectio Divina · Sacred Heart novena · All prayers
@@ -168,9 +171,16 @@ Parish ──► The parish drawing (markers jump to their sections) · Your par
          ├─► Mass and confession times ─► Parish staff? Post your times
          └─► Events · Volunteer ─► Serve beyond your parish · Ministries · Your month ─► Impact
 Give ────► Filters ─► Request ─► Details · How giving works (ⓘ) · Charities and missions
-Learn ───► Today · Explore: Prayer · Scripture · Virtue · Sacraments · Charity · Mission
+Learn ───► Library (first, above Explore) · Explore: Prayer · Scripture · Virtue · Sacraments · Charity · Mission
          ├─► Saints and the Church: every saint · colors · the Church's own texts (councils, popes, Fathers, Doctors) · age by age
          └─► Your study: Courses and retreats · Reading plans · Doctors of the Church
+Library ─► One searchable page, shelves with counts: Scripture (the Bible and 73 books) · Catechism · Canon Law
+         · Councils · Encyclicals · Fathers · Doctors · the Mass and the liturgy · Prayers · Reading plans
+         · Courses · Saints (A–Z) · Organizations · More sources — each entry opens its text or page in one tap.
+         Reached from Home's shortcut, the top of Learn, Scripture's "Open any book", every study page's
+         Sources, the Church's own texts, and Siri/Spotlight ("Open the Library").
+Every page: the top bar slides away on scrolling down and stays away until the top; meanwhile a
+         floating glass back button (back a page, or to Home on a tab's first screen) stands in for it.
 More ────► Account ─► Plans · Quick settings · Calendar ─► Day ─► Celebration · Quiet / Mass Mode
          └─► Settings ─► Practice (reminders to pray) · Calendar · Privacy · Test with users · Review the teaching · About
 ```
@@ -187,6 +197,11 @@ More ────► Account ─► Plans · Quick settings · Calendar ─► D
 | Today card, feast marker, Settings status dot and cross | **The day's own color** | `LiturgicalDayHero`, `FeastMarker`, `ViaColors.feastAccent` |
 | Calendar cells, Mass Mode | The day's own color | `LiturgicalCalendarView.swift`, `MassModeView.swift` |
 | Body text, cards, hairlines | Fixed, for legibility | `ViaColors.background`, `.surface`, `.hairline` |
+| Surfaces about the day (Home's *Today in the Church*, the day card, a Rosary mystery) | **Stained glass** in the day's own color — a soft mesh with faint lancet leading — and a **gold edge on solemnities** and Feasts of the Lord | `StainedGlass`, `viaSacredSurface(_:gold:)`, `LiturgicalDay.isMarkedInGold` (`DesignSystem/SacredSymbols.swift`) |
+| Sacred signs | One sign per surface, in halo gold, drawn at SF-Symbol weight and scaling with text: the cross (Lent, the Triduum), the Chi-Rho (Advent, Easter, the year), the IHS (Christmas), the dove (Pentecost), the Marian monogram, the keys of Peter | `SacredSymbol`, `SacredMark`, `LiturgicalOccasion.sacredSymbol` |
+| Light | A candle's glow that breathes slowly; still with Reduce Motion and under UI tests | `CandleGlow` |
+| Type | Serif (New York) for sacred text — the day, prayers, Scripture — and SF for the interface | `viaSacredText()`, `viaDisplay()` (`DesignSystem/ViaTypography.swift`) |
+| Motion | One house spring; zoom transitions from Home's cards; all of it dropped with Reduce Motion | `ViaMotion.spring`, `viaSpring`, `viaZoomDestination` |
 
 The root view computes today's liturgical day, refreshes it when the app returns to
 the foreground and at midnight (`UIApplication.significantTimeChangeNotification`),
@@ -228,7 +243,7 @@ Each task is built into the app (`PrototypeArea.testTask` in
 
 | Area | Task | Steps that should happen |
 | --- | --- | --- |
-| Home | Find today's liturgical day and open the daily invitation | Home → read Today card → swipe → tap invitation → guided prayer opens |
+| Home | Find today's liturgical day and pray with its Scripture | Home → read the Today in the Church card → tap it → Lectio Divina opens with the passage |
 | Practice | Record one practice for today, then undo it | Practice → tap a practice (shows *Recorded*) → tap again (record removed) |
 | Parish | Start a three-day visit to another parish, then return home | Parish → *Change parish context* → choose a parish and 3 days → the context card shows the visit → *Return to my home parish* |
 | Give | Find how much of a gift reaches the parish | Give → open a request → *View funding breakdown* → read fee and net amount |
@@ -292,9 +307,12 @@ Automated tests check that the *rules* hold, while people test whether the desig
 | **`Old Testament and Compendium plans`** | Every day has a passage, a Catechism link, and a question; all 150 psalms once; every wisdom chapter; all 598 Compendium questions, one or two a day |
 | **`Doctors of the Church`**, **`Councils and source courses`** | All 38 Doctors in order of proclamation, each linked to the Vatican or New Advent; all 21 councils linked; every session on a Church document opens it |
 
-Three UI tests (`…UITests`): one launches once, opens all six tabs, and reaches
-Settings › Test with users and the Charter; one walks onboarding; one creates an
-email account. Under `-ViaUITesting` the app switches off animations (including the
+| **`Library`** | Every shelf is there and full; every link is one Via already holds (nothing invented); search reaches every shelf, the saints included |
+
+Four UI tests (`…UITests`): one launches once, opens all six tabs, and reaches
+Settings › Test with users and the Charter; one scrolls Learn to check that the top
+bar stays hidden until the top with the floating back button in its place; one
+walks onboarding; one creates an email account. Under `-ViaUITesting` the app switches off animations (including the
 Advent candles and votive flames), so XCTest is never kept waiting for the app to
 go idle.
 
@@ -424,7 +442,45 @@ QA reviewer, before real testers.
 | The back button vanished when the title bar minimized | Usability | Prototype | The title bar stays; tapping the current tab returns to its first screen |
 | The Mass Mode prayer was cut off | Usability | Prototype | The Anima Christi takes the screen while it is open |
 
-**Iteration 3 — first usability round with real testers:** *to be completed after
+**Iteration 3 — navigation review with the owner (2026-12-04)**
+
+| Finding | Theme | Phase revisited | Change |
+| --- | --- | --- | --- |
+| The top bar came back on any small scroll up, mid-page, which was confusing | Usability | Prototype | The bar hides on scrolling down and stays hidden until the reader is back at the top (`viaHidesNavigationBarOnScroll()`); it still shows at the top, on short pages, while searching, and when a page or tab returns |
+| With the bar away, the back button went with it | Usability | Prototype | A small floating Liquid Glass back button (`floating.back`) goes back a page, or to Home on a tab's first screen; it fades with the bar and honors Reduce Motion. The edge swipe back stays |
+| Pages were interconnected and finding one book meant several hops (Learn › Saints and the Church › the Church's own texts › Encyclicals › …) | Flow | Discovery | One **Library** (`ViaLibrary`, `LibraryView`): every book and source Via already has, in shelves with counts, searchable across all of them, each one tap from its text or page. Nothing new was written; every entry is read from the existing indexes |
+| The Library had to be found to help | Flow | Prototype | Reached from Home, first on Learn, Scripture's *Open any book*, every study page's Sources, the Church's own texts, and Siri/Spotlight |
+| Home had links scattered down the page | Flow | Prototype | Ten glass shortcut tiles under the greeting (4, 3, 2, or 1 to a row by text size): Pray, Mass readings, Calendar, Saints, Library, Find a parish, Confession times, Reminders, Give, Learn. The separate Mass readings row is gone |
+
+**Iteration 4 — Catechism content and every plan’s share, with the owner (2026-12-06)**
+
+| Finding | Theme | Phase revisited | Change |
+| --- | --- | --- | --- |
+| Learn had no way through the Catechism itself | Content | Discovery | *Learn › The Catechism*: its four parts, 64 topics (the Creed article by article; the liturgy and seven sacraments; dignity, Beatitudes, freedom, conscience, virtue, sin, grace, the Church, and each commandment; prayer and the Our Father), each with a summary, CCC paragraphs, a passage, a question, a practice, and links to Via’s own pages (`CatechismStudy`, `CatechismView`). Every range checked against vatican.va |
+| Nothing on going beyond what is required | Content | Discovery | *The generous life*: 15 topics — holiness, the Beatitudes, the minimum and the more, the counsels (ST I-II q.108 a.4), heroic virtue, the gifts, penance, almsgiving, consecration to Mary, the little way, daily Mass and adoration, direction, a rule of life — each with ways to go further and the note that they are gifts, grace first (CCC 2001–2011) |
+| Plans listed features that didn’t exist; the Mass course and confession guide were behind a plan | Content | Discovery | Each plan now has content of its own (`CoursesForEveryPlan.swift`); unbuilt features moved to *Coming*; courses on prayer and the sacraments are free, with a test that keeps them so |
+
+**Iteration 5 — visual and interaction review with the owner (2026-12-06)**
+
+A fresh walk of every tab in light, dark, and the third accessibility text size.
+Before and after screenshots are kept with the review.
+
+| Finding | Theme | Phase revisited | Change |
+| --- | --- | --- | --- |
+| Ten shortcut tiles came before the day itself; at large text they filled the whole first screen | Flow | Prototype | Home opens on **Today in the Church**: one stained-glass pane with the season, the day, the vestment color, and the day's Scripture written out, opening Lectio Divina (`TodayInTheChurchHero`). The prayer of the hour and today's witness sit beside it; the shortcuts follow |
+| The day card, invitation card, and saint card were three similar dark blocks | Interface | Prototype | One pane for the day and its verse; two small glass cards for the prayer and the witness, side by side or stacked by text size, zooming into their pages |
+| The app looked Catholic only through its colors | Interface | Prototype | A sacred visual language: stained glass for the day, gold for solemnities, a sign of the season, candlelight (`SacredSymbols.swift`) |
+| The Rosary was a row of dots and a text card | Interface | Prototype | The whole Rosary drawn as it is held: crucifix, pendant, centerpiece, five decades; the bead being prayed glows gold and the light moves bead by bead; tap any bead to go to it; swipe the prayer to go on; a firmer tap at each decade; each mystery on a stained-glass pane with its number in a rose window (`RosaryChaplet`). VoiceOver reads the place and swipes up or down move bead by bead |
+| The start of the Rosary was below the fold; the Pray shortcut opened on teaching | Flow | Prototype | *Pray the … Mysteries* sits under the set picker; Prayer opens with the guides and prayers, the teaching after |
+| Guided prayer had no help for settling the body | Interface | Prototype | An optional **breathing pace** (in four seconds, out six, with a soft tap at each turn; words only with Reduce Motion) |
+| Recording a practice was tap-only | Interface | Prototype | Swipe from the leading edge, or press and hold, to record or undo, on Home and in Practice; press and hold a prayer to read, copy, or share it |
+| More cut the parish name short ("Saint Brigid of Ki…") | Usability | Prototype | The name sits under *My parish*, in full |
+
+All haptics go through `viaHaptic` (two new moments: `.decade`, `.breath`), so the
+reader's settings are honored. Nothing written was changed: prayers, Scripture, and
+teaching are only shown differently.
+
+**Iteration 6 — first usability round with real testers:** *to be completed after
 testing (§3), using the insights in §4.*
 
 ### 5.3 Candidates for the next iteration
@@ -447,7 +503,7 @@ testing (§3), using the insights in §4.*
 
 ### 5.5 Roadmap
 
-Status as of 2026-12-03, checked against the code. **Done** works in the app
+Status as of 2026-12-04, checked against the code. **Done** works in the app
 today; **Built** works but waits on something outside the app; **To come** is not
 built yet.
 
@@ -462,7 +518,8 @@ built yet.
 | Remembered feast days | Done | A friend’s or family member’s feast day, shown in the Calendar, with an optional yearly reminder at a time the reader chooses | — | — |
 | Home parish in onboarding | Done | *Find my parish anywhere* (Apple Maps) in onboarding | — | — |
 | Sign in with Apple and email | Done | Both, with sign-out and delete account | — | — |
-| Plan descriptions and content | Done | Eleven plans, each listing its share: Sunday preparation and the Old Testament, Psalms, wisdom, and Compendium reading plans (free); courses on the Interior Life, the Mass, Vatican II, and the popes’ social teaching, and the retreats (Formation and up); Canon Law for the lay faithful, the Fathers and Doctors on prayer, and the guides (Plus and up); family tracks, among them *Saints who taught the Church* and *Where does the Church say that?* (family plans and organizations) | More courses; the Church history and archive plans marked *Coming* | Ongoing |
+| Plan descriptions and content | Done | Eleven plans, each with content of its own and nothing listed that isn’t built: courses on prayer and the sacraments and Sunday preparation (free); The Creed and Life in Christ (Formation); The generous life retreat and a rule of life (Plus); the Creed and the commandments for children and teens (Family); a family rule of life (Family Plus); godparents and grandparents (Extended Family); a three-generation retreat (Extended Family Plus); classroom units (Education); small groups and a catechist’s kit (Parishes); formation pathways (Dioceses, Archdioceses) | Licenses, dashboards, verification, and cohorts, marked *Coming*; content review | Ongoing |
+| The Catechism and The generous life | Built | 64 Catechism topics in its four parts and 15 on going beyond the minimum, free, in Learn and the Library | Review by a priest or theologian; Spanish for the study text itself | Before release |
 | The Church’s own sources | Done | All 21 councils (texts of 1–7 and articles on 8–19 at New Advent, the Vatican Councils at the Vatican); encyclicals; the Fathers; the 38 Doctors, each with a major work; Canon Law and the Compendium | The Directory for Masses with Children, which is not published online | — |
 | Purchasing through StoreKit | Built | Products, purchase, restore, entitlements; family plans shareable through Family Sharing (`Via.storekit`) | App Store Connect products, the Paid Apps agreement, and Small Business Program enrollment — done by the account holder at developer.apple.com | Before TestFlight |
 | Teaching review | Built | Content shows as teaching only with a reviewer, a date, and sources; *Settings › Review the teaching* lets a reviewer record a verdict per area and send it | The review itself, by a priest or qualified theologian | Before release |
@@ -471,7 +528,9 @@ built yet.
 | Reminders to pray | Done | Set like Reminders: any prayer or one’s own, at a time the reader chooses (no fixed hours, for every kind of shift), repeating on chosen days; passive | — | — |
 | Lock Screen widgets | Done | Today’s saint, the day, and the vestment color; practices ring | — | — |
 | Apple Watch Rosary | Done | Crown or tap to move bead by bead, with haptics; Angelus and Examen reminders | — | — |
-| Siri and Shortcuts | Done | Pray the Angelus, today’s Mass readings, today in the Church, confession times, Mass Mode, record a practice | — | — |
+| Siri and Shortcuts | Done | Pray the Angelus, today’s Mass readings, today in the Church, confession times, Mass Mode, record a practice, open the Library | — | — |
+| Navigation | Done | The top bar stays hidden until the top, with a floating back button meanwhile; Home’s ten shortcuts; one searchable Library of every book and source, linked from Home, Learn, and the study pages | Watch for it in the first usability round (§3): whether testers find the Library and the floating back button unprompted | Before Dec. 11 |
+| Library | Done | Scripture, Catechism, Canon Law, councils, encyclicals, Fathers, Doctors, liturgy, prayers, plans, courses, saints, organizations, and the other cited sources, each linked as Via already had it | Deep links for the Old Testament books Via has no address for (they open the Bible’s contents) | After the course |
 | VoiceOver and large text | Built | Every control labelled; text styles throughout; tabs keep their back button to Home | A pass with VoiceOver users and the largest sizes (§3.4) — not yet held | Before Dec. 11 |
 | Languages | To come | A language picker; English only | Translations, each reviewed, beginning with the prayers | After the course |
 | Real giving | To come, on purpose | The Donate button is disabled | Legal, payment-provider, and fundraising review | After review |

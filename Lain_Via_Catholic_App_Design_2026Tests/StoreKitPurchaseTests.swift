@@ -69,7 +69,9 @@ struct StoreKitPurchaseTests {
 
         let store = MembershipStore()
         _ = try await session.buyProduct(identifier: MembershipProduct.formationMonthly.rawValue)
-        await store.refreshEntitlements()
+        // A test-session purchase also reaches `currentEntitlements` a moment
+        // later, so wait for it the same way as for the refund below.
+        try await waitForTier(.formation, in: store)
         #expect(store.currentTier == .formation)
 
         let transaction = try #require(session.allTransactions().first)
@@ -77,10 +79,17 @@ struct StoreKitPurchaseTests {
 
         // A refund reaches StoreKit asynchronously — in the app it arrives
         // through `Transaction.updates` — so give it up to five seconds.
-        for _ in 0..<50 where store.currentTier != .free {
+        try await waitForTier(.free, in: store)
+        #expect(store.currentTier == .free)
+    }
+
+    /// Refreshes entitlements every 100 ms, for up to five seconds, until the
+    /// store reaches `tier`.
+    private func waitForTier(_ tier: MembershipTier, in store: MembershipStore) async throws {
+        await store.refreshEntitlements()
+        for _ in 0..<50 where store.currentTier != tier {
             try await Task.sleep(for: .milliseconds(100))
             await store.refreshEntitlements()
         }
-        #expect(store.currentTier == .free)
     }
 }

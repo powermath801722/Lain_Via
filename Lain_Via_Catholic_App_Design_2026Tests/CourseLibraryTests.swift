@@ -15,28 +15,86 @@ import Testing
 struct CourseLibraryTests {
 
     @Test func everyPlanIncludesItsContent() {
+        let plus: [MembershipTier] = [.formationPlus, .familyPlus, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese]
+        let family: [MembershipTier] = [.family, .familyPlus, .extendedFamily, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese]
+        let extended: [MembershipTier] = [.extendedFamily, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese]
         for tier in MembershipTier.allCases {
             for course in CourseLibrary.all {
                 let expected: Bool = switch course.library {
+                case .free: true
                 case .formation: tier != .free
-                case .formationPlus: [.formationPlus, .familyPlus, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese].contains(tier)
-                case .family: [.family, .familyPlus, .extendedFamily, .extendedFamilyPlus, .education, .parish, .diocese, .archdiocese].contains(tier)
+                case .formationPlus: plus.contains(tier)
+                case .family: family.contains(tier)
+                case .familyPlus: family.contains(tier) && plus.contains(tier)
+                case .extendedFamily: extended.contains(tier)
+                case .extendedFamilyPlus: extended.contains(tier) && plus.contains(tier)
+                case .education: [.education, .diocese, .archdiocese].contains(tier)
+                case .parish: [.parish, .diocese, .archdiocese].contains(tier)
+                case .diocese: [.diocese, .archdiocese].contains(tier)
+                case .archdiocese: tier == .archdiocese
                 }
                 #expect(tier.includes(course) == expected, "\(tier) and \(course.title)")
             }
         }
     }
 
-    /// Every paid plan has some course content, and the free plan has none —
-    /// its share is Sunday preparation, which is never gated.
-    @Test func everyPaidPlanHasCourses() {
+    /// Every plan, free included, has courses; and every plan has content of
+    /// its own — courses that first appear with it, and enough of them.
+    @Test func everyPlanHasContentOfItsOwn() {
+        let minimumOwn: [MembershipTier: Int] = [
+            .free: 4, .formation: 2, .formationPlus: 2, .family: 4, .familyPlus: 1,
+            .extendedFamily: 2, .extendedFamilyPlus: 1, .education: 3, .parish: 3,
+            .diocese: 1, .archdiocese: 1
+        ]
         for tier in MembershipTier.allCases {
-            let count = CourseLibrary.all.count { tier.includes($0) }
-            if tier == .free {
-                #expect(count == 0)
-            } else {
-                #expect(count > 0, "\(tier) includes no courses")
+            #expect(tier.ownCourses.count >= minimumOwn[tier] ?? 1, "\(tier) has too little of its own")
+            #expect(tier.ownCourses.filter { !tier.includes($0) }.isEmpty)
+            #expect(tier.ownCourses.flatMap(\.sessions).count >= 4, "\(tier)'s own content is thin")
+        }
+        // Higher plans in each line include everything below them.
+        #expect(MembershipTier.familyPlus.courses.count > MembershipTier.family.courses.count)
+        #expect(MembershipTier.extendedFamilyPlus.courses.count > MembershipTier.familyPlus.courses.count)
+        #expect(MembershipTier.archdiocese.courses.count == CourseLibrary.all.count)
+        #expect(Set(MembershipTier.diocese.courses.map(\.id)).isSuperset(of: MembershipTier.parish.courses.map(\.id)))
+        #expect(Set(MembershipTier.diocese.courses.map(\.id)).isSuperset(of: MembershipTier.education.courses.map(\.id)))
+    }
+
+    /// Prayer and the sacraments are never gated: every course on them is in
+    /// the free library, and every plan includes it.
+    @Test func nothingNeverGatedIsGated() {
+        let ungated = CourseLibrary.all.filter { $0.subject != .study }
+        #expect(ungated.count >= 4)
+        for course in ungated {
+            #expect(course.library == .free, "\(course.title) is about prayer or the sacraments but needs a plan")
+            for tier in MembershipTier.allCases {
+                #expect(tier.includes(course))
             }
+        }
+        for id in ["course.theMass", "guide.generalConfession", "course.sevenSacraments", "course.learningToPray"] {
+            #expect(CourseLibrary.course(id: id)?.library == .free, "\(id)")
+        }
+        // No paid plan lists prayer or the sacraments as something it adds.
+        for tier in MembershipTier.allCases where tier != .free {
+            for feature in tier.features {
+                #expect(!feature.localizedCaseInsensitiveContains("prayer library"), "\(tier): \(feature)")
+            }
+        }
+    }
+
+    /// Classroom units, parish groups, and pathways tell the leader how to
+    /// run each session.
+    @Test func organizationContentHasLeaderNotes() {
+        for course in CourseLibrary.all where [.unit, .pathway].contains(course.kind) || course.library == .parish && course.id.hasPrefix("group.") {
+            for session in course.sessions {
+                #expect(!session.leaderNotes.isEmpty, "\(course.title): \(session.title) has no leader notes")
+                #expect(session.questions.count >= 2, "\(course.title): \(session.title) needs discussion questions")
+            }
+        }
+    }
+
+    @Test func everyKindHasItsWords() {
+        for kind in FormationCourse.Kind.allCases {
+            #expect(!kind.title.isEmpty && !kind.sessionName.isEmpty && !kind.markFinishedTitle.isEmpty)
         }
     }
 

@@ -24,7 +24,14 @@ struct GivingView: View {
     @State private var category: FundingCategory?
     @State private var closingSoonOnly = false
 
+    @Environment(AppEnvironment.self) private var appEnvironment: AppEnvironment?
+
     private var today: Date { Date() }
+
+    /// The reader's parish, for its pantry list and volunteer needs.
+    private var activeParish: ParishReference? {
+        (try? appEnvironment?.parishStore.activeParish(at: today)) ?? nil
+    }
 
     private var visible: [FundingRequest] {
         SampleContent.fundingRequests.filter(\.status.isPubliclyVisible)
@@ -39,6 +46,18 @@ struct GivingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.large) {
                 header
+                WhyWeGiveBlock()
+                GivingPlanLinks()
+                ChurchCollectionsBlock()
+
+                VStack(alignment: .leading, spacing: ViaSpacing.xSmall) {
+                    Text("Needs you can support").viaEyebrow()
+                    Text("Funding requests")
+                        .font(.system(.title2, design: .serif))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Examples for now. Giving in Via isn’t open yet.")
+                        .viaSupporting()
+                }
                 filterChips
 
                 Picker("Show", selection: $filter) {
@@ -62,6 +81,7 @@ struct GivingView: View {
 
                 FormationOrnament()
 
+                BeyondMoneyBlock(parish: activeParish)
                 beyondBlock
             }
             .padding(ViaSpacing.large)
@@ -163,7 +183,10 @@ struct GivingView: View {
                 HStack(alignment: .top, spacing: ViaSpacing.small) { feeCards(deducted: deducted, added: added) }
                 VStack(alignment: .leading, spacing: ViaSpacing.small) { feeCards(deducted: deducted, added: added) }
             }
-            Text("Example: a $25.00 gift at a 2% platform fee. Payment-provider fees are separate and not included.")
+            // The amount and rate are formatted values, so no bare % sits in the
+            // localized string where it could be read as a format specifier.
+            Text("Example: a \(Decimal(25).formatted(.currency(code: "USD"))) gift at a \((0.02).formatted(.percent)) platform fee. Payment-provider fees are separate and not included.",
+                 comment: "Fee example. First %@: the gift amount ($25.00); second %@: the fee rate (2%).")
                 .viaSupporting()
         }
     }
@@ -255,19 +278,6 @@ struct GivingView: View {
                     symbol: "globe.americas",
                     tint: FormationTheme.mission.tint,
                     trailing: "\(OrganizationDirectory.organizations(in: .mission).count)"
-                )
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink {
-                CharityFormationView()
-                    .environment(\.formationTopic, .charity)
-            } label: {
-                FormationLinkRow(
-                    title: "The works of mercy",
-                    detail: "Fourteen ways to give that need no money at all",
-                    symbol: "heart",
-                    tint: FormationTheme.charity.tint
                 )
             }
             .buttonStyle(.plain)

@@ -271,7 +271,12 @@ nonisolated enum SaintIndex {
         if let descriptor = entry.descriptor { parts.append(descriptor) }
         if let died = entry.died { parts.append(String(localized: "Died \(died)")) }
         if let feast = entry.feast { parts.append(feast.title) }
-        return parts.isEmpty ? String(localized: "Saint") : parts.joined(separator: " · ")
+        // The index does not record whether a saint is a man or a woman, so
+        // the fallback avoids a gendered title ("Santo" / "Santa" in Spanish).
+        if parts.isEmpty, let canonized = entry.canonized {
+            parts.append(String(localized: "Canonized \(String(canonized.year))", comment: "Saints index row detail when nothing else is known. %@ is the year of canonization."))
+        }
+        return parts.joined(separator: " · ")
     }
 
     static func detail(for profile: SaintProfile) -> String {

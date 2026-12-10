@@ -18,9 +18,13 @@ struct FormationView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: ViaSpacing.xLarge) {
                 masthead
+                // Every book and source, one tap from here, so no one has
+                // to drill through the themes to find a text.
+                libraryCard
                 // Today's prayer and invitation live on Home; Learn opens
                 // straight onto the map of what there is to study.
                 exploreGrid
+                catechismSection
                 witnessesSection
                 FormationOrnament()
                 readingSection
@@ -38,6 +42,13 @@ struct FormationView: View {
         // Named for the tab that opens it.
         .navigationTitle("Learn")
         .navigationBarTitleDisplayMode(.inline)
+        // "Open the Library" in Siri, Shortcuts, or Spotlight.
+        .navigationDestination(isPresented: $isLibraryOpen) { LibraryView() }
+        .onChange(of: appEnvironment?.isLibraryRequested, initial: true) { _, requested in
+            guard requested == true else { return }
+            appEnvironment?.isLibraryRequested = false
+            isLibraryOpen = true
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ViaInfoButton("About Learn", title: "About Learn") {
@@ -48,7 +59,7 @@ struct FormationView: View {
                     ViaInfoSection("Recommended reading", symbol: "books.vertical",
                         "Only published, reviewed readings appear here, each with its source.")
                     ViaInfoSection("Free, and with a plan", symbol: "graduationcap",
-                        "Prayer, the study pages, the saints, and the Church’s texts are free. Sunday preparation and some reading plans are free too; more courses and plans come with Via Formation.")
+                        "Prayer, the study pages, the Catechism topics, the saints, and the Church’s texts are free. So are Sunday preparation, the courses on prayer and the sacraments, and some reading plans; more courses and plans come with Via Formation.")
                     ViaInfoWhy(.teachingIsReviewed, "Learn points past itself to the Church’s own texts, and says plainly what has not yet been reviewed.")
                 }
             }
@@ -64,6 +75,26 @@ struct FormationView: View {
             Text("Start anywhere. Nothing is locked.")
                 .viaSupporting()
         }
+    }
+
+    // MARK: - Library
+
+    @State private var isLibraryOpen = false
+
+    private var libraryCard: some View {
+        NavigationLink {
+            LibraryView()
+        } label: {
+            FormationLinkRow(
+                title: "Library",
+                detail: "Every book and source in one place: the Bible, the Catechism, the councils, the encyclicals, the Fathers and Doctors, prayers, plans, and saints",
+                symbol: "books.vertical",
+                tint: ViaColors.accent,
+                trailing: "\(ViaLibrary.sections.map(\.count).reduce(0, +))"
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("learn.library")
     }
 
     // MARK: - Explore
@@ -91,6 +122,43 @@ struct FormationView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    // MARK: - The Catechism
+
+    /// The Catechism's four parts and The generous life. Free for everyone.
+    private var catechismSection: some View {
+        VStack(alignment: .leading, spacing: ViaSpacing.medium) {
+            Text("The Catechism").font(.title3.weight(.semibold))
+
+            NavigationLink {
+                CatechismView()
+            } label: {
+                FormationLinkRow(
+                    title: "The faith, in four parts",
+                    detail: "The Creed, the sacraments, life in Christ, and prayer — topic by topic, with the paragraphs to read",
+                    symbol: "text.book.closed",
+                    tint: ViaColors.brass,
+                    trailing: "\(CatechismStudy.topics.count)"
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("learn.catechism")
+
+            NavigationLink {
+                GenerousLifeView()
+            } label: {
+                FormationLinkRow(
+                    title: "The generous life",
+                    detail: "Holiness, and going beyond the minimum: the counsels, penance, mercy, and the little way",
+                    symbol: "gift",
+                    tint: FormationTheme.charity.tint,
+                    trailing: "\(CatechismStudy.generousLife.count)"
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("learn.generousLife")
         }
     }
 
@@ -254,9 +322,9 @@ struct FormationView: View {
             } label: {
                 FormationLinkRow(
                     title: "Courses and retreats",
-                    detail: tier.includesFormation
-                        ? "Vatican II, the popes, Canon Law, the Doctors on prayer, retreats, and Sunday preparation"
-                        : "Sunday preparation, free — courses on Vatican II, the popes, and Canon Law with the plans",
+                    detail: .verbatim(tier.includesFormation
+                        ? String(localized: "The Creed, Life in Christ, the sacraments, prayer, Vatican II, retreats, and Sunday preparation")
+                        : String(localized: "Sunday preparation and courses on the sacraments and prayer, free — the Creed and more with the plans")),
                     symbol: "graduationcap",
                     tint: ViaColors.brass,
                     trailing: tier.includesFormation ? nil : "Plans"
@@ -269,9 +337,9 @@ struct FormationView: View {
             } label: {
                 FormationLinkRow(
                     title: "Reading plans",
-                    detail: tier.includesFormation
-                        ? "The Old Testament, the Psalms, the Gospels, the Compendium, and the Catechism"
-                        : "The Old Testament, the Psalms, and the Compendium, free — the Gospels and the Catechism with the plans",
+                    detail: .verbatim(tier.includesFormation
+                        ? String(localized: "The Old Testament, the Psalms, the Gospels, the Compendium, and the Catechism")
+                        : String(localized: "The Old Testament, the Psalms, and the Compendium, free — the Gospels and the Catechism with the plans")),
                     symbol: "books.vertical",
                     tint: ViaColors.brass
                 )
